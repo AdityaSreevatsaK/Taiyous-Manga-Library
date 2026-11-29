@@ -436,10 +436,6 @@
 .app-shell .manga-management-card .manga-storage-note{
  margin:0 0 13px;font-size:11px;line-height:1.6
 }
-.app-shell .manga-topbar .manga-cloud-menu .cloud-status-dot{
- left:70%;top:70%;width:8px;height:8px;min-width:8px;min-height:8px;
- border:2px solid var(--editorial-surface)
-}
 @media(max-width:700px){
  .app-shell .manga-details-hero{grid-template-columns:minmax(110px,35%) minmax(0,1fr);min-height:0;padding:22px 16px}
  .app-shell .manga-details-hero .manga-hero-title-panel{padding:8px 10px}
