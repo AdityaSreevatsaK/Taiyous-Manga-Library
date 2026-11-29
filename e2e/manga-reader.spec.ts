@@ -54,9 +54,9 @@ test.describe('local manga catalogue and chapter reader', () => {
   }
   test('searches/filter/sorts the generated catalogue and honours the empty source', async ({ page }) => {
     await page.goto('/library');
-    await page.getByRole('searchbox', { name: /Search series or aliases/ }).fill('keeper of the last light');
+    await page.getByRole('searchbox', { name: /Search manga/ }).fill('keeper of the last light');
     await expect(page.locator('.book-card')).toHaveCount(1);
-    await page.getByRole('searchbox', { name: /Search series or aliases/ }).fill('');
+    await page.getByRole('searchbox', { name: /Search manga/ }).fill('');
     await page.getByRole('combobox', { name: 'Publication' }).selectOption('completed');
     await expect(page.locator('.book-card')).toHaveCount(2);
     await page.getByRole('combobox', { name: 'Publication' }).selectOption('all');
@@ -272,7 +272,7 @@ test.describe('browser history and deep links', () => {
     await page.goto('/');
     await expect(page.getByRole('heading', { name: /Every panel holds a story/ })).toBeVisible();
     await page.locator('.editorial-index-row').first().click();
-    await page.getByRole('link', { name: 'Back to the shelf' }).click();
+    await page.getByRole('link', { name: 'All manga', exact:true }).click();
     await expect(page).toHaveURL('/library');
     await expect(page.getByRole('heading', { name: /Every panel holds a story/ })).toHaveCount(0);
     await page.getByRole('link', { name: 'Taiyou Manga home' }).click();
@@ -1048,7 +1048,7 @@ test('personal favourites are accessible, persisted and curated only on Home', a
 test('chapter browser remains usable without redundant completion management controls',async({page})=>{
   await page.goto('/manga/mng_lanternarchive');
   await expect(page.locator('.manga-chapter-completion')).toHaveCount(0);
-  await expect(page.getByRole('heading',{name:'Chapters'})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Chapters',exact:true})).toBeVisible();
   await expect(page.locator('.chapter-list-item')).toHaveCount(3);
   await page.getByRole('link',{name:/Read from beginning/}).click();
   await expect(page.getByRole('button',{name:/Next chapter/})).toBeEnabled();
@@ -1323,9 +1323,9 @@ test('Novel Library brand assets and chrome render without the invented logo til
     const svg=await cloud.locator('svg').boundingBox();
     const dot=await cloud.locator('.cloud-status-dot').boundingBox();
     expect(svg&&dot).toBeTruthy();
-    // Novel Library's indicator is inside the cloud, not bottom-right on the button.
-    expect(dot!.x+dot!.width/2).toBeGreaterThan(svg!.x+svg!.width*.4);
-    expect(dot!.x+dot!.width/2).toBeLessThan(svg!.x+svg!.width*.62);
+    // The revised status badge occupies the lower-right of the cloud glyph, not the button.
+    expect(dot!.x+dot!.width/2).toBeGreaterThan(svg!.x+svg!.width*.6);
+    expect(dot!.x+dot!.width).toBeLessThanOrEqual(svg!.x+svg!.width+2);
     await assertNoHorizontalOverflow(page);
   }
   for(const [name,swatch] of [
