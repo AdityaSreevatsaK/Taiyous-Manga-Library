@@ -863,7 +863,7 @@ test.describe('compatible private manga library backups',()=>{
 
 test.describe('nested personal manga collections',()=>{
   test('creates, nests, filters and adds a manga without changing publication status',async({page})=>{
-    await page.goto('/library');
+    await page.goto('/master');
     await page.getByText('Manage my collections (0)').click();
     await page.getByRole('textbox',{name:'New collection name'}).fill('Favourites');
     await page.getByRole('button',{name:'Create collection'}).click();
@@ -889,7 +889,7 @@ test.describe('nested personal manga collections',()=>{
     await expect(page.locator('.book-card')).toHaveCount(1);
   });
   test('requires confirmation before a collection tree is deleted and preserves manga',async({page})=>{
-    await page.goto('/library');
+    await page.goto('/master');
     await page.getByText('Manage my collections (0)').click();
     await page.getByRole('textbox',{name:'New collection name'}).fill('Parent');
     await page.getByRole('button',{name:'Create collection'}).click();
@@ -905,8 +905,9 @@ test.describe('nested personal manga collections',()=>{
       .getByRole('button',{name:'Delete'}).click();
     await page.getByRole('dialog').getByRole('button',{name:'Delete collection'}).click();
     await expect(page.locator('.collection-list-item')).toHaveCount(0);
+    await page.goto('/library');
     await expect(page.locator('.book-card')).toHaveCount(4);
-    await page.reload();
+    await page.goto('/master');
     await expect(page.getByText('Manage my collections (0)')).toBeVisible();
   });
   test('keeps collection, tag and theme menus functional at narrow widths',async({page})=>{
@@ -925,7 +926,7 @@ test.describe('nested personal manga collections',()=>{
 test('catalogue search and private collection filters remain bookmarkable on reload',async({page})=>{
   await page.goto('/library?tag=Adventure&q=lantern&sort=chapters');
   await expect(page.getByRole('combobox',{name:'Genre'})).toHaveValue('Adventure');
-  await expect(page.getByRole('searchbox',{name:'Search series or aliases'})).toHaveValue('lantern');
+  await expect(page.getByRole('searchbox',{name:'Search manga'})).toHaveValue('lantern');
   await expect(page.getByRole('combobox',{name:'Sort'})).toHaveValue('chapters');
   await expect(page.locator('.book-card')).toHaveCount(1);
   await page.reload();
@@ -935,7 +936,7 @@ test('catalogue search and private collection filters remain bookmarkable on rel
 });
 
 test('a full personal backup restores a nested collection tree with confirmation',async({page})=>{
-  await page.goto('/library');
+  await page.goto('/master');
   await page.getByText('Manage my collections (0)').click();
   await page.getByRole('textbox',{name:'New collection name'}).fill('Parent');
   await page.getByRole('button',{name:'Create collection'}).click();
@@ -961,6 +962,8 @@ test('a full personal backup restores a nested collection tree with confirmation
   await page.getByRole('checkbox',{name:/Also restore personal shelves/}).check();
   await page.getByRole('button',{name:'Confirm restore'}).click();
   await expect(page.locator('.backup-message')).toContainText('2 collections imported');
+  await page.goto('/master');
+  await page.getByText('Manage my collections (2)').click();
   await expect(page.locator('.collections-manager')).toContainText('Parent / Child');
   await page.reload();
   await expect(page.getByText('Manage my collections (2)')).toBeVisible();
@@ -1042,23 +1045,15 @@ test('personal favourites are accessible, persisted and curated only on Home', a
   await expect(page.locator('.book-favourite')).toHaveCount(0);
 });
 
-test('manual chapter completion is explicit, persists and does not alter navigation',async({page})=>{
+test('chapter browser remains usable without redundant completion management controls',async({page})=>{
   await page.goto('/manga/mng_lanternarchive');
-  const completion=page.locator('.manga-chapter-completion');
-  await expect(completion).toContainText('0 of 3 chapters explicitly marked completed.');
-  const first=completion.getByRole('checkbox',{name:'Chapter 1'});
-  await expect(first).not.toBeChecked();
-  await first.check();
-  await expect(first).toBeChecked();
-  await expect(completion).toContainText('1 of 3 chapters explicitly marked completed.');
-  await page.reload();
-  await expect(page.locator('.manga-chapter-completion').getByRole('checkbox',{name:'Chapter 1'})).toBeChecked();
-  await page.locator('.manga-chapter-completion').getByRole('checkbox',{name:'Chapter 1'}).uncheck();
-  await expect(page.locator('.manga-chapter-completion')).toContainText('0 of 3 chapters explicitly marked completed.');
+  await expect(page.locator('.manga-chapter-completion')).toHaveCount(0);
+  await expect(page.getByRole('heading',{name:'Chapters'})).toBeVisible();
+  await expect(page.locator('.chapter-list-item')).toHaveCount(3);
   await page.getByRole('link',{name:/Read from beginning/}).click();
   await expect(page.getByRole('button',{name:/Next chapter/})).toBeEnabled();
   await page.getByRole('link',{name:/Series details/}).click();
-  await expect(page.locator('.manga-chapter-completion')).toContainText('0 of 3 chapters explicitly marked completed.');
+  await expect(page.locator('.manga-chapter-completion')).toHaveCount(0);
 });
 
 test('mock authenticated empty HF dataset replaces sample catalogue with a truthful private view', async ({page}) => {
@@ -1149,7 +1144,7 @@ test('novel-style masthead keeps logo, real cloud, search, themes and all manga 
   await page.getByRole('searchbox',{name:'Search all manga'}).fill('Lantern');
   await expect(page).toHaveURL(/\/library\?q=Lantern$/);
   await expect(page.locator('.book-card')).toHaveCount(1);
-  await expect(page.getByRole('searchbox',{name:'Search series or aliases'})).toHaveValue('Lantern');
+  await expect(page.getByRole('searchbox',{name:'Search manga'})).toHaveValue('Lantern');
 });
 test('cloud icon consolidates sample, private connection and versioned backup tools',async({page})=>{
   await page.setViewportSize({width:320,height:820});
@@ -1640,7 +1635,7 @@ test('personal tag deletion requires management disclosure and explicit confirma
 
 test('Novel-style collection picker opens from the manga hero and preserves membership on mobile',async({page})=>{
   await page.setViewportSize({width:390,height:850});
-  await page.goto('/library');
+  await page.goto('/master');
   await page.getByText('Manage my collections (0)').click();
   await page.getByRole('textbox',{name:'New collection name'}).fill('Favourites');
   await page.getByRole('button',{name:'Create collection'}).click();
