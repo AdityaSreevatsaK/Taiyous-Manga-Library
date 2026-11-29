@@ -18,7 +18,7 @@ test('journal labels and masthead are centred on the same desktop axis',async({p
 test('collection management lives under Master, not the All Manga catalogue',async({page})=>{
   await page.goto('/library');
   await expect(page.locator('.collections-manager')).toHaveCount(0);
-  await expect(page.locator('.book-micro')).not.toContainText('Explore series');
+  await expect(page.getByText('Explore series',{exact:true})).toHaveCount(0);
   await expect(page.getByRole('searchbox',{name:'Search manga'})).toBeVisible();
   await expect(page.locator('.book-card-cover-link').first()).toHaveAttribute('href',/\/manga\//);
   await page.goto('/master');
