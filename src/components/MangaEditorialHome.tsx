@@ -97,7 +97,7 @@ export default function EditorialHome({
     <section className="editorial-grand" aria-labelledby="editorial-grand-heading">
       <div className="editorial-grand-inner">
         <div className="editorial-grand-copy">
-          <p className="editorial-kicker"><Sparkles size={14} /> TAIYOU'S MANGA ARCHIVE <span>·</span> YOUR READING JOURNEY</p>
+          <p className="editorial-kicker"><Sparkles size={17} /> TAIYOU'S MANGA ARCHIVE <span>·</span> YOUR READING JOURNEY</p>
           <h1 id="editorial-grand-heading">Every panel holds <em>a story.</em></h1>
           <p className="editorial-grand-tagline">Follow each chapter, revisit favourite series and discover the manga waiting on your shelves.</p>
           <div className="editorial-featured-book" aria-live="polite" aria-atomic="true">
