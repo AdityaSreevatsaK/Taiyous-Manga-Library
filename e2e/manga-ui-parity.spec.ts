@@ -45,15 +45,23 @@ test('manga detail header and management patterns follow the Novel Library',asyn
   }
 });
 
-test('cloud connection dot stays inside the cloud icon and not on the cloud centre',async({page})=>{
-  await page.setViewportSize({width:1280,height:900});
-  await page.goto('/');
-  const icon=page.locator('.manga-cloud-menu .cloud-status-icon');
-  const dot=icon.locator('.cloud-status-dot');
-  const iconBounds=await icon.boundingBox(),dotBounds=await dot.boundingBox();
-  expect(iconBounds&&dotBounds).toBeTruthy();
-  expect(dotBounds!.x).toBeGreaterThan(iconBounds!.x+iconBounds!.width/2);
-  expect(dotBounds!.y).toBeGreaterThan(iconBounds!.y+iconBounds!.height/2);
-  expect(dotBounds!.x+dotBounds!.width).toBeLessThanOrEqual(iconBounds!.x+iconBounds!.width+2);
-  expect(dotBounds!.y+dotBounds!.height).toBeLessThanOrEqual(iconBounds!.y+iconBounds!.height+2);
+test('closed Lucide cloud and centre status dot match Novel across six themes and mobile',async({page})=>{
+  const themes=['Sepia','Paper','Charcoal','Midnight','Ocean','Plum'];
+  for(const width of [390,1280]){
+    await page.setViewportSize({width,height:900});
+    await page.goto('/');
+    const icon=page.locator('.manga-cloud-menu .cloud-status-icon');
+    const dot=icon.locator('.cloud-status-dot');
+    for(const theme of themes){
+      await page.getByRole('button',{name:'Use '+theme+' theme'}).click();
+      await expect(icon.locator('svg path')).toHaveCount(1);
+      await expect(icon.locator('svg path')).toHaveAttribute('d','M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z');
+      const a=await icon.boundingBox(),b=await dot.boundingBox();
+      expect(a&&b).toBeTruthy();
+      expect(b!.width).toBe(6);
+      expect(b!.height).toBe(6);
+      expect(Math.abs(b!.x+b!.width/2-(a!.x+a!.width*.51))).toBeLessThanOrEqual(1);
+      expect(Math.abs(b!.y+b!.height/2-(a!.y+a!.height*.56))).toBeLessThanOrEqual(1);
+    }
+  }
 });
