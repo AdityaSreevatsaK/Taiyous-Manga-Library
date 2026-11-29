@@ -19,7 +19,7 @@ interface Props {
  onToggleComplete:(chapterId:string)=>void;
 }
 export function MangaChapterBrowser({chapters,mangaId,currentChapterId,busy,
- onReadChapter,completedChapterIds,onToggleComplete,renderOfflineControl}:Props){
+ onReadChapter,renderOfflineControl}:Props){
  const [search,setSearch]=useState('');
  const [chapterNumber,setChapterNumber]=useState('');
  const [page,setPage]=useState(0);
@@ -122,18 +122,6 @@ export function MangaChapterBrowser({chapters,mangaId,currentChapterId,busy,
       {renderOfflineControl(chapter)}
     </div>)}
   </section>}
-  {/* Preserve Manga's explicit completion feature without 50 prominent row buttons. */}
-  {chapters.length>0&&<details className="manga-chapter-completion" open={!!renderOfflineControl}>
-    <summary>Manage completed chapters</summary>
-    <p>{completedChapterIds.length} of {chapters.length} chapters explicitly marked completed.</p>
-    <div className="manga-completion-grid">
-    {shown.map(item=><label key={item.id}>
-      <input type="checkbox" checked={completedChapterIds.includes(item.id)}
-        onChange={()=>onToggleComplete(item.id)}/>
-      Chapter {item.number}
-    </label>)}
-    </div>
-  </details>}
   {busy&&<p role="status" className="chapter-loading-note">
    Verifying chapter pages from your private library…</p>}
  </section>;

@@ -1,4 +1,4 @@
-import {useEffect,useMemo,useState,type FormEvent,type MouseEvent} from 'react';
+import {useEffect,useMemo,useState,type FormEvent,type MouseEvent,type ReactNode} from 'react';
 import type {MangaEntry,MangaProgress} from '../domain/types';
 import type {PersonalAnnotation,AnnotationPatch} from '../domain/personalAnnotations';
 import type {PersonalShelf,ShelfSelection} from '../domain/personalShelves';
@@ -22,6 +22,7 @@ interface Props {
   onSaveSynopsis:(entry:MangaEntry,value:string)=>boolean;
   offlineChapterIds:ReadonlySet<string>;
   analytics:ReturnType<typeof computeLocalReadingAnalytics>;
+  collectionManager?:ReactNode;
   view:'overview'|'analytics';
   overviewHref:string;analyticsHref:string;
   onView:(event:MouseEvent<HTMLAnchorElement>,view:'overview'|'analytics')=>void;
@@ -40,7 +41,7 @@ const privateDataset='https://huggingface.co/datasets/AdityaSreevatsaK/Taiyous-M
  * deletion remains exclusively the responsibility of the Storage Controller. */
 export function MangaMasterControls({connected,checking,owner,refreshing,entries,revision,
   annotations,progress,personalShelves,onSaveAnnotation,onSetShelf,onResetProgress,onRemoveOffline,onSaveSynopsis,
-  offlineChapterIds,analytics,view,overviewHref,analyticsHref,onView,
+  offlineChapterIds,analytics,collectionManager,view,overviewHref,analyticsHref,onView,
   onReading,onOpenAnalyticsDetails,analyticsDetailHref,onRefresh,backHref,onBack,hrefFor,onOpenDetails}:Props){
   const [search,setSearch]=useState('');
   const [limit,setLimit]=useState(30);
@@ -104,6 +105,11 @@ export function MangaMasterControls({connected,checking,owner,refreshing,entries
       <a href={overviewHref} aria-current={view==='overview'?'page':undefined}
         onClick={event=>onView(event,'overview')}>Library management</a>
     </nav>
+    {view==='overview' && collectionManager && <section className="manga-master-panel manga-master-collections" aria-label="Personal collection management">
+      <h2>Personal collections</h2>
+      <p>Organise your private reading shelves and subcollections here. These personal collections stay on this device.</p>
+      {collectionManager}
+    </section>}
     {view==='analytics'?<MangaAnalyticsPanel analytics={analytics} entries={entries}
       detailHref={analyticsDetailHref}
       onOpenDetails={onOpenAnalyticsDetails} onReading={onReading}/>:

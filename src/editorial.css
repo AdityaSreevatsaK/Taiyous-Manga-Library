@@ -61,79 +61,8 @@
 }
 .app-shell .site-footer{border-color:var(--editorial-line)}
 
-/* Homepage with restrained bookplate artwork and genuine catalogue statistics. */
-.app-shell .editorial-hero {
-  min-height:365px;display:grid;grid-template-columns:minmax(0,1fr) minmax(270px,.84fr);
-  align-items:center;gap:clamp(20px,5vw,80px);
-  padding:50px 0 40px;margin:0;
-}
-.app-shell .editorial-hero-intro {min-width:0;position:relative;z-index:1}
-.app-shell .editorial-hero .eyebrow {color:var(--editorial-accent);margin-bottom:16px}
-.app-shell .editorial-hero h1 {
-  margin:0 0 17px;color:var(--editorial-ink);
-  font-size:clamp(39px,5vw,70px);font-weight:500;line-height:1.08;
-  letter-spacing:-.055em;max-width:700px;
-}
-.app-shell .editorial-hero h1 em {color:var(--editorial-accent);font-style:italic}
-.app-shell .editorial-hero .hero-copy {
-  color:var(--editorial-muted);max-width:490px;font-size:14px;line-height:1.8;
-}
-.app-shell .editorial-hero-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:24px}
-.app-shell .editorial-primary-link{
-  display:inline-flex;align-items:center;justify-content:space-between;
-  gap:28px;text-decoration:none;font-size:12px;min-height:46px;
-  background:var(--editorial-accent);border-color:var(--editorial-accent);
-}
-.app-shell:is(.theme-sepia,.theme-paper,.theme-ocean) .editorial-primary-link{color:#fff}
-.app-shell:is(.theme-charcoal,.theme-midnight,.theme-plum) .editorial-primary-link{color:#1a2733}
-.app-shell .editorial-secondary-action{
-  min-height:46px;border-color:var(--editorial-line);color:var(--editorial-ink);
-}
-.app-shell .editorial-primary-link:focus-visible,
-.app-shell .editorial-secondary-action:focus-visible{outline:3px solid var(--editorial-accent);outline-offset:3px}
-.app-shell .editorial-hero-art{
-  position:relative;isolation:isolate;display:grid;place-items:center;
-  width:100%;height:290px;min-width:0;border-radius:18px
-}
-.app-shell .editorial-book-stack{width:100%;height:100%}
-.app-shell .editorial-display-book{
-  display:flex;flex-direction:column;align-items:center;justify-content:space-between;
-  border:1px solid #fff5;color:#f6efe1;text-align:center;
-  background:linear-gradient(135deg,#715c62,#283746)
-}
-.app-shell .editorial-display-book.book-1{background:linear-gradient(135deg,#4e706e,#203b48)}
-.app-shell .editorial-display-book.book-2{background:linear-gradient(135deg,#73627b,#303849)}
-.app-shell .editorial-book-glyph{font-size:20px;opacity:.8}
-.app-shell .editorial-book-title{font:500 clamp(13px,1.45vw,20px)/1.2 Georgia,serif;
-  overflow:hidden;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical}
-.app-shell .editorial-book-maker{font-size:8px;letter-spacing:.07em;overflow:hidden;
-  white-space:nowrap;text-overflow:ellipsis;max-width:100%;opacity:.8}
-.app-shell .editorial-empty-plate{
-  padding:25px;display:flex;align-items:center;justify-content:center;flex-direction:column;
-  width:min(84%,300px);height:190px;text-align:center;
-  border:1px double var(--editorial-line);border-radius:12px;
-  background:color-mix(in srgb,var(--editorial-surface) 78%,transparent);
-  color:var(--editorial-ink);box-shadow:0 12px 34px #0000000b;
-}
-.app-shell .editorial-plate-icon{font-size:24px;color:var(--editorial-accent);margin-bottom:8px}
-.app-shell .editorial-empty-plate>span:nth-child(2){
-  font-size:9px;letter-spacing:.13em;font-weight:800;color:var(--editorial-muted);margin-bottom:10px}
-.app-shell .editorial-empty-plate strong{font:500 23px/1.15 Georgia,serif}
-.app-shell .editorial-empty-plate small{
-  margin-top:15px;font-size:8px;letter-spacing:.18em;color:var(--editorial-muted)}
-.app-shell .editorial-art-caption{position:absolute;left:12px;bottom:12px;right:12px;
-  text-align:center;font-size:8px;font-weight:800;letter-spacing:.2em;color:var(--editorial-muted)}
-.app-shell .editorial-overview{
-  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
-  border-block:1px solid var(--editorial-line);margin:0 0 13px;
-  padding:20px 0;
-}
-.app-shell .editorial-overview>div{min-width:0;display:flex;flex-direction:column;align-items:center;
-  gap:4px;padding:6px 12px;text-align:center;border-right:1px solid var(--editorial-line)}
-.app-shell .editorial-overview>div:last-child{border-right:0}
-.app-shell .editorial-overview strong{font:500 clamp(25px,3vw,35px)/1.1 Georgia,serif;color:var(--editorial-ink)}
-.app-shell .editorial-overview span{font-size:11px;line-height:1.4;color:var(--editorial-muted)}
-
+/* Deprecated pre-editorial hero styles removed in favour of the current
+   MangaEditorialHome (.editorial-grand) to preserve production CSS budgets. */
 /* Novels-style open shelf: cover is the hero, not a card wrapped in a large box. */
 .app-shell .shelf{padding-top:36px}
 .app-shell .shelf-heading{padding-bottom:4px;margin-bottom:17px}
