@@ -1323,9 +1323,11 @@ test('Novel Library brand assets and chrome render without the invented logo til
     const svg=await cloud.locator('svg').boundingBox();
     const dot=await cloud.locator('.cloud-status-dot').boundingBox();
     expect(svg&&dot).toBeTruthy();
-    // The revised status badge occupies the lower-right of the cloud glyph, not the button.
-    expect(dot!.x+dot!.width/2).toBeGreaterThan(svg!.x+svg!.width*.6);
-    expect(dot!.x+dot!.width).toBeLessThanOrEqual(svg!.x+svg!.width+2);
+    // Match the Novel indicator: small dot centred inside the closed outline.
+    expect(Math.abs(dot!.x+dot!.width/2-(svg!.x+svg!.width*.51))).toBeLessThanOrEqual(1);
+    expect(Math.abs(dot!.y+dot!.height/2-(svg!.y+svg!.height*.56))).toBeLessThanOrEqual(1);
+    expect(dot!.width).toBe(6);
+    expect(dot!.height).toBe(6);
     await assertNoHorizontalOverflow(page);
   }
   for(const [name,swatch] of [
