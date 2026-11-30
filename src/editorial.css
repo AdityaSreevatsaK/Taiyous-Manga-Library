@@ -44,6 +44,14 @@
   --editorial-surface:#3b2d44;--editorial-paper:#2a2134;--editorial-line:#685772;
   --editorial-accent:#e9bddb;--editorial-soft:#4b3c55;
 }
+.app-shell.theme-night{
+ --editorial-ink:#f0f0f0;--editorial-muted:#aaa;--editorial-surface:#111;--editorial-paper:#000;
+ --editorial-line:#393939;--editorial-accent:#bbb;--editorial-soft:#242424;--editorial-shadow:none
+}
+.app-shell.theme-sage{
+ --editorial-ink:#263d30;--editorial-muted:#526b59;--editorial-surface:#f0f5eb;--editorial-paper:#dce7d7;
+ --editorial-line:#adbfaa;--editorial-accent:#42724e;--editorial-soft:#cedecb;--editorial-shadow:0 16px 45px #254b3015
+}
 /* Make the header a lightweight masthead, not a dense application toolbar. */
 .app-shell .site-header {
   border-bottom:1px solid var(--editorial-line);
