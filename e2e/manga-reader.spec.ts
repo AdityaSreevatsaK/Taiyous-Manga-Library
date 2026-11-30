@@ -674,7 +674,7 @@ test.describe('offline failure handling and accessibility hardening', () => {
 });
 
 test.describe('approved library navigation and personal presentation', () => {
-  test('defaults to Sepia and supports six persisted themes and matching branding', async ({page}) => {
+  test('defaults to Sepia and supports eight persisted themes and matching branding', async ({page}) => {
     await page.goto('/');
     const theme=(name:string)=>page.getByRole('button',{name:'Use '+name+' theme'});
     await expect(theme('Sepia')).toHaveAttribute('aria-pressed','true');
@@ -1332,7 +1332,7 @@ test('Novel Library brand assets and chrome render without the invented logo til
   }
   for(const [name,swatch] of [
     ['Sepia','#e9d5b7'],['Paper','#f9f9f7'],['Charcoal','#30343c'],
-    ['Midnight','#12213b'],['Ocean','#dcecf6'],['Plum','#332638']
+    ['Midnight','#12213b'],['Ocean','#dcecf6'],['Plum','#332638'],['Night','#000000'],['Sage','#dce7d7']
   ]){
     const button=page.getByRole('button',{name:'Use '+name+' theme'});
     await expect(button).toBeVisible();
@@ -1800,7 +1800,7 @@ test('manga details reproduce Novel Library icons, structure, footer and scroll 
   await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBeLessThan(100);
 });
 
-test('Novel catalogue cloud and separate BookDetails header keep keyboard and six-theme parity',async({page})=>{
+test('Novel catalogue cloud and separate BookDetails header keep keyboard and eight-theme parity',async({page})=>{
   for(const width of [320,390,768,1280]){
     await page.setViewportSize({width,height:850});
     await page.goto('/');
