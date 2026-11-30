@@ -12,8 +12,6 @@
   --md-ink:#f2f6fc;--md-muted:#c2d1df;--md-line:#5b7188;--md-panel:#28394d;--md-soft:#38506a;
   background:linear-gradient(160deg,#152638,#1b2a3d);
 }
-.app-shell .manga-detail-back{color:var(--md-ink);min-height:42px;padding:10px 12px;margin:3px 0 13px;border-radius:7px}
-.app-shell .manga-detail-back:hover{background:var(--md-soft);color:var(--md-ink)}
 .app-shell .manga-details-hero{
   position:relative;isolation:isolate;overflow:hidden;
   grid-template-columns:minmax(165px,235px) minmax(0,1fr);
