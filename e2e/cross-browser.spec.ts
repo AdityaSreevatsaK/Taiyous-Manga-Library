@@ -19,7 +19,7 @@ test('home, desktop navigation and transparent brand assets work on both engines
   await expect(page.locator('.editorial-all-books')).toBeVisible();
   await noHorizontalScroll(page);
 });
-test('mobile More and six themes stay accessible at narrow widths', async ({page}) => {
+test('mobile More and eight themes stay accessible at narrow widths', async ({page}) => {
   await page.setViewportSize({width:320,height:768});
   await page.goto('/');
   await expect(page.locator('.manga-nav-links > .site-nav-link')).toHaveCount(3);
@@ -33,9 +33,10 @@ test('mobile More and six themes stay accessible at narrow widths', async ({page
     .getByRole('link',{name:'Analytics'}).click();
   await expect(page).toHaveURL('/master?view=analytics');
   await expect(page.locator('.manga-master-page').getByRole('heading',{name:'Analytics'})).toBeVisible();
-  const theme=page.getByRole('button',{name:'Use Midnight theme'});
+  await expect(page.locator('.manga-theme-swatch')).toHaveCount(8);
+  const theme=page.getByRole('button',{name:'Use Night theme'});
   await theme.click();
-  await expect(page.locator('.app-shell')).toHaveClass(/theme-midnight/);
+  await expect(page.locator('.app-shell')).toHaveClass(/theme-night/);
   await page.reload();
   await expect(theme).toHaveAttribute('aria-pressed','true');
   await noHorizontalScroll(page);

@@ -674,12 +674,12 @@ test.describe('offline failure handling and accessibility hardening', () => {
 });
 
 test.describe('approved library navigation and personal presentation', () => {
-  test('defaults to Sepia and supports six persisted themes and matching branding', async ({page}) => {
+  test('defaults to Sepia and supports eight persisted themes and matching branding', async ({page}) => {
     await page.goto('/');
     const theme=(name:string)=>page.getByRole('button',{name:'Use '+name+' theme'});
     await expect(theme('Sepia')).toHaveAttribute('aria-pressed','true');
     await expect(page.locator('.wordmark .brand-sun')).toHaveAttribute('src',/sun-light.webp/);
-    for (const theme of ['paper','charcoal','midnight','ocean','plum','sepia']) {
+    for (const theme of ['paper','charcoal','midnight','ocean','plum','night','sage','sepia']) {
       await page.getByRole('button',{name:'Use '+theme.charAt(0).toUpperCase()+theme.slice(1)+' theme'}).click();
       await expect(page.locator('.app-shell')).toHaveClass(new RegExp('theme-'+theme));
     }
@@ -1108,9 +1108,9 @@ test('Novel editorial home is complete, readable and navigable at split-screen w
  await expect(page.locator('.manga-synopsis-card .detail-description')).toBeVisible();
  await expect(page.getByRole('link',{name:/Read from beginning/})).toBeVisible();
 });
-test('editorial theme tokens cover all six approved app palettes', async ({page}) => {
+test('editorial theme tokens cover all eight approved app palettes', async ({page}) => {
   await page.goto('/');
-  for(const theme of ['sepia','paper','charcoal','midnight','ocean','plum']){
+  for(const theme of ['sepia','paper','charcoal','midnight','ocean','plum','night','sage']){
     await page.getByRole('button',{name:'Use '+theme.charAt(0).toUpperCase()+theme.slice(1)+' theme'}).click();
     await expect(page.locator('.app-shell')).toHaveClass(new RegExp('theme-'+theme));
     const tokens=await page.locator('.app-shell').evaluate(node=>{
@@ -1131,7 +1131,7 @@ test('novel-style masthead keeps logo, real cloud, search, themes and all manga 
     await expect(page.locator('.wordmark .manga-wordmark-text')).toContainText("TAIYOU'S");
     await expect(page.locator('.manga-cloud-menu > summary')).toBeVisible();
     await expect(page.getByRole('searchbox',{name:'Search all manga'})).toBeVisible();
-    await expect(page.locator('.manga-theme-swatch')).toHaveCount(6);
+    await expect(page.locator('.manga-theme-swatch')).toHaveCount(8);
     await expect(page.locator('.mode-bar')).toHaveCount(0);
     await assertNoHorizontalOverflow(page);
   }
@@ -1332,7 +1332,7 @@ test('Novel Library brand assets and chrome render without the invented logo til
   }
   for(const [name,swatch] of [
     ['Sepia','#e9d5b7'],['Paper','#f9f9f7'],['Charcoal','#30343c'],
-    ['Midnight','#12213b'],['Ocean','#dcecf6'],['Plum','#332638']
+    ['Midnight','#12213b'],['Ocean','#dcecf6'],['Plum','#332638'],['Night','#000000'],['Sage','#dce7d7']
   ]){
     const button=page.getByRole('button',{name:'Use '+name+' theme'});
     await expect(button).toBeVisible();
@@ -1800,7 +1800,7 @@ test('manga details reproduce Novel Library icons, structure, footer and scroll 
   await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBeLessThan(100);
 });
 
-test('Novel catalogue cloud and separate BookDetails header keep keyboard and six-theme parity',async({page})=>{
+test('Novel catalogue cloud and separate BookDetails header keep keyboard and eight-theme parity',async({page})=>{
   for(const width of [320,390,768,1280]){
     await page.setViewportSize({width,height:850});
     await page.goto('/');
@@ -1825,7 +1825,7 @@ test('Novel catalogue cloud and separate BookDetails header keep keyboard and si
     const choose=page.getByRole('button',{name:/Choose colour theme/});
     await choose.click();
     const menu=page.locator('.manga-theme-menu-panel');
-    await expect(menu.getByRole('button',{name:/Use .* theme/})).toHaveCount(6);
+    await expect(menu.getByRole('button',{name:/Use .* theme/})).toHaveCount(8);
     await expect(menu.getByRole('button',{name:'Use Paper theme'})).toBeVisible();
     await menu.getByRole('button',{name:'Use Paper theme'}).click();
     await expect(page.locator('.app-shell')).toHaveClass(/theme-paper/);

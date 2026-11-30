@@ -13,6 +13,8 @@ const options:readonly {id:Theme;label:string;swatch:string;ink:string}[]=[
   {id:'midnight',label:'Midnight',swatch:'#12213b',ink:'#e7edf9'},
   {id:'ocean',label:'Ocean',swatch:'#dcecf6',ink:'#244464'},
   {id:'plum',label:'Plum',swatch:'#332638',ink:'#f5e7f2'},
+  {id:'night',label:'Night',swatch:'#000000',ink:'#f0f0f0'},
+  {id:'sage',label:'Sage',swatch:'#dce7d7',ink:'#263d30'},
 ];
 export function MangaThemeSwatches({value,onChange,compact=false}:{
   value:Theme;onChange:(theme:Theme)=>void;compact?:boolean;

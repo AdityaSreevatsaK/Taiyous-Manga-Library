@@ -6,8 +6,8 @@ const PREFERENCES_KEY = 'taiyou-manga:reader-preferences';
 const directions: ReadingDirection[] = ['rtl', 'ltr', 'vertical'];
 
 export type ImageFit = 'page' | 'width';
-export type ReaderTheme = 'sepia' | 'paper' | 'charcoal' | 'midnight' | 'ocean' | 'plum';
-export const readerThemes: readonly ReaderTheme[] = ['sepia', 'paper', 'charcoal', 'midnight', 'ocean', 'plum'];
+export type ReaderTheme = 'sepia' | 'paper' | 'charcoal' | 'midnight' | 'ocean' | 'plum' | 'night' | 'sage';
+export const readerThemes: readonly ReaderTheme[] = ['sepia', 'paper', 'charcoal', 'midnight', 'ocean', 'plum', 'night', 'sage'];
 export interface ReaderPreferences {
   direction: ReadingDirection | null;
   fit: ImageFit;

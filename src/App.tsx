@@ -384,11 +384,11 @@ export default function App({ initialDemo = true }: { initialDemo?: boolean } = 
     return () => media.removeEventListener('change', update);
   }, []);
   useEffect(() => {
-    const dark = ['charcoal', 'midnight', 'plum'].includes(preferences.theme);
+    const dark = ['charcoal', 'midnight', 'plum', 'night'].includes(preferences.theme);
     const icon = document.querySelector<HTMLLinkElement>('#taiyou-favicon');
     if (icon) icon.href = import.meta.env.BASE_URL + 'branding/favicon-' + (dark ? 'dark' : 'light') + '.png';
     const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-    if (meta) meta.content = dark ? '#171b25' : preferences.theme === 'ocean' ? '#e3f1fa' : '#ede1cd';
+    if (meta) meta.content = preferences.theme === 'night' ? '#000000' : preferences.theme === 'sage' ? '#dce7d7' : dark ? '#171b25' : preferences.theme === 'ocean' ? '#e3f1fa' : '#ede1cd';
   }, [preferences.theme]);
   useEffect(() => {
     if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;

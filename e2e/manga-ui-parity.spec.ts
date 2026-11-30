@@ -45,8 +45,8 @@ test('manga detail header and management patterns follow the Novel Library',asyn
   }
 });
 
-test('closed Lucide cloud and centre status dot match Novel across six themes and mobile',async({page})=>{
-  const themes=['Sepia','Paper','Charcoal','Midnight','Ocean','Plum'];
+test('closed Lucide cloud and centre status dot match Novel across eight themes and mobile',async({page})=>{
+  const themes=['Sepia','Paper','Charcoal','Midnight','Ocean','Plum','Night','Sage'];
   for(const width of [390,1280]){
     await page.setViewportSize({width,height:900});
     await page.goto('/');
@@ -64,4 +64,35 @@ test('closed Lucide cloud and centre status dot match Novel across six themes an
       expect(Math.abs(b!.y+b!.height/2-(a!.y+a!.height*.56))).toBeLessThanOrEqual(1);
     }
   }
+});
+
+test('desktop hero fills viewport like Novel while cover keeps its aspect ratio',async({page})=>{
+ for(const width of [390,768,1000,1280,1920]){
+  await page.setViewportSize({width,height:900});
+  await page.goto('/manga/mng_lanternarchive');
+  const hero=page.locator('.manga-details-hero'),cover=hero.locator('.detail-cover');
+  const a=await hero.boundingBox(),b=await cover.boundingBox();
+  expect(a&&b).toBeTruthy();
+  expect(Math.abs(b!.width/b!.height-2/3)).toBeLessThan(.025);
+  if(width>=1000){
+   const viewport=await page.evaluate(()=>document.documentElement.clientWidth);
+   expect(a!.x).toBeGreaterThanOrEqual(0);
+   expect(a!.x+a!.width).toBeLessThanOrEqual(viewport+1);
+   expect(viewport-a!.width).toBeLessThanOrEqual(52);
+   expect(b!.width).toBeGreaterThanOrEqual(219);
+  }
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+1)).toBe(false);
+ }
+});
+test('Night and Sage persist and Night reading canvas is truly black',async({page})=>{
+ await page.goto('/');
+ for(const theme of ['Night','Sage','Night']){
+  await page.getByRole('button',{name:'Use '+theme+' theme'}).click();
+  await page.reload();
+  await expect(page.locator('.app-shell')).toHaveClass(new RegExp('theme-'+theme.toLowerCase()));
+ }
+ await page.goto('/manga/mng_lanternarchive');
+ await page.getByRole('link',{name:/Read from beginning/}).click();
+ await expect(page.locator('.reader-shell')).toBeVisible();
+ expect(await page.locator('.reader-shell').evaluate(el=>getComputedStyle(el).backgroundColor)).toBe('rgb(0, 0, 0)');
 });
