@@ -212,22 +212,10 @@
   .app-shell .book-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
 }
 @media(max-width:1080px){
-  .app-shell .editorial-hero{grid-template-columns:minmax(0,1fr) minmax(240px,.85fr);gap:20px}
   .app-shell .book-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
   .app-shell .book-cover .cover-title{font-size:clamp(19px,2.7vw,31px)}
 }
 @media(max-width:740px){
-  .app-shell .editorial-hero{
-    padding:36px 0 24px;grid-template-columns:1fr;gap:24px;min-height:0;
-  }
-  .app-shell .editorial-hero h1{font-size:clamp(36px,8vw,55px)}
-  .app-shell .editorial-hero-art{height:215px;max-width:520px}
-  .app-shell .editorial-display-book{padding:18px 8px 13px}
-  .app-shell .editorial-book-stack{padding:14px 20px 20px}
-  .app-shell .editorial-overview{grid-template-columns:repeat(2,minmax(0,1fr));padding:13px 0}
-  .app-shell .editorial-overview>div:nth-child(2){border-right:0}
-  .app-shell .editorial-overview>div:nth-child(-n+2){border-bottom:1px solid var(--editorial-line)}
-  .app-shell .editorial-overview>div{padding:11px}
   .app-shell .book-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 13px}
   .app-shell .book-cover{padding:14px}
   .app-shell .book-cover .cover-title{font-size:clamp(18px,4vw,30px)}
@@ -236,8 +224,6 @@
   .app-shell .detail-cover{max-width:240px;margin:auto}
 }
 @media(max-width:410px) {
-  .app-shell .editorial-hero-actions{align-items:stretch}
-  .app-shell .editorial-primary-link{width:100%}
   .app-shell .book-grid{gap:19px 10px}
   .app-shell .book-cover{padding:11px}
   .app-shell .book-cover .cover-title{font-size:clamp(17px,5vw,22px)}
