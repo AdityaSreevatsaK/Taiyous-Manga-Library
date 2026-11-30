@@ -347,18 +347,6 @@
   .app-shell .manga-theme-dot{width:17px;height:17px}
 }
 
-@media(max-width:740px){
-  .app-shell .editorial-hero .editorial-art-hover-label{
-    max-width:min(175px,49vw);font-size:10px;padding:5px 7px
-  }
-}
-@media(prefers-reduced-motion:reduce){
-  .app-shell .editorial-hero .editorial-book-link,
-  .app-shell .editorial-hero .editorial-art-hover-label{transition:none}
-  .app-shell .editorial-hero .editorial-book-link:is(:hover,:focus-visible){scale:1;translate:none}
-}
-
-
 /* 21 November: Master's surrounding UI mirrors Novel's analytics-first workspace.
  * Keep semantic links so the manga routes remain bookmarkable. */
 .app-shell .manga-master-page{padding-top:25px}
