@@ -679,7 +679,7 @@ test.describe('approved library navigation and personal presentation', () => {
     const theme=(name:string)=>page.getByRole('button',{name:'Use '+name+' theme'});
     await expect(theme('Sepia')).toHaveAttribute('aria-pressed','true');
     await expect(page.locator('.wordmark .brand-sun')).toHaveAttribute('src',/sun-light.webp/);
-    for (const theme of ['paper','charcoal','midnight','ocean','plum','sepia']) {
+    for (const theme of ['paper','charcoal','midnight','ocean','plum','night','sage','sepia']) {
       await page.getByRole('button',{name:'Use '+theme.charAt(0).toUpperCase()+theme.slice(1)+' theme'}).click();
       await expect(page.locator('.app-shell')).toHaveClass(new RegExp('theme-'+theme));
     }
@@ -1108,9 +1108,9 @@ test('Novel editorial home is complete, readable and navigable at split-screen w
  await expect(page.locator('.manga-synopsis-card .detail-description')).toBeVisible();
  await expect(page.getByRole('link',{name:/Read from beginning/})).toBeVisible();
 });
-test('editorial theme tokens cover all six approved app palettes', async ({page}) => {
+test('editorial theme tokens cover all eight approved app palettes', async ({page}) => {
   await page.goto('/');
-  for(const theme of ['sepia','paper','charcoal','midnight','ocean','plum']){
+  for(const theme of ['sepia','paper','charcoal','midnight','ocean','plum','night','sage']){
     await page.getByRole('button',{name:'Use '+theme.charAt(0).toUpperCase()+theme.slice(1)+' theme'}).click();
     await expect(page.locator('.app-shell')).toHaveClass(new RegExp('theme-'+theme));
     const tokens=await page.locator('.app-shell').evaluate(node=>{
@@ -1131,7 +1131,7 @@ test('novel-style masthead keeps logo, real cloud, search, themes and all manga 
     await expect(page.locator('.wordmark .manga-wordmark-text')).toContainText("TAIYOU'S");
     await expect(page.locator('.manga-cloud-menu > summary')).toBeVisible();
     await expect(page.getByRole('searchbox',{name:'Search all manga'})).toBeVisible();
-    await expect(page.locator('.manga-theme-swatch')).toHaveCount(6);
+    await expect(page.locator('.manga-theme-swatch')).toHaveCount(8);
     await expect(page.locator('.mode-bar')).toHaveCount(0);
     await assertNoHorizontalOverflow(page);
   }
@@ -1825,7 +1825,7 @@ test('Novel catalogue cloud and separate BookDetails header keep keyboard and si
     const choose=page.getByRole('button',{name:/Choose colour theme/});
     await choose.click();
     const menu=page.locator('.manga-theme-menu-panel');
-    await expect(menu.getByRole('button',{name:/Use .* theme/})).toHaveCount(6);
+    await expect(menu.getByRole('button',{name:/Use .* theme/})).toHaveCount(8);
     await expect(menu.getByRole('button',{name:'Use Paper theme'})).toBeVisible();
     await menu.getByRole('button',{name:'Use Paper theme'}).click();
     await expect(page.locator('.app-shell')).toHaveClass(/theme-paper/);
