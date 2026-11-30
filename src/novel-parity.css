@@ -459,3 +459,10 @@
  .app-shell .toolbar{grid-template-columns:minmax(0,1fr)}
  .app-shell .toolbar .search-label{grid-column:1}
 }
+
+/* Eight accessible swatches need a separate line on the smallest phones. */
+@media(max-width:400px){
+ .app-shell .manga-top-actions{flex-wrap:wrap}
+ .app-shell .manga-theme-swatches{margin-left:auto;max-width:100%}
+ .app-shell .manga-global-search{flex:1 1 calc(100% - 50px)}
+}
