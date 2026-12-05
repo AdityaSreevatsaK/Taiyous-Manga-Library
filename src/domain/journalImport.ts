@@ -40,10 +40,14 @@ const aliases:Record<string,ImportColumn>={
  'finished on':'finishedOn',finishedon:'finishedOn',notes:'notes',opinion:'notes','reading links':'readingLinks',readinglinks:'readingLinks'
 };
 export function legacyReadingList(headers:string[]):boolean{
- const keys=new Set(headers.map(normaliseImportTitle));
- return ['name','status','reading status','last read','opinion'].every(h=>keys.has(h));
+ const keys=headers.map(normaliseImportTitle);
+ return ['name','status','reading status','last read','opinion'].every(h=>keys.filter(k=>k===h).length===1);
 }
 export function suggestMapping(headers:string[]):Mapping{
+ if(legacyReadingList(headers)){
+  const keys=headers.map(normaliseImportTitle);
+  return {title:keys.indexOf('name'),publicationStatus:keys.indexOf('status'),status:keys.indexOf('reading status'),lastReadChapter:keys.indexOf('last read'),notes:keys.indexOf('opinion')};
+ }
  const matches=new Map<ImportColumn,number[]>();
  const hasReading=headers.some(h=>normaliseImportTitle(h)==='reading status');
  headers.forEach((h,i)=>{const label=normaliseImportTitle(h);const key=label==='status'&&hasReading?'publicationStatus':Object.hasOwn(aliases,label)?aliases[label]:undefined;if(key)matches.set(key,[...(matches.get(key)??[]),i]);});

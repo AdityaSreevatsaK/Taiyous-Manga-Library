@@ -23,7 +23,7 @@ const sheet=(title:string,status:string)=>'<worksheet xmlns="'+ns+'"><sheetData>
  '<row r="1">'+inline('A1','Reading list')+'</row><row r="2">'+headers.map((h,i)=>inline(String.fromCharCode(65+i)+'2',h)).join('')+'</row>'+
  '<row r="4"><c r="A4"><v>1</v></c>'+inline('B4',title).replace('r="B4"','r="B4" s="1"')+inline('C4','Completed')+inline('D4',status)+'<c r="E4"><v>12.5</v></c></row>'+
  '<row r="5"><c r="A5"><v>2</v></c></row></sheetData></worksheet>';
-test('private XLSX reader detects real headers, worksheet and duplicate review',async({page})=>{
+test('guided XLSX import recognises the workbook, reviews duplicate versions and commits without manual mapping',async({page})=>{
  await page.route('**/api/library',route=>route.fulfill({status:503,json:{error:'Synthetic outage'}}));
  await page.route('**/api/journal?*',route=>route.fulfill({json:{schemaVersion:1,entries:[],nextCursor:null}}));
  await page.route('**/api/journal/import/preview',async route=>{
@@ -38,18 +38,23 @@ test('private XLSX reader detects real headers, worksheet and duplicate review',
   'xl/worksheets/sheet1.xml':sheet('Synthetic duplicate','Started'),
   'xl/worksheets/sheet2.xml':sheet('Synthetic duplicate','')
  });
+ await page.route('**/api/journal/import/commit',async route=>{
+  const body=route.request().postDataJSON();expect(body.version).toBe(1);expect(body.rows).toHaveLength(1);
+  await route.fulfill({json:{count:1,batchId:'synthetic',replayed:false}});
+ });
  await page.goto('/journal');
  await page.getByRole('button',{name:'Import spreadsheet'}).click();
  await page.getByLabel('Choose XLSX or CSV').setInputFiles({name:'synthetic.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:workbook});
- await expect(page.getByLabel('Worksheet')).toBeVisible();
- await expect(page.getByText('Row 4: Synthetic duplicate', {exact:false})).toContainText('Duplicate title in workbook');
- await page.getByRole('button',{name:'Retain reviewed row 4'}).click();
- await page.getByRole('button',{name:'Review against Journal'}).click();
- await expect(page.getByRole('button',{name:'Confirm import of 1 new entries'})).toBeVisible();
- await page.getByLabel('Worksheet').selectOption('1');
- await expect(page.getByText('Row 4: Synthetic duplicate', {exact:false})).toContainText('Plan to Read');
- await page.getByLabel('Blank reading status means Plan to Read').uncheck();
- await expect(page.getByLabel('Resolve personal status for row 4')).toBeVisible();
- await page.getByLabel('Resolve personal status for row 4').selectOption('Reading');
- await expect(page.getByRole('button',{name:'Retain reviewed row 4'})).toBeVisible();
+ await expect(page).toHaveTitle('TML - Reading Journal');
+ await expect(page.getByText('Reading list recognised.',{exact:false})).toBeVisible();
+ await expect(page.getByLabel('Worksheet')).toBeHidden();
+ await expect(page.getByLabel('Import summary')).toContainText('0 ready to import');
+ await page.getByText('Review 2 ambiguous rows (optional)',{exact:true}).click();
+ await expect(page.getByText('Second, row 4 · Choose which duplicate to keep',{exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Keep this version (Reading, favourite)'}).click();
+ await expect(page.getByLabel('Import summary')).toContainText('1 ready to import');
+ await page.getByRole('button',{name:'Review import'}).click();
+ await page.getByRole('button',{name:'Import 1 manga'}).click();
+ await expect(page.getByText('Imported 1 new entries.')).toBeVisible();
+ await expect(page.getByLabel('Import summary')).toContainText('1 imported');
 });

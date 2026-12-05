@@ -227,6 +227,10 @@ export default function App({ initialDemo = true }: { initialDemo?: boolean } = 
     offline: 'Available Offline', finished: 'Finished', 'to-read': 'To Be Read',
     library: 'All Manga', analytics: 'Analytics',
   };
+  const tabTitle=screen.kind==='catalogue'?(screen.section==='home'?'Home Page':screen.section==='library'&&advancedOpen?'Advanced Search':labels[screen.section]):
+    screen.kind==='master'?(screen.view==='analytics'?'Analytics':'Master Controls'):
+    screen.kind==='journal'?'Reading Journal':screen.kind==='not-found'?'Page unavailable':entry?.title??'Manga Library';
+  useEffect(()=>{document.title='TML - '+tabTitle;},[tabTitle]);
   const onShelf = (item: MangaEntry, section: CatalogueSection) => {
     if (section === 'reading') return !!progress[item.id] && personalShelves[item.id] !== 'finished' &&
       personalShelves[item.id] !== 'trying' && personalShelves[item.id] !== 'to-read';
