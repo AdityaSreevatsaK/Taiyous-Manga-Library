@@ -65,6 +65,7 @@ export function MangaSynopsisCard({entry,demo=false}:{entry:MangaEntry;demo?:boo
     <button type="button" className="secondary" disabled={busy} onClick={()=>clearMatchingLocal(local)}>Keep cloud version</button></div></div>}
   {!demo&&local!==null&&state===null&&<p className="manga-synopsis-hint">Showing your existing device copy until cloud storage is available.</p>}
   {!demo&&<button type="button" className="secondary manga-synopsis-reload" disabled={busy} onClick={()=>setRefresh(n=>n+1)}>Reload cloud synopsis</button>}
+  {message.includes('Reconnect Hugging Face')&&<a className="secondary" href="/api/auth/login-write">Reconnect with write access</a>}
   {message&&<p className="manga-synopsis-message" role={!demo&&!state?"alert":"status"}>{message}</p>}
  </section>;
 }
