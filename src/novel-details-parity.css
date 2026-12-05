@@ -448,3 +448,17 @@
  --md-ink:var(--editorial-ink);--md-muted:var(--editorial-muted);--md-line:var(--editorial-line);
  --md-panel:var(--editorial-surface);--md-soft:var(--editorial-soft);background:var(--editorial-paper)
 }
+
+/* Keep every rating action on the same visual baseline; wrap as a group. */
+.app-shell .manga-hero-rating .hero-rating-choices{align-items:center;gap:6px}
+.app-shell .manga-hero-rating .hero-rating-choices :is(.hero-rating-choice,.hero-rating-clear,.hero-rating-save){
+ box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;min-height:34px;height:34px;line-height:1.2;margin:0;white-space:nowrap
+}
+.app-shell .manga-hero-rating .hero-rating-clear{padding:0 6px}
+.app-shell .manga-hero-rating .hero-rating-save{margin-left:4px}
+.app-shell .manga-synopsis-card .manga-synopsis-hint{display:flex;align-items:center;flex-wrap:wrap;gap:8px;color:var(--md-muted)}
+.app-shell .manga-synopsis-card .manga-synopsis-hint button,.app-shell .manga-synopsis-card .manga-synopsis-reload{
+ margin:0;padding:6px 10px;min-height:34px;background:var(--md-soft);color:var(--md-ink);border:1px solid var(--md-line);border-radius:7px;text-decoration:none;font-size:11px
+}
+.app-shell .manga-synopsis-card .manga-synopsis-reload{margin-top:8px}
+.app-shell .manga-synopsis-migration{margin-top:12px;overflow-wrap:anywhere}
