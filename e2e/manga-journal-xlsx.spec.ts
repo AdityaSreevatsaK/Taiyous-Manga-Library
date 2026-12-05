@@ -50,7 +50,7 @@ test('guided XLSX import recognises the workbook, reviews duplicate versions and
  await expect(page.getByLabel('Worksheet')).toBeHidden();
  await expect(page.getByLabel('Import summary')).toContainText('0 ready to import');
  await page.getByText('Review 2 ambiguous rows (optional)',{exact:true}).click();
- await expect(page.getByText('Second, row 4',{exact:false})).toBeVisible();
+ await expect(page.getByText('Second, row 4 · Choose which duplicate to keep',{exact:true})).toBeVisible();
  await page.getByRole('button',{name:'Keep this version (Reading, favourite)'}).click();
  await expect(page.getByLabel('Import summary')).toContainText('1 ready to import');
  await page.getByRole('button',{name:'Review import'}).click();
