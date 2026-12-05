@@ -1463,10 +1463,10 @@ test('private ReLIFE-style chapter list opens verified images without endless sc
   await expect(page.getByRole('link',{name:/ReLIFE/}).first()).toBeVisible();
   await page.locator('.book-card').filter({hasText:'ReLIFE'}).click();
   await expect(page.getByRole('heading',{name:'ReLIFE'})).toBeVisible();
-  await expect(page.locator('.novel-chapter-browser .chapter-list [role="listitem"]')).toHaveCount(50);
-  await expect(page.locator('.chapter-paging')).toContainText('Showing 1–50 of 90');
+  await expect(page.locator('.novel-chapter-browser .chapter-list [role="listitem"]')).toHaveCount(25);
+  await expect(page.locator('.chapter-paging')).toContainText('Showing 1–25 of 90');
   await page.getByRole('button',{name:'Next ›'}).click();
-  await expect(page.locator('.chapter-paging')).toContainText('Showing 51–90 of 90');
+  await expect(page.locator('.chapter-paging')).toContainText('Showing 26–50 of 90');
   await page.getByRole('searchbox',{name:'Search chapters'}).fill('Chapter 87');
   await expect(page.locator('.novel-chapter-browser .chapter-list [role="listitem"]')).toHaveCount(1);
   await page.getByRole('button',{name:/Chapter 87/}).click();
