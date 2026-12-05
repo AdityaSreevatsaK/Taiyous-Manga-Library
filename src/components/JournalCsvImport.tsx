@@ -55,12 +55,14 @@ export default function JournalCsvImport({records,onCommitted,onBusyChange}:Prop
    const key=normaliseImportTitle(x.title),group=groups.get(key)??[];
    return x.fields&&(group.length<2||choices[key]===x.sourceRow)&&!done.includes(x.sourceRow)&&!serverConflicts[x.sourceRow];
   });
+  const existingKeys=new Set(records.flatMap(x=>[x.title,...x.alternativeTitles].map(normaliseImportTitle)));
   const checked=new Map(previewCandidates(selected.map(x=>({sourceRow:x.sourceRow,fields:x.fields!})),records).map(x=>[x.sourceRow,x]));
   return mapped.map(x=>{
    if(done.includes(x.sourceRow))return x;
    const key=normaliseImportTitle(x.title),group=groups.get(key)??[],duplicate=group.length>1;
    const conflict=serverConflicts[x.sourceRow];
    if(conflict)return {...x,duplicate,status:'conflict' as const,reason:conflict};
+   if(existingKeys.has(key))return {...x,duplicate,status:'conflict' as const,reason:'Already in your Journal'};
    if(!x.fields)return {...x,duplicate};
    if(duplicate&&choices[key]!==x.sourceRow)return {...x,duplicate,status:'conflict' as const,reason:choices[key]===undefined?'Choose which duplicate to keep':'Other duplicate selected'};
    const match=checked.get(x.sourceRow);
@@ -122,7 +124,7 @@ export default function JournalCsvImport({records,onCommitted,onBusyChange}:Prop
    <div className="journal-import-counts" aria-label="Import summary">
     <span><strong>{ready.length}</strong> ready to import</span><span><strong>{issues.length}</strong> skipped / need review</span><span><strong>{done.length}</strong> imported</span>
    </div>
-   {reviewable.length>0&&<details open={undefined}><summary>Review {reviewable.length} ambiguous rows (optional)</summary>
+   {reviewable.length>0&&<details><summary>Review {reviewable.length} ambiguous rows (optional)</summary>
     <p>Import the ready entries now, or resolve these first. Nothing here is guessed.</p>
     <div className="journal-import-preview">{reviewable.map(x=><div key={x.sourceRow} className="journal-import-row">
      <strong>{x.title||'(missing title)'}</strong><p>{x.sheet}, row {x.physicalRow} · {x.reason}{x.rawStatus?' · Reading status: '+x.rawStatus:''}</p>
