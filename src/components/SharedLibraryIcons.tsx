@@ -10,7 +10,7 @@ function Icon({size=16,children,...props}:Props){
     aria-hidden="true" focusable="false" {...props}>{children}</svg>;
 }
 export function CloudIcon(props:Omit<Props,'children'>){
-  return <Icon {...props}><path d="M20 16.58A5 5 0 0 0 18 7h-1.26A8 8 0 1 0 4 16.25"/><path d="M8 16h12"/></Icon>;
+  return <Icon {...props}><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></Icon>;
 }
 export function SearchIcon(props:Omit<Props,'children'>){
   return <Icon {...props}><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></Icon>;
@@ -64,8 +64,12 @@ export function ArrowUpIcon(props:Omit<Props,'children'>){
 export function ArrowRightIcon(props:Omit<Props,'children'>){
  return <Icon {...props}><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></Icon>;
 }
+/** Clear, recognisable sparkles at the small editorial-kicker size. */
 export function SparklesIcon(props:Omit<Props,'children'>){
- return <Icon {...props}><path d="M9.937 15.5 9 18l-.937-2.5L5.5 14.5l2.563-.937L9 11l.937 2.563L12.5 14.5z"/><path d="m15 3 .625 1.375L17 5l-1.375.625L15 7l-.625-1.375L13 5l1.375-.625z"/><path d="M21 10a5 5 0 0 0-5 5"/><path d="M16 15a5 5 0 0 0 5 5"/></Icon>;
+ return <Icon {...props}>
+   <path d="m12 3 1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7L12 3Z"/>
+   <path d="M20 17v4M18 19h4M4 16v4M2 18h4"/>
+ </Icon>;
 }
 export function FeatherIcon(props:Omit<Props,'children'>){
  return <Icon {...props}><path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L3 12.5V21h8.5z"/><path d="m16 8-2 2"/><path d="M3 21 14 10"/></Icon>;

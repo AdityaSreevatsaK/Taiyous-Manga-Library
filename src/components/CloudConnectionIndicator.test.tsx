@@ -9,8 +9,9 @@ describe('Novel Library cloud connection indicator parity',()=>{
     expect(html).toContain('height="25"');
     expect(html).toContain('stroke-width="1.9"');
     expect(html).toContain('viewBox="0 0 24 24"');
-    expect(html).toContain('d="M20 16.58A5 5 0 0 0 18 7h-1.26A8 8 0 1 0 4 16.25"');
-    expect(html).toContain('d="M8 16h12"');
+    expect(html).toContain('d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"');
+    expect(html.match(/<path\b/g)).toHaveLength(1);
+    expect(html).not.toContain('M8 16h12');
     expect(html).toContain('cloud-status-dot is-connected');
   });
   it('changes only the dot status, not the cloud geometry',()=>{

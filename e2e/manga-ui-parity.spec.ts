@@ -1,0 +1,98 @@
+import {test,expect} from '@playwright/test';
+
+/** Owner-directed parity checks against the established Novel Library patterns.
+ * Manga-specific continuous chapter rendering remains unchanged. */
+test('journal labels and masthead are centred on the same desktop axis',async({page})=>{
+  await page.setViewportSize({width:1280,height:900});
+  await page.goto('/');
+  const rule=page.locator('.editorial-journal-rule > span:nth-child(2)');
+  const heading=page.locator('.editorial-journal-masthead h2');
+  await expect(rule).toBeVisible();
+  await expect(heading).toBeVisible();
+  const a=await rule.boundingBox(),b=await heading.boundingBox();
+  expect(a&&b).toBeTruthy();
+  expect(Math.abs((a!.x+a!.width/2)-(b!.x+b!.width/2))).toBeLessThanOrEqual(2);
+  await expect(page.locator('.editorial-kicker svg')).toBeVisible();
+});
+
+test('collection management lives under Master, not the All Manga catalogue',async({page})=>{
+  await page.goto('/library');
+  await expect(page.locator('.collections-manager')).toHaveCount(0);
+  await expect(page.getByText('Explore series',{exact:true})).toHaveCount(0);
+  await expect(page.getByRole('searchbox',{name:'Search manga'})).toBeVisible();
+  await expect(page.locator('.book-card-cover-link').first()).toHaveAttribute('href',/\/manga\//);
+  await page.goto('/master');
+  await expect(page.getByRole('heading',{name:'Personal collections'})).toBeVisible();
+  await expect(page.getByText('Manage my collections (0)')).toBeVisible();
+});
+
+test('manga detail header and management patterns follow the Novel Library',async({page})=>{
+  for(const width of [390,768,1280]){
+    await page.setViewportSize({width,height:900});
+    await page.goto('/manga/mng_lanternarchive');
+    await expect(page.locator('.manga-detail-back')).toHaveCount(0);
+    await expect(page.locator('.manga-details-hero .manga-hero-title-panel')).toBeVisible();
+    await expect(page.getByText('MANGA DETAILS',{exact:true})).toBeVisible();
+    await expect(page.locator('.manga-chapter-completion')).toHaveCount(0);
+    await expect(page.locator('.manga-management-card .manga-open-master')).toHaveAttribute('href','/master');
+    const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+1);
+    expect(overflow).toBe(false);
+    if(width>700){
+      const border=await page.locator('.manga-hero-rating .hero-rating-fieldset')
+        .evaluate(el=>getComputedStyle(el).borderTopWidth);
+      expect(border).toBe('0px');
+    }
+  }
+});
+
+test('closed Lucide cloud and centre status dot match Novel across eight themes and mobile',async({page})=>{
+  const themes=['Sepia','Paper','Charcoal','Midnight','Ocean','Plum','Night','Sage'];
+  for(const width of [390,1280]){
+    await page.setViewportSize({width,height:900});
+    await page.goto('/');
+    const icon=page.locator('.manga-cloud-menu .cloud-status-icon');
+    const dot=icon.locator('.cloud-status-dot');
+    for(const theme of themes){
+      await page.getByRole('button',{name:'Use '+theme+' theme'}).click();
+      await expect(icon.locator('svg path')).toHaveCount(1);
+      await expect(icon.locator('svg path')).toHaveAttribute('d','M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z');
+      const a=await icon.boundingBox(),b=await dot.boundingBox();
+      expect(a&&b).toBeTruthy();
+      expect(b!.width).toBe(6);
+      expect(b!.height).toBe(6);
+      expect(Math.abs(b!.x+b!.width/2-(a!.x+a!.width*.51))).toBeLessThanOrEqual(1);
+      expect(Math.abs(b!.y+b!.height/2-(a!.y+a!.height*.56))).toBeLessThanOrEqual(1);
+    }
+  }
+});
+
+test('desktop hero fills viewport like Novel while cover keeps its aspect ratio',async({page})=>{
+ for(const width of [390,768,1000,1280,1920]){
+  await page.setViewportSize({width,height:900});
+  await page.goto('/manga/mng_lanternarchive');
+  const hero=page.locator('.manga-details-hero'),cover=hero.locator('.detail-cover');
+  const a=await hero.boundingBox(),b=await cover.boundingBox();
+  expect(a&&b).toBeTruthy();
+  expect(Math.abs(b!.width/b!.height-2/3)).toBeLessThan(.025);
+  if(width>=1000){
+   const viewport=await page.evaluate(()=>document.documentElement.clientWidth);
+   expect(a!.x).toBeGreaterThanOrEqual(0);
+   expect(a!.x+a!.width).toBeLessThanOrEqual(viewport+1);
+   expect(viewport-a!.width).toBeLessThanOrEqual(52);
+   expect(b!.width).toBeGreaterThanOrEqual(219);
+  }
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+1)).toBe(false);
+ }
+});
+test('Night and Sage persist and Night reading canvas is truly black',async({page})=>{
+ await page.goto('/');
+ for(const theme of ['Night','Sage','Night']){
+  await page.getByRole('button',{name:'Use '+theme+' theme'}).click();
+  await page.reload();
+  await expect(page.locator('.app-shell')).toHaveClass(new RegExp('theme-'+theme.toLowerCase()));
+ }
+ await page.goto('/manga/mng_lanternarchive');
+ await page.getByRole('link',{name:/Read from beginning/}).click();
+ await expect(page.locator('.reader-shell')).toBeVisible();
+ expect(await page.locator('.reader-shell').evaluate(el=>getComputedStyle(el).backgroundColor)).toBe('rgb(0, 0, 0)');
+});

@@ -773,3 +773,32 @@
   font-size:clamp(24px,5vw,30px)
  }
 }
+
+
+/* Centre the Journal rule and masthead on the same real horizontal axis. */
+.editorial-journal-rule{
+ display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+ align-items:center;column-gap:12px
+}
+.editorial-journal-rule>span:first-child{grid-column:1;justify-self:start}
+.editorial-journal-rule>span:nth-child(2){grid-column:2;justify-self:center;text-align:center}
+.editorial-journal-rule>span:last-child{grid-column:3;justify-self:end}
+.editorial-journal-masthead{
+ display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto) minmax(0,1fr);
+ align-items:center
+}
+.editorial-journal-masthead>svg:first-child{justify-self:end}
+.editorial-journal-masthead>svg:last-child{justify-self:start}
+.editorial-journal-masthead>div{min-width:0}
+.app-shell .manga-editorial-home .editorial-grand .editorial-kicker svg{
+ flex:0 0 17px;stroke-width:1.9;overflow:visible
+}
+@media(max-width:540px){
+ .editorial-journal-rule{grid-template-columns:minmax(0,1fr) auto;column-gap:8px}
+ .editorial-journal-rule>span:nth-child(2){display:none}
+ .editorial-journal-rule>span:last-child{grid-column:2}
+ .editorial-journal-masthead{gap:9px}
+}
+
+.theme-night .editorial-home{--journal-row-hover:#242424;--journal-row-stripe:#bbb}
+.theme-sage .editorial-home{--journal-row-hover:#d2e3ce;--journal-row-stripe:#42724e}

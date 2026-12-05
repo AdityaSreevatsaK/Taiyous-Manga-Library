@@ -388,11 +388,11 @@ export default function App({ initialDemo = true }: { initialDemo?: boolean } = 
     return () => media.removeEventListener('change', update);
   }, []);
   useEffect(() => {
-    const dark = ['charcoal', 'midnight', 'plum'].includes(preferences.theme);
+    const dark = ['charcoal', 'midnight', 'plum', 'night'].includes(preferences.theme);
     const icon = document.querySelector<HTMLLinkElement>('#taiyou-favicon');
     if (icon) icon.href = import.meta.env.BASE_URL + 'branding/favicon-' + (dark ? 'dark' : 'light') + '.png';
     const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-    if (meta) meta.content = dark ? '#171b25' : preferences.theme === 'ocean' ? '#e3f1fa' : '#ede1cd';
+    if (meta) meta.content = preferences.theme === 'night' ? '#000000' : preferences.theme === 'sage' ? '#dce7d7' : dark ? '#171b25' : preferences.theme === 'ocean' ? '#e3f1fa' : '#ede1cd';
   }, [preferences.theme]);
   useEffect(() => {
     if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
@@ -1123,6 +1123,8 @@ export default function App({ initialDemo = true }: { initialDemo?: boolean } = 
         onSetShelf={changeShelf}
         onResetProgress={resetMangaProgress}
         onRemoveOffline={removeVerifiedOffline}
+        collectionManager={<CollectionManager state={collections}
+          onCommit={commitCollections} onFilter={filterPersonalCollection}/>}
         onSaveSynopsis={saveMangaSynopsis}
         onRefresh={refreshPrivateCatalogue}
         backHref={routeHref({kind:'library'},import.meta.env.BASE_URL,catalogue)}
@@ -1193,8 +1195,8 @@ export default function App({ initialDemo = true }: { initialDemo?: boolean } = 
               <h2>{labels[screen.section]}</h2>
             </div><p>{displayed.length} {displayed.length === 1 ? 'series' : 'series'} shown</p></div>
           {<div className="toolbar">
-            <label className="search-label">Search series or aliases
-              <input id="catalogue-search" type="search" autoComplete="off" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Find a story..." /></label>
+            <label className="search-label">Search manga
+              <input id="catalogue-search" type="search" autoComplete="off" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search titles or aliases…" /></label>
             <label>Publication
               <select value={status} onChange={e=>setStatus(e.target.value as PublicationStatus | 'all')}>
                 <option value="all">All statuses</option><option value="ongoing">Ongoing</option><option value="completed">Completed</option>
@@ -1272,8 +1274,7 @@ export default function App({ initialDemo = true }: { initialDemo?: boolean } = 
                   onClick={()=>setAdvanced(defaultAdvancedCriteria())}>Reset advanced filters</button>
               </div>
             </section>}
-            <CollectionManager state={collections}
-              onCommit={commitCollections} onFilter={filterPersonalCollection}/>
+            
           </>}
           {displayed.length ? <div className="book-grid">{displayed.map((item, index) =>
             <article className="book-card" key={item.id}
@@ -1316,10 +1317,11 @@ export default function App({ initialDemo = true }: { initialDemo?: boolean } = 
                 {collections.items.some(folder=>folder.mangaIds.includes(item.id)) &&
                   <span className="book-collection">In {collections.items.filter(folder=>
                     folder.mangaIds.includes(item.id)).length} personal collection(s)</span>}
-                <span className="book-micro"><span>{annotations[item.id]?.rating
-                  ? '★ '+annotations[item.id]!.rating+'/10 · Mine'
-                  : item.rating ? '★ '+item.rating+'/10 · Source' : 'Explore series'}</span>
-                  <span aria-hidden="true">↗</span></span>
+                {(annotations[item.id]?.rating||item.rating) && <span className="book-micro">
+                  {annotations[item.id]?.rating
+                    ? '★ '+annotations[item.id]!.rating+'/10 · Mine'
+                    : '★ '+item.rating+'/10 · Source'}
+                </span>}
               </span>
             </article>)}</div> :
             <div className="empty-state"><span className="empty-icon" aria-hidden="true">◇</span>
@@ -1335,8 +1337,6 @@ export default function App({ initialDemo = true }: { initialDemo?: boolean } = 
       </>}
       {screen.kind === 'details' && entry && <>
       <div className="manga-detail-page">
-        <a className="back manga-detail-back" href={routeHref({kind:'library'},import.meta.env.BASE_URL,catalogue)}
-          onClick={event=>followLink(event,()=>goCatalogue())}>← Back to the shelf</a>
         <section className="series-detail manga-details-hero novel-photographic-hero">
           {!demo&&<MangaHeroBackdrop key={entry.id} mangaId={entry.id}/>}
           {collections.items.some(folder=>folder.mangaIds.includes(entry.id))&&
@@ -1352,8 +1352,12 @@ export default function App({ initialDemo = true }: { initialDemo?: boolean } = 
             {!demo && <MangaCoverArtwork key={entry.cover?.sha256??'none'} entry={entry} priority/>}
             <span className="cover-illustration"><i /><b /></span><span className="cover-title">{entry.title}</span>
           </div>
-          <div className="detail-content"><p className="eyebrow">THE STORY / {demo?'READER DEMONSTRATION':'PRIVATE LIBRARY'}</p>
-            <h1>{entry.title}</h1><p className="detail-sub">by {creditLine(entry)}</p>
+          <div className="detail-content">
+            <div className="manga-hero-title-panel">
+              <p className="eyebrow">MANGA DETAILS</p>
+              <h1>{entry.title}</h1>
+              <p className="detail-sub">by {creditLine(entry)}</p>
+            </div>
             <div className="stat-strip details-meta-row">
               <span className="manga-chapter-stat"><BookOpenIcon size={15}/> {entry.chapters.length.toLocaleString()} chapters</span>
               {entry.publicationStatus!=='unknown'&&
@@ -1522,7 +1526,7 @@ export default function App({ initialDemo = true }: { initialDemo?: boolean } = 
                 <div><p className="manga-card-overline">YOUR PERSONAL IMPRESSIONS</p><h2>Comments &amp; reading notes</h2></div>
                 <StarIcon size={20} className="details-section-icon"/>
               </div>
-              <p>Capture your thoughts about this manga. Comments and ratings are saved locally on this device.</p>
+              <p>Capture your thoughts about this manga. Your notes stay private on this device.</p>
               <form className="personal-notes-editor personal-review-form" onSubmit={event=>{
                 event.preventDefault();changeAnnotation(entry,{notes:noteDraft},'Comments saved');
               }}>
@@ -1544,9 +1548,13 @@ export default function App({ initialDemo = true }: { initialDemo?: boolean } = 
                 <div><p className="manga-card-overline">MANGA STORAGE</p><h2>Manage this manga</h2></div>
                 <LockKeyholeIcon size={19} className="details-section-icon"/>
               </div>
-              <p>The original cover and pages remain protected in your private library.
-                Uploads, metadata edits, deletion and backups belong to Master Controls on the main library page.</p>
-              <p>Private chapter offline downloads are not yet available.</p>
+              <p>Your private original cover and chapter pages stay in protected storage.
+                Use Master Controls for authorised metadata changes and storage management.</p>
+              <a className="secondary manga-open-master" href={routeHref({kind:'master'},import.meta.env.BASE_URL,catalogue)}
+                onClick={event=>followLink(event,()=>navigateTo({kind:'master'}))}>
+                Open Master Controls →
+              </a>
+              <p className="manga-storage-note">Offline chapter saving is currently limited to the demonstration reader.</p>
               <details className="manga-reading-shelf-management">
                 <summary>Reading shelf options</summary>
                 <p>Personal reading shelves do not change the manga's publication status.</p>

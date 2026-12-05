@@ -54,9 +54,9 @@ test.describe('local manga catalogue and chapter reader', () => {
   }
   test('searches/filter/sorts the generated catalogue and honours the empty source', async ({ page }) => {
     await page.goto('/library');
-    await page.getByRole('searchbox', { name: /Search series or aliases/ }).fill('keeper of the last light');
+    await page.getByRole('searchbox', { name: /Search manga/ }).fill('keeper of the last light');
     await expect(page.locator('.book-card')).toHaveCount(1);
-    await page.getByRole('searchbox', { name: /Search series or aliases/ }).fill('');
+    await page.getByRole('searchbox', { name: /Search manga/ }).fill('');
     await page.getByRole('combobox', { name: 'Publication' }).selectOption('completed');
     await expect(page.locator('.book-card')).toHaveCount(2);
     await page.getByRole('combobox', { name: 'Publication' }).selectOption('all');
@@ -272,7 +272,7 @@ test.describe('browser history and deep links', () => {
     await page.goto('/');
     await expect(page.getByRole('heading', { name: /Every panel holds a story/ })).toBeVisible();
     await page.locator('.editorial-index-row').first().click();
-    await page.getByRole('link', { name: 'Back to the shelf' }).click();
+    await page.getByRole('link', { name: 'All manga', exact:true }).click();
     await expect(page).toHaveURL('/library');
     await expect(page.getByRole('heading', { name: /Every panel holds a story/ })).toHaveCount(0);
     await page.getByRole('link', { name: 'Taiyou Manga home' }).click();
@@ -674,12 +674,12 @@ test.describe('offline failure handling and accessibility hardening', () => {
 });
 
 test.describe('approved library navigation and personal presentation', () => {
-  test('defaults to Sepia and supports six persisted themes and matching branding', async ({page}) => {
+  test('defaults to Sepia and supports eight persisted themes and matching branding', async ({page}) => {
     await page.goto('/');
     const theme=(name:string)=>page.getByRole('button',{name:'Use '+name+' theme'});
     await expect(theme('Sepia')).toHaveAttribute('aria-pressed','true');
     await expect(page.locator('.wordmark .brand-sun')).toHaveAttribute('src',/sun-light.webp/);
-    for (const theme of ['paper','charcoal','midnight','ocean','plum','sepia']) {
+    for (const theme of ['paper','charcoal','midnight','ocean','plum','night','sage','sepia']) {
       await page.getByRole('button',{name:'Use '+theme.charAt(0).toUpperCase()+theme.slice(1)+' theme'}).click();
       await expect(page.locator('.app-shell')).toHaveClass(new RegExp('theme-'+theme));
     }
@@ -863,7 +863,7 @@ test.describe('compatible private manga library backups',()=>{
 
 test.describe('nested personal manga collections',()=>{
   test('creates, nests, filters and adds a manga without changing publication status',async({page})=>{
-    await page.goto('/library');
+    await page.goto('/master');
     await page.getByText('Manage my collections (0)').click();
     await page.getByRole('textbox',{name:'New collection name'}).fill('Favourites');
     await page.getByRole('button',{name:'Create collection'}).click();
@@ -889,7 +889,7 @@ test.describe('nested personal manga collections',()=>{
     await expect(page.locator('.book-card')).toHaveCount(1);
   });
   test('requires confirmation before a collection tree is deleted and preserves manga',async({page})=>{
-    await page.goto('/library');
+    await page.goto('/master');
     await page.getByText('Manage my collections (0)').click();
     await page.getByRole('textbox',{name:'New collection name'}).fill('Parent');
     await page.getByRole('button',{name:'Create collection'}).click();
@@ -905,8 +905,9 @@ test.describe('nested personal manga collections',()=>{
       .getByRole('button',{name:'Delete'}).click();
     await page.getByRole('dialog').getByRole('button',{name:'Delete collection'}).click();
     await expect(page.locator('.collection-list-item')).toHaveCount(0);
+    await page.goto('/library');
     await expect(page.locator('.book-card')).toHaveCount(4);
-    await page.reload();
+    await page.goto('/master');
     await expect(page.getByText('Manage my collections (0)')).toBeVisible();
   });
   test('keeps collection, tag and theme menus functional at narrow widths',async({page})=>{
@@ -925,7 +926,7 @@ test.describe('nested personal manga collections',()=>{
 test('catalogue search and private collection filters remain bookmarkable on reload',async({page})=>{
   await page.goto('/library?tag=Adventure&q=lantern&sort=chapters');
   await expect(page.getByRole('combobox',{name:'Genre'})).toHaveValue('Adventure');
-  await expect(page.getByRole('searchbox',{name:'Search series or aliases'})).toHaveValue('lantern');
+  await expect(page.getByRole('searchbox',{name:'Search manga'})).toHaveValue('lantern');
   await expect(page.getByRole('combobox',{name:'Sort'})).toHaveValue('chapters');
   await expect(page.locator('.book-card')).toHaveCount(1);
   await page.reload();
@@ -935,7 +936,7 @@ test('catalogue search and private collection filters remain bookmarkable on rel
 });
 
 test('a full personal backup restores a nested collection tree with confirmation',async({page})=>{
-  await page.goto('/library');
+  await page.goto('/master');
   await page.getByText('Manage my collections (0)').click();
   await page.getByRole('textbox',{name:'New collection name'}).fill('Parent');
   await page.getByRole('button',{name:'Create collection'}).click();
@@ -961,6 +962,8 @@ test('a full personal backup restores a nested collection tree with confirmation
   await page.getByRole('checkbox',{name:/Also restore personal shelves/}).check();
   await page.getByRole('button',{name:'Confirm restore'}).click();
   await expect(page.locator('.backup-message')).toContainText('2 collections imported');
+  await page.goto('/master');
+  await page.getByText('Manage my collections (2)').click();
   await expect(page.locator('.collections-manager')).toContainText('Parent / Child');
   await page.reload();
   await expect(page.getByText('Manage my collections (2)')).toBeVisible();
@@ -1042,23 +1045,15 @@ test('personal favourites are accessible, persisted and curated only on Home', a
   await expect(page.locator('.book-favourite')).toHaveCount(0);
 });
 
-test('manual chapter completion is explicit, persists and does not alter navigation',async({page})=>{
+test('chapter browser remains usable without redundant completion management controls',async({page})=>{
   await page.goto('/manga/mng_lanternarchive');
-  const completion=page.locator('.manga-chapter-completion');
-  await expect(completion).toContainText('0 of 3 chapters explicitly marked completed.');
-  const first=completion.getByRole('checkbox',{name:'Chapter 1'});
-  await expect(first).not.toBeChecked();
-  await first.check();
-  await expect(first).toBeChecked();
-  await expect(completion).toContainText('1 of 3 chapters explicitly marked completed.');
-  await page.reload();
-  await expect(page.locator('.manga-chapter-completion').getByRole('checkbox',{name:'Chapter 1'})).toBeChecked();
-  await page.locator('.manga-chapter-completion').getByRole('checkbox',{name:'Chapter 1'}).uncheck();
-  await expect(page.locator('.manga-chapter-completion')).toContainText('0 of 3 chapters explicitly marked completed.');
+  await expect(page.locator('.manga-chapter-completion')).toHaveCount(0);
+  await expect(page.getByRole('heading',{name:'Chapters',exact:true})).toBeVisible();
+  await expect(page.locator('.chapter-list-item')).toHaveCount(3);
   await page.getByRole('link',{name:/Read from beginning/}).click();
   await expect(page.getByRole('button',{name:/Next chapter/})).toBeEnabled();
   await page.getByRole('link',{name:/Series details/}).click();
-  await expect(page.locator('.manga-chapter-completion')).toContainText('0 of 3 chapters explicitly marked completed.');
+  await expect(page.locator('.manga-chapter-completion')).toHaveCount(0);
 });
 
 test('mock authenticated empty HF dataset replaces sample catalogue with a truthful private view', async ({page}) => {
@@ -1113,9 +1108,9 @@ test('Novel editorial home is complete, readable and navigable at split-screen w
  await expect(page.locator('.manga-synopsis-card .detail-description')).toBeVisible();
  await expect(page.getByRole('link',{name:/Read from beginning/})).toBeVisible();
 });
-test('editorial theme tokens cover all six approved app palettes', async ({page}) => {
+test('editorial theme tokens cover all eight approved app palettes', async ({page}) => {
   await page.goto('/');
-  for(const theme of ['sepia','paper','charcoal','midnight','ocean','plum']){
+  for(const theme of ['sepia','paper','charcoal','midnight','ocean','plum','night','sage']){
     await page.getByRole('button',{name:'Use '+theme.charAt(0).toUpperCase()+theme.slice(1)+' theme'}).click();
     await expect(page.locator('.app-shell')).toHaveClass(new RegExp('theme-'+theme));
     const tokens=await page.locator('.app-shell').evaluate(node=>{
@@ -1136,7 +1131,7 @@ test('novel-style masthead keeps logo, real cloud, search, themes and all manga 
     await expect(page.locator('.wordmark .manga-wordmark-text')).toContainText("TAIYOU'S");
     await expect(page.locator('.manga-cloud-menu > summary')).toBeVisible();
     await expect(page.getByRole('searchbox',{name:'Search all manga'})).toBeVisible();
-    await expect(page.locator('.manga-theme-swatch')).toHaveCount(6);
+    await expect(page.locator('.manga-theme-swatch')).toHaveCount(8);
     await expect(page.locator('.mode-bar')).toHaveCount(0);
     await assertNoHorizontalOverflow(page);
   }
@@ -1149,7 +1144,7 @@ test('novel-style masthead keeps logo, real cloud, search, themes and all manga 
   await page.getByRole('searchbox',{name:'Search all manga'}).fill('Lantern');
   await expect(page).toHaveURL(/\/library\?q=Lantern$/);
   await expect(page.locator('.book-card')).toHaveCount(1);
-  await expect(page.getByRole('searchbox',{name:'Search series or aliases'})).toHaveValue('Lantern');
+  await expect(page.getByRole('searchbox',{name:'Search manga'})).toHaveValue('Lantern');
 });
 test('cloud icon consolidates sample, private connection and versioned backup tools',async({page})=>{
   await page.setViewportSize({width:320,height:820});
@@ -1328,14 +1323,16 @@ test('Novel Library brand assets and chrome render without the invented logo til
     const svg=await cloud.locator('svg').boundingBox();
     const dot=await cloud.locator('.cloud-status-dot').boundingBox();
     expect(svg&&dot).toBeTruthy();
-    // Novel Library's indicator is inside the cloud, not bottom-right on the button.
-    expect(dot!.x+dot!.width/2).toBeGreaterThan(svg!.x+svg!.width*.4);
-    expect(dot!.x+dot!.width/2).toBeLessThan(svg!.x+svg!.width*.62);
+    // Match the Novel indicator: small dot centred inside the closed outline.
+    expect(Math.abs(dot!.x+dot!.width/2-(svg!.x+svg!.width*.51))).toBeLessThanOrEqual(1);
+    expect(Math.abs(dot!.y+dot!.height/2-(svg!.y+svg!.height*.56))).toBeLessThanOrEqual(1);
+    expect(dot!.width).toBe(6);
+    expect(dot!.height).toBe(6);
     await assertNoHorizontalOverflow(page);
   }
   for(const [name,swatch] of [
     ['Sepia','#e9d5b7'],['Paper','#f9f9f7'],['Charcoal','#30343c'],
-    ['Midnight','#12213b'],['Ocean','#dcecf6'],['Plum','#332638']
+    ['Midnight','#12213b'],['Ocean','#dcecf6'],['Plum','#332638'],['Night','#000000'],['Sage','#dce7d7']
   ]){
     const button=page.getByRole('button',{name:'Use '+name+' theme'});
     await expect(button).toBeVisible();
@@ -1640,7 +1637,7 @@ test('personal tag deletion requires management disclosure and explicit confirma
 
 test('Novel-style collection picker opens from the manga hero and preserves membership on mobile',async({page})=>{
   await page.setViewportSize({width:390,height:850});
-  await page.goto('/library');
+  await page.goto('/master');
   await page.getByText('Manage my collections (0)').click();
   await page.getByRole('textbox',{name:'New collection name'}).fill('Favourites');
   await page.getByRole('button',{name:'Create collection'}).click();
@@ -1803,7 +1800,7 @@ test('manga details reproduce Novel Library icons, structure, footer and scroll 
   await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBeLessThan(100);
 });
 
-test('Novel catalogue cloud and separate BookDetails header keep keyboard and six-theme parity',async({page})=>{
+test('Novel catalogue cloud and separate BookDetails header keep keyboard and eight-theme parity',async({page})=>{
   for(const width of [320,390,768,1280]){
     await page.setViewportSize({width,height:850});
     await page.goto('/');
@@ -1828,7 +1825,7 @@ test('Novel catalogue cloud and separate BookDetails header keep keyboard and si
     const choose=page.getByRole('button',{name:/Choose colour theme/});
     await choose.click();
     const menu=page.locator('.manga-theme-menu-panel');
-    await expect(menu.getByRole('button',{name:/Use .* theme/})).toHaveCount(6);
+    await expect(menu.getByRole('button',{name:/Use .* theme/})).toHaveCount(8);
     await expect(menu.getByRole('button',{name:'Use Paper theme'})).toBeVisible();
     await menu.getByRole('button',{name:'Use Paper theme'}).click();
     await expect(page.locator('.app-shell')).toHaveClass(/theme-paper/);
