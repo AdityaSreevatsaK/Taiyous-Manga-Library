@@ -1,6 +1,6 @@
 # Project status: Taiyou's Manga Library
 
-> Journal foundation candidate: separate D1 migration, validated contract and owner-session CRUD are proposed in a feature branch. Core Journal UI, client export and additions-only CSV import are proposed; no production D1 binding, real import or browser acceptance is verified. See [Journal foundation](MANGA_READING_JOURNAL.md).
+> Journal foundation merged in #73 at f51c0bd; post-merge CI and anonymous deployed smoke passed. Production D1 binding and actual owner import are not verified. Follow-up candidate: cloud personal synopsis overrides (migration 0003), aligned rating controls and 25-chapter pagination. See [Journal implementation and rollout notes](MANGA_READING_JOURNAL.md).
 
 **Snapshot date:** 21 November 2026  
 **Repository:** [AdityaSreevatsaK/Taiyous-Manga-Library](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library)  

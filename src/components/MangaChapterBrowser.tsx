@@ -7,7 +7,7 @@ import {BookMarkedIcon,ListIcon,SearchIcon} from './SharedLibraryIcons';
  * chapter data and callback adapted for immutable manga IDs and images.
  * Keep source markup, pagination controls and accessibility semantics.
  */
-const CHAPTERS_PER_PAGE=50;
+const CHAPTERS_PER_PAGE=25;
 interface Props {
  chapters:readonly MangaChapter[];
  mangaId:string;

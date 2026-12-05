@@ -14,10 +14,12 @@ const bundle=await build({stdin:{contents:
   "import {onRequest as item} from './functions/api/journal/[id]';\n"+
   "import {onRequest as batch} from './functions/api/journal/import/[action]';\n"+
   "import {onRequest as backup} from './functions/api/journal/backup/[action]';\n"+
+  "import {onRequest as synopsis} from './functions/api/synopsis/[id]';\n"+
   "import {sessionCookie} from './functions/_lib/mangaAuth';\n"+
   "export default {async fetch(request,env){const path=new URL(request.url).pathname;"+
   "if(path==='/__test/session'){const owner=new URL(request.url).searchParams.get('owner')||'AdityaSreevatsaK';"+
   "return new Response(await sessionCookie({owner,access:'hf_synthetic',expires:Date.now()+600000,scope:'openid profile read-repos'},env));}"+
+  "if(path.startsWith('/api/synopsis/'))return synopsis({request,env,params:{id:path.split('/').at(-1)}});"+
   "if(path==='/api/journal')return list({request,env});"+
   "if(path.startsWith('/api/journal/backup/'))return backup({request,env,params:{action:path.split('/').at(-1)}});"+
   "if(path.startsWith('/api/journal/import/'))return batch({request,env,params:{action:path.split('/').at(-1)}});"+
@@ -30,7 +32,7 @@ test('local workerd D1: owner CRUD, pagination, import snapshots, receipts, roll
   bindings,d1Databases:{JOURNAL_DB:'synthetic-journal-disposable'},d1Persist:false,cf:false});
  try{
   const db=await mf.getD1Database('JOURNAL_DB');
-  for(const file of ['0001_journal.sql','0002_import_receipts.sql']){
+  for(const file of ['0001_journal.sql','0002_import_receipts.sql','0003_personal_synopsis.sql']){
    const sql=readFileSync(new URL('../migrations/journal/'+file,import.meta.url),'utf8').replace(/^--.*$/gm,'').trim();
    // Keep BEGIN...END trigger bodies intact, split only before top-level commands.
    const statements=sql.split(/;\s*(?=(?:CREATE|INSERT|$))/i).map(x=>x.trim()).filter(Boolean);
@@ -102,5 +104,23 @@ test('local workerd D1: owner CRUD, pagination, import snapshots, receipts, roll
   const conflict=await call('/backup/preview','POST',{entries:[differing]});assert.equal(conflict.body.rows[0].status,'conflict');
   assert.equal((await call('/backup/restore','POST',{version:conflict.body.version,entries:[differing]})).status,409);
   const exact=await call('/backup/preview','POST',{entries:[missing]});assert.equal(exact.body.rows[0].status,'unchanged');
+  const syn=async(method='GET',body=undefined,cookie=session,origin=ORIGIN,id='mng_synthetic_synopsis')=>{
+   const response=await mf.dispatchFetch(ORIGIN+'/api/synopsis/'+id,{method,headers:{Cookie:cookie,Origin:origin,'Content-Type':'application/json','X-Taiyou-Request':'synopsis'},...(body===undefined?{}:{body:JSON.stringify(body)})});
+   assert.match(response.headers.get('Cache-Control')??'',/no-store/);
+   return {status:response.status,body:await response.json()};
+  };
+  assert.equal((await syn('GET',undefined,'')).status,401);
+  assert.equal((await syn('GET',undefined,wrong)).status,401);
+  assert.equal((await syn('PUT',{revision:0,synopsis:'Foreign'},session,'https://foreign.example')).status,403);
+  assert.equal((await syn('GET',undefined,session,ORIGIN,'bad')).status,400);
+  assert.deepEqual((await syn()).body,{revision:0,synopsis:null});
+  assert.equal((await syn('PUT',{revision:0,synopsis:'x'.repeat(2001)})).status,400);
+  assert.deepEqual(await syn('PUT',{revision:0,synopsis:'Synthetic cloud synopsis'}),{status:200,body:{revision:1,synopsis:'Synthetic cloud synopsis'}});
+  assert.equal((await syn('PUT',{revision:0,synopsis:'Stale local copy'})).status,409);
+  const secondSession=(await (await mf.dispatchFetch(ORIGIN+'/__test/session')).text()).split(';')[0];
+  assert.deepEqual((await syn('GET',undefined,secondSession)).body,{revision:1,synopsis:'Synthetic cloud synopsis'});
+  assert.deepEqual((await syn('PUT',{revision:1,synopsis:null},secondSession)).body,{revision:2,synopsis:null});
+  assert.equal((await syn('PUT',{revision:1,synopsis:'Stale edit'})).status,409);
+  assert.deepEqual((await syn()).body,{revision:2,synopsis:null});
  }finally{await mf.dispose();}
 });

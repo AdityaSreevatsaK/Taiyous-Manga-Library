@@ -96,3 +96,15 @@ test('Night and Sage persist and Night reading canvas is truly black',async({pag
  await expect(page.locator('.reader-shell')).toBeVisible();
  expect(await page.locator('.reader-shell').evaluate(el=>getComputedStyle(el).backgroundColor)).toBe('rgb(0, 0, 0)');
 });
+
+test('rating controls share a baseline on desktop and wrap safely at split widths',async({page})=>{
+ for(const width of [768,1000,1280,1920]){
+  await page.setViewportSize({width,height:900});await page.goto('/manga/mng_lanternarchive');
+  const controls=page.locator('.manga-hero-rating .hero-rating-choices button');
+  await expect(controls).toHaveCount(12);
+  const boxes=await controls.evaluateAll(els=>els.map(el=>{const r=el.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height};}));
+  for(const b of boxes){expect(b.h).toBeCloseTo(34,0);expect(b.x+b.w).toBeLessThanOrEqual(width+1);}
+  if(width>=1280){for(const b of boxes)expect(Math.abs(b.y-boxes[0]!.y)).toBeLessThanOrEqual(1);}
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBe(true);
+ }
+});
