@@ -857,19 +857,6 @@ export default function App({ initialDemo = true }: { initialDemo?: boolean } = 
       return true;
     }catch{setStorageNotice('Unable to clear the saved progress on this device.');return false;}
   }
-  function saveMangaSynopsis(item:MangaEntry,value:string):boolean{
-    const updated=value.trim();
-    if(updated.length>2000)return false;
-    try{
-      const store=browserStorage();if(!store)return false;
-      const key='taiyou-manga:personal-synopsis:v1:'+item.id;
-      if(!updated||updated===item.synopsis)store.removeItem(key);
-      else store.setItem(key,updated);
-      notifyShelf('Personal synopsis saved');
-      recordMangaAction({mangaId:item.id,kind:'personal-edit',detail:'Personal synopsis saved'});
-      return true;
-    }catch{return false;}
-  }
   function toggleChapterComplete(item: MangaEntry, chapterId: string) {
     // Explicit reader choice, not an automatic consequence of opening a page.
     if (!item.chapters.some(chapter => chapter.id === chapterId)) {
@@ -1125,7 +1112,6 @@ export default function App({ initialDemo = true }: { initialDemo?: boolean } = 
         onRemoveOffline={removeVerifiedOffline}
         collectionManager={<CollectionManager state={collections}
           onCommit={commitCollections} onFilter={filterPersonalCollection}/>}
-        onSaveSynopsis={saveMangaSynopsis}
         onRefresh={refreshPrivateCatalogue}
         backHref={routeHref({kind:'library'},import.meta.env.BASE_URL,catalogue)}
         onBack={event=>followLink(event,()=>goCatalogue('library'))}
@@ -1390,10 +1376,10 @@ export default function App({ initialDemo = true }: { initialDemo?: boolean } = 
                       title={ratingLabel(value)} onClick={()=>setRatingDraft(value)}>{value}</button>)}
                   <button type="button" className="hero-rating-clear"
                     disabled={ratingDraft===undefined} onClick={()=>setRatingDraft(undefined)}>Clear</button>
+                  <button type="submit" className="hero-rating-save"
+                    disabled={ratingDraft===(annotations[entry.id]?.rating)}>Save rating</button>
                 </div>
               </fieldset>
-              <button type="submit" className="hero-rating-save"
-                disabled={ratingDraft===(annotations[entry.id]?.rating)}>Save rating</button>
             </form>
             <div className="detail-actions">
               {demo ? <>
@@ -1603,7 +1589,7 @@ export default function App({ initialDemo = true }: { initialDemo?: boolean } = 
             </form>
           </section>
           <div className="manga-details-main">
-            <MangaSynopsisCard key={entry.id} entry={entry}/>
+            <MangaSynopsisCard key={entry.id+':'+demo} entry={entry} demo={demo}/>
             <MangaChapterBrowser mangaId={entry.id} chapters={chapters}
               currentChapterId={progressForEntry?.chapterId} busy={chapterLoading!==null}
               onReadChapter={chapterId=>{void openChapter(entry,chapterId);}}

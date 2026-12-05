@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 const sql = name=>readFileSync(new URL('../migrations/journal/'+name,import.meta.url),'utf8');
 function database(){
  const db=new DatabaseSync(':memory:');
- for(const file of ['0001_journal.sql','0002_import_receipts.sql']){db.exec(sql(file));db.exec(sql(file));}
+ for(const file of ['0001_journal.sql','0002_import_receipts.sql','0003_personal_synopsis.sql']){db.exec(sql(file));db.exec(sql(file));}
  return db;
 }
 const id=n=>'jrn_'+String(n).padStart(32,'0');
