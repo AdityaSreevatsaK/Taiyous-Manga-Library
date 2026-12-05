@@ -64,7 +64,7 @@ export default function MangaJournal({archiveEntries,localAnnotations,hrefFor}:P
   <p className="eyebrow">PRIVATE READING HISTORY</p><h1 id="journal-heading">Manga Reading Journal</h1>
   <p>Your reading history, independent of the manga archived in your Library.</p>
   {loading&&<p role="status">Loading private Journal…</p>}
-  {error&&<p role="alert">{error}</p>}
+  {error&&<p role="alert">{error}</p>}{error.includes('Reconnect Hugging Face')&&<a className="secondary" href="/api/auth/login-write">Reconnect with write access</a>}
   {unauthorised&&<a className="secondary" href="/api/auth/login">Sign in with Hugging Face</a>}
   <div className="journal-actions">
    <button className="secondary" disabled={loading||busy} onClick={()=>{setDraft(null);setConfirm(null);setRefresh(n=>n+1);}}>Refresh</button>

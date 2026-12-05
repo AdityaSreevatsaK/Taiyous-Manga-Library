@@ -6,8 +6,9 @@ async function request(path:string,signal?:AbortSignal,method='GET',body?:unknow
  const response=await fetch('/api/journal'+path,{method,signal,credentials:'same-origin',cache:'no-store',
   ...(body===undefined?{}:{body:JSON.stringify(body),headers:{'Content-Type':'application/json','X-Taiyou-Request':'journal'}})});
  if(!response.ok)throw new JournalError(response.status,response.status===401?'Sign in to access your private Journal.':
+   response.status===428?'Reconnect Hugging Face with write access before saving.':
    response.status===409?'A record or archive link changed. Refresh and review before retrying.':
-   response.status===503?'The Journal service is unavailable or not yet configured.':'The Journal request could not be completed.');
+   response.status===503?'Private Hugging Face Journal storage unavailable. Refresh before retrying.':'The Journal request could not be completed.');
  return response.json();
 }
 export async function loadJournal(deleted:boolean,signal:AbortSignal):Promise<JournalRecord[]>{

@@ -5,7 +5,7 @@ import type {SheetData} from '../data/journalXlsx';
 type Props={records:JournalRecord[];onCommitted:()=>void};
 async function post(action:string,body:unknown){
  const res=await fetch('/api/journal/import/'+action,{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json','X-Taiyou-Request':'journal'},body:JSON.stringify(body)});
- if(!res.ok)throw Error(res.status===409?'Journal changed. Preview again before committing.':res.status===401?'Sign in again.':res.status===503?'Import service unavailable or migration incomplete.':'Import request rejected.');
+ if(!res.ok)throw Error(res.status===409?'Journal changed. Preview again before committing.':res.status===428?'Reconnect Hugging Face with write access before saving.':res.status===401?'Sign in again.':res.status===503?'Private Hugging Face storage unavailable; refresh before retrying.':'Import request rejected.');
  return res.json();
 }
 export default function JournalCsvImport({records,onCommitted}:Props){
@@ -116,6 +116,6 @@ export default function JournalCsvImport({records,onCommitted}:Props){
    </div>)}</div>
    {preview&&<button type="button" className="primary" disabled={busy||!selected.length} onClick={()=>void commit()}>Confirm import of {selected.length} new entries</button>}
   </>}
-  {notice&&<p role="status">{notice}</p>}
+  {notice&&<p role="status">{notice}</p>}{notice.includes('Reconnect Hugging Face')&&<a className="secondary" href="/api/auth/login-write">Reconnect with write access</a>}
  </section>;
 }
