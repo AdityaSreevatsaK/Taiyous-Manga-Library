@@ -1,6 +1,6 @@
 # Project status: Taiyou's Manga Library
 
-> Journal foundation merged in #73 at f51c0bd; post-merge CI and anonymous deployed smoke passed. Production D1 binding and actual owner import are not verified. Follow-up candidate: cloud personal synopsis overrides (migration 0003), aligned rating controls and 25-chapter pagination. See [Journal implementation and rollout notes](MANGA_READING_JOURNAL.md).
+> PR #73 and #79 merged and verified on master 6ce729d. Owner-approved follow-up replaces D1 with private Hugging Face JSON; see [Journal persistence and rollout](MANGA_READING_JOURNAL.md). No production data written by the refactor; current head acceptance pending.
 
 **Snapshot date:** 21 November 2026  
 **Repository:** [AdityaSreevatsaK/Taiyous-Manga-Library](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library)  

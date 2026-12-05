@@ -17,10 +17,10 @@ describe('Journal authentication and request boundary',()=>{
     expect((await journalRequest({request:new Request(ORIGIN+'/api/journal',{headers:{Cookie:value}}),env})).status).toBe(401);
    }
  });
- it('requires same-origin JSON marker for mutations and reports absent binding',async()=>{
+ it('requires same-origin JSON marker and write scope before any provider call',async()=>{
    const headers={Cookie:await cookie(),'Content-Type':'application/json','X-Taiyou-Request':'journal'};
    expect((await journalRequest({request:new Request(ORIGIN+'/api/journal',{method:'POST',headers:{...headers,Origin:'https://foreign.example'},body:'{}'}),env})).status).toBe(403);
-   expect((await journalRequest({request:new Request(ORIGIN+'/api/journal',{method:'POST',headers:{...headers,Origin:ORIGIN},body:'{}'}),env})).status).toBe(503);
-   expect((await journalRequest({request:new Request(ORIGIN+'/api/journal',{headers}),env})).status).toBe(503);
+   expect((await journalRequest({request:new Request(ORIGIN+'/api/journal',{method:'POST',headers:{...headers,Origin:ORIGIN},body:'{}'}),env})).status).toBe(428);
+   expect((await journalRequest({request:new Request(ORIGIN+'/api/journal',{headers}),env:{...env,JOURNAL_DB:{}}})).status).toBe(503);
  });
 });

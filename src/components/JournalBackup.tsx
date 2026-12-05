@@ -4,7 +4,7 @@ import {BACKUP_BYTES,BACKUP_LIMIT,parseJournalBackup,type RecoveryRow} from '../
 async function request(path:string,body?:unknown){
  const r=await fetch('/api/journal/backup/'+path,{credentials:'same-origin',cache:'no-store',
   ...(body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json','X-Taiyou-Request':'journal'},body:JSON.stringify(body)})});
- if(!r.ok)throw Error(r.status===401?'Sign in again.':r.status===409?'Journal changed; review again.':'Backup or recovery unavailable.');
+ if(!r.ok)throw Error(r.status===428?'Reconnect Hugging Face with write access before saving.':r.status===401?'Sign in again.':r.status===409?'Journal changed; review again.':'Backup or recovery unavailable.');
  return r.json();
 }
 export default function JournalBackup({onCommitted}:{onCommitted:()=>void}){
@@ -74,6 +74,6 @@ export default function JournalBackup({onCommitted}:{onCommitted:()=>void}){
    {review&&<><div className="journal-import-preview">{review.rows.map(row=><p key={row.id}>{review.entries.find(x=>x.id===row.id)?.title} · {row.status}{row.reason?' · '+row.reason:''}</p>)}</div>
     <button className="primary" disabled={busy||review.rows.every(x=>x.status==='conflict')} onClick={()=>void restore()}>Confirm recovery of {review.rows.filter(x=>x.status==='addition').length} missing records</button></>}
   </>}
-  {notice&&<p role="status">{notice}</p>}
+  {notice&&<p role="status">{notice}</p>}{notice.includes('Reconnect Hugging Face')&&<a className="secondary" href="/api/auth/login-write">Reconnect with write access</a>}
  </section>;
 }
