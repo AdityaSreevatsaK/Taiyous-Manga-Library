@@ -1747,18 +1747,19 @@ test('Novel status labels and book icon are distinct from publication ribbons',a
   await expect(page.locator('.status-ribbon').filter({hasText:'Story Complete'})).toHaveCount(2);
 });
 
-test('editable manga synopsis saves locally, survives refresh and restores its original',async({page})=>{
+test('editable demo manga synopsis saves locally, survives refresh and restores its original',async({page})=>{
   await page.goto('/manga/mng_lanternarchive');
   const card=page.locator('.manga-synopsis-card');
   const original=await card.locator('.detail-description').textContent();
   const edit=card.getByRole('button',{name:'Edit summary'});
   await edit.click();
-  await expect(card.getByRole('textbox',{name:/Personal synopsis/})).toBeVisible();
-  await card.getByRole('textbox',{name:/Personal synopsis/}).fill('A carefully edited personal synopsis.');
+  await expect(card.getByRole('textbox',{name:'Demo synopsis'})).toBeVisible();
+  await card.getByRole('textbox',{name:'Demo synopsis'}).fill('A carefully edited personal synopsis.');
   await card.getByRole('button',{name:'Save synopsis'}).click();
   await expect(card.locator('.detail-description')).toHaveText('A carefully edited personal synopsis.');
   await page.reload();
   await expect(card.locator('.detail-description')).toHaveText('A carefully edited personal synopsis.');
+  await expect(card.getByText('Demo version, stored on this device.')).toBeVisible();
   await card.getByRole('button',{name:'Restore original'}).click();
   await expect(card.locator('.detail-description')).toHaveText(original!);
   await page.reload();
