@@ -19,7 +19,9 @@ const budgets = [
   // Measured db178bd: Journal JS 24.78 kB (gzip 8.11 kB), CSS 1.89 kB
   // (gzip 0.74 kB). Aggregate 382.1/164.1 KiB; separate only the named
   // lazy-loaded route, retaining the prior budgets for every other asset.
-  { extension: '.js', limit: 48 * 1024, gzipLimit: 17 * 1024, journal: true },
+  // Guided multi-worksheet import measured 48.6 KiB (16.7 KiB gzip).
+  // Add 1 KiB only to the lazy Journal route; keep transfer and core limits.
+  { extension: '.js', limit: 49 * 1024, gzipLimit: 17 * 1024, journal: true },
   { extension: '.css', limit: 2.25 * 1024, gzipLimit: 1 * 1024, journal: true },
 ];
 for (const { extension, limit, gzipLimit, journal = false } of budgets) {
