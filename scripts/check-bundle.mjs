@@ -21,8 +21,11 @@ const budgets = [
   // lazy-loaded route, retaining the prior budgets for every other asset.
   // Guided multi-worksheet import measured 48.6 KiB (16.7 KiB gzip).
   // Add 1 KiB only to the lazy Journal route; keep transfer and core limits.
-  { extension: '.js', limit: 49 * 1024, gzipLimit: 17 * 1024, journal: true },
-  { extension: '.css', limit: 2.25 * 1024, gzipLimit: 1 * 1024, journal: true },
+  // Grouped conflict comparison measured 51.9 KiB JS (17.6 KiB gzip)
+  // and 2.7 KiB CSS (0.9 KiB gzip) at 403f071. Only the lazy Journal
+  // allowance changes; retain core and compressed CSS budgets.
+  { extension: '.js', limit: 52.5 * 1024, gzipLimit: 18 * 1024, journal: true },
+  { extension: '.css', limit: 2.8 * 1024, gzipLimit: 1 * 1024, journal: true },
 ];
 for (const { extension, limit, gzipLimit, journal = false } of budgets) {
   const files = assets.filter(name => name.endsWith(extension) && isJournal(name) === journal);
