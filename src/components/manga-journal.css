@@ -23,3 +23,5 @@
 .journal-import-preview{grid-column:1/-1;max-height:360px;overflow:auto;border:1px solid currentColor;padding:10px}.journal-import-row{padding:8px 0;border-bottom:1px solid currentColor}
 
 .journal-simple-import{display:block}.journal-simple-import>label{max-width:440px}.journal-simple-import details{margin:14px 0}.journal-simple-import summary{cursor:pointer;font-weight:600}.journal-import-counts{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}.journal-import-counts span{border:1px solid currentColor;border-radius:8px;padding:10px}.journal-simple-import .journal-actions p{flex-basis:100%}
+
+.journal-conflict{border:1px solid currentColor;border-radius:10px;padding:12px;margin:12px 0}.journal-conflict h3{margin:0}.journal-versions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px;margin:12px 0}.journal-version{min-width:0;border:1px solid currentColor;border-radius:8px;padding:12px}.journal-version dl{margin:10px 0}.journal-version dt{font-size:.8em;font-weight:600;opacity:.8}.journal-version dd{margin:0 0 8px;white-space:pre-wrap;overflow-wrap:anywhere}
