@@ -1,4 +1,5 @@
 import {useEffect,useState} from 'react';
+import {MangaSynopsisCard} from './MangaSynopsisCard';
 import type {MangaEntry,MangaProgress} from '../domain/types';
 import {canonicalTags,type AnnotationPatch,type PersonalAnnotation} from '../domain/personalAnnotations';
 import type {PersonalShelf,ShelfSelection} from '../domain/personalShelves';
@@ -10,17 +11,11 @@ interface Props{
  onSaveAnnotation:(entry:MangaEntry,patch:AnnotationPatch,message:string)=>boolean;
  onSetShelf:(entry:MangaEntry,shelf:ShelfSelection)=>void;
  onResetProgress:(entry:MangaEntry)=>boolean;
- onSaveSynopsis:(entry:MangaEntry,value:string)=>boolean;
  canPublish:boolean;
  onSavePublication:(entry:MangaEntry,fields:Omit<MangaMetadataPatch,'mangaId'|'revision'>)=>Promise<void>;
 }
-const SYNOPSIS='taiyou-manga:personal-synopsis:v1:';
-function currentSynopsis(entry:MangaEntry):string{
- try{return localStorage.getItem(SYNOPSIS+entry.id)??entry.synopsis??'';}
- catch{return entry.synopsis??'';}
-}
 export function MangaMasterRecordEditor({entry,annotation,progress,shelf,
- onSaveAnnotation,onSetShelf,onResetProgress,onSaveSynopsis,canPublish,onSavePublication}:Props){
+ onSaveAnnotation,onSetShelf,onResetProgress,canPublish,onSavePublication}:Props){
  const [title,setTitle]=useState(entry.title);
  const [creators,setCreators]=useState(entry.creators.join(', '));
  const [publication,setPublication]=useState(entry.publicationStatus);
@@ -29,7 +24,6 @@ export function MangaMasterRecordEditor({entry,annotation,progress,shelf,
  const [rating,setRating]=useState(annotation?.rating??null);
  const [notes,setNotes]=useState(annotation?.notes??'');
  const [tags,setTags]=useState((annotation?.tags??[]).join(', '));
- const [synopsis,setSynopsis]=useState(()=>currentSynopsis(entry));
  const [selectedShelf,setSelectedShelf]=useState<ShelfSelection>(shelf??null);
  const [confirmReset,setConfirmReset]=useState(false);
  const [resetText,setResetText]=useState('');
@@ -38,7 +32,7 @@ export function MangaMasterRecordEditor({entry,annotation,progress,shelf,
  const [success,setSuccess]=useState('');
  useEffect(()=>{setTitle(entry.title);setCreators(entry.creators.join(', '));setPublication(entry.publicationStatus);
    setRating(annotation?.rating??null);setNotes(annotation?.notes??'');
-   setTags((annotation?.tags??[]).join(', '));setSynopsis(currentSynopsis(entry));
+   setTags((annotation?.tags??[]).join(', '));
    setSelectedShelf(shelf??null);setConfirmReset(false);setResetText('');setConfirmFinished(false);
    setError('');setSuccess('');
  },[entry.id,entry.title,entry.publicationStatus,entry.creators.join(',')]);
@@ -120,18 +114,7 @@ export function MangaMasterRecordEditor({entry,annotation,progress,shelf,
          }catch(e){setError(e instanceof Error?e.message:'Invalid personal tags');}
        }}>Save tags</button>
      </section>
-     <section className="manga-master-field">
-       <h3>Personal synopsis</h3>
-       <p>The imported synopsis remains intact. This override is stored on this device.</p>
-       <label htmlFor={'manga-master-synopsis-'+entry.id}>Personal summary</label>
-       <textarea id={'manga-master-synopsis-'+entry.id} value={synopsis} maxLength={2000} rows={5}
-         onChange={e=>setSynopsis(e.target.value)}/>
-       <div className="manga-master-field-buttons">
-         <button type="button" onClick={()=>run('Personal synopsis saved',()=>onSaveSynopsis(entry,synopsis))}>Save synopsis</button>
-         <button type="button" onClick={()=>{setSynopsis(entry.synopsis??'');
-           run('Original synopsis restored',()=>onSaveSynopsis(entry,''));}}>Restore original</button>
-       </div>
-     </section>
+     <div className="manga-master-field"><MangaSynopsisCard key={entry.id} entry={entry}/></div>
      <section className="manga-master-field">
        <h3>Personal reading shelf</h3>
        <p>Choose your personal reading state, independently from the manga's publication status.</p>

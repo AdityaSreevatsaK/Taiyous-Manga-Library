@@ -233,3 +233,15 @@
  .app-shell .page-top-button{transition:none}
  .app-shell .page-top-button:hover{transform:none}
 }
+
+/* Same viewport breakout as Novel details-palettes.css, without widening the lower cards. */
+@media(min-width:1000px){
+ .app-shell.is-manga-details .manga-detail-page>.manga-details-hero{
+  box-sizing:border-box;width:calc(100vw - 48px);max-width:none;
+  margin-left:calc(50% - 50vw + 24px);grid-template-columns:minmax(220px,290px) minmax(0,1fr);
+  column-gap:clamp(36px,5vw,94px);padding:clamp(36px,4vw,70px);min-height:485px
+ }
+ .app-shell.is-manga-details .manga-details-hero .detail-cover{width:100%;max-width:290px;height:auto;aspect-ratio:2/3;margin:0}
+ .app-shell.is-manga-details .manga-details-hero .detail-content{min-width:0;width:100%;max-width:1000px}
+ .app-shell.is-manga-details .manga-details-hero .manga-hero-title-panel h1{font-size:clamp(38px,4vw,66px)}
+}

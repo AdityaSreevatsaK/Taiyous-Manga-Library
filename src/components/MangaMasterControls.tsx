@@ -19,7 +19,6 @@ interface Props {
   onSetShelf:(entry:MangaEntry,shelf:ShelfSelection)=>void;
   onResetProgress:(entry:MangaEntry)=>boolean;
   onRemoveOffline:()=>Promise<{removed:number;kept:number}>;
-  onSaveSynopsis:(entry:MangaEntry,value:string)=>boolean;
   offlineChapterIds:ReadonlySet<string>;
   analytics:ReturnType<typeof computeLocalReadingAnalytics>;
   collectionManager?:ReactNode;
@@ -40,7 +39,7 @@ const privateDataset='https://huggingface.co/datasets/AdityaSreevatsaK/Taiyous-M
 /** Dedicated Master page. Personal records edit locally; protected cloud media
  * deletion remains exclusively the responsibility of the Storage Controller. */
 export function MangaMasterControls({connected,checking,owner,refreshing,entries,revision,
-  annotations,progress,personalShelves,onSaveAnnotation,onSetShelf,onResetProgress,onRemoveOffline,onSaveSynopsis,
+  annotations,progress,personalShelves,onSaveAnnotation,onSetShelf,onResetProgress,onRemoveOffline,
   offlineChapterIds,analytics,collectionManager,view,overviewHref,analyticsHref,onView,
   onReading,onOpenAnalyticsDetails,analyticsDetailHref,onRefresh,backHref,onBack,hrefFor,onOpenDetails}:Props){
   const [search,setSearch]=useState('');
@@ -224,7 +223,7 @@ export function MangaMasterControls({connected,checking,owner,refreshing,entries
               <MangaMasterRecordEditor entry={entry} annotation={annotations[entry.id]}
                 progress={progress[entry.id]} shelf={personalShelves[entry.id]}
                 onSaveAnnotation={onSaveAnnotation} onSetShelf={onSetShelf}
-                onResetProgress={onResetProgress} onSaveSynopsis={onSaveSynopsis}
+                onResetProgress={onResetProgress}
                 canPublish={canPublish} onSavePublication={publish}/>
             </div>}
           </article>)}

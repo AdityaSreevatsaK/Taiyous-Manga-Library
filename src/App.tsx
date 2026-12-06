@@ -12,6 +12,7 @@ import { MangaBrandMark } from './components/MangaBrandMark';
 import { MangaBackToTop } from './components/MangaBackToTop';
 import { MangaSuccessToast } from './components/MangaSuccessToast';
 import { MangaOwnerTools } from './components/MangaOwnerTools';
+const MangaJournal=lazy(()=>import('./components/MangaJournal'));
 const MangaMasterControls=lazy(()=>import('./components/MangaMasterControls').then(module=>({default:module.MangaMasterControls})));
 import { SearchIcon, HashIcon, LibraryIcon, BookOpenIcon, ChevronDownIcon, BookmarkIcon, InfoIcon, TagIcon, StarIcon, LockKeyholeIcon } from './components/SharedLibraryIcons';
 import { MangaThemeSwatches } from './components/MangaThemeSwatches';
@@ -72,7 +73,7 @@ const publicationCaption:Record<PublicationStatus,string>={
 const ribbonCaption:Record<PublicationStatus,string>={
   completed:'Story Complete',ongoing:'Updating',hiatus:'On Hiatus',dropped:'Dropped',unknown:'Unknown',
 };
-type Screen = { kind: 'catalogue'; section: CatalogueSection } | {kind:'master';view?:'analytics'} | { kind: 'details' | 'reader'; id: string } | { kind: 'not-found' };
+type Screen = { kind: 'catalogue'; section: CatalogueSection } | {kind:'master';view?:'analytics'} | {kind:'journal'} | { kind: 'details' | 'reader'; id: string } | { kind: 'not-found' };
 function currentBrowserRoute(): AppRoute {
   return typeof window === 'undefined' ? { kind: 'home' } :
     parseAppRoute(window.location.pathname, window.location.search, import.meta.env.BASE_URL);
@@ -124,6 +125,7 @@ export default function App({ initialDemo = true }: { initialDemo?: boolean } = 
     status:'checking',message:'Checking private library connection…',
   });
   const [screen, setScreen] = useState<Screen>(() => {
+    if(initialRoute.kind==='journal')return {kind:'journal'};
     if(initialRoute.kind==='master')return {kind:'master',view:initialRoute.view};
     if (initialRoute.kind !== 'details' && initialRoute.kind !== 'reader' && initialRoute.kind !== 'not-found') {
       return { kind: 'catalogue', section: initialRoute.kind };
@@ -225,6 +227,10 @@ export default function App({ initialDemo = true }: { initialDemo?: boolean } = 
     offline: 'Available Offline', finished: 'Finished', 'to-read': 'To Be Read',
     library: 'All Manga', analytics: 'Analytics',
   };
+  const tabTitle=screen.kind==='catalogue'?(screen.section==='home'?'Home Page':screen.section==='library'&&advancedOpen?'Advanced Search':labels[screen.section]):
+    screen.kind==='master'?(screen.view==='analytics'?'Analytics':'Master Controls'):
+    screen.kind==='journal'?'Reading Journal':screen.kind==='not-found'?'Page unavailable':entry?.title??'Manga Library';
+  useEffect(()=>{document.title='TML - '+tabTitle;},[tabTitle]);
   const onShelf = (item: MangaEntry, section: CatalogueSection) => {
     if (section === 'reading') return !!progress[item.id] && personalShelves[item.id] !== 'finished' &&
       personalShelves[item.id] !== 'trying' && personalShelves[item.id] !== 'to-read';
@@ -359,6 +365,8 @@ export default function App({ initialDemo = true }: { initialDemo?: boolean } = 
           }
         }else if(bookmarked.kind==='not-found'){
           setScreen({kind:'not-found'});
+        }else if(bookmarked.kind==='journal'){
+          setScreen({kind:'journal'});
         }else if(bookmarked.kind==='master'){
           setScreen({kind:'master',view:bookmarked.view});
         }else{
@@ -384,11 +392,11 @@ export default function App({ initialDemo = true }: { initialDemo?: boolean } = 
     return () => media.removeEventListener('change', update);
   }, []);
   useEffect(() => {
-    const dark = ['charcoal', 'midnight', 'plum'].includes(preferences.theme);
+    const dark = ['charcoal', 'midnight', 'plum', 'night'].includes(preferences.theme);
     const icon = document.querySelector<HTMLLinkElement>('#taiyou-favicon');
     if (icon) icon.href = import.meta.env.BASE_URL + 'branding/favicon-' + (dark ? 'dark' : 'light') + '.png';
     const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-    if (meta) meta.content = dark ? '#171b25' : preferences.theme === 'ocean' ? '#e3f1fa' : '#ede1cd';
+    if (meta) meta.content = preferences.theme === 'night' ? '#000000' : preferences.theme === 'sage' ? '#dce7d7' : dark ? '#171b25' : preferences.theme === 'ocean' ? '#e3f1fa' : '#ede1cd';
   }, [preferences.theme]);
   useEffect(() => {
     if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
@@ -664,6 +672,9 @@ export default function App({ initialDemo = true }: { initialDemo?: boolean } = 
         window.history.replaceState(null,'',canonical);
     }
     setNotice('');
+    if(route.kind==='journal'){
+      exitImmersive();setLocation(null);setScreen({kind:'journal'});return;
+    }
     if(route.kind==='master'){
       const canonical=routeHref(route,import.meta.env.BASE_URL,catalogue);
       if(window.location.pathname+window.location.search!==canonical)
@@ -850,19 +861,6 @@ export default function App({ initialDemo = true }: { initialDemo?: boolean } = 
       return true;
     }catch{setStorageNotice('Unable to clear the saved progress on this device.');return false;}
   }
-  function saveMangaSynopsis(item:MangaEntry,value:string):boolean{
-    const updated=value.trim();
-    if(updated.length>2000)return false;
-    try{
-      const store=browserStorage();if(!store)return false;
-      const key='taiyou-manga:personal-synopsis:v1:'+item.id;
-      if(!updated||updated===item.synopsis)store.removeItem(key);
-      else store.setItem(key,updated);
-      notifyShelf('Personal synopsis saved');
-      recordMangaAction({mangaId:item.id,kind:'personal-edit',detail:'Personal synopsis saved'});
-      return true;
-    }catch{return false;}
-  }
   function toggleChapterComplete(item: MangaEntry, chapterId: string) {
     // Explicit reader choice, not an automatic consequence of opening a page.
     if (!item.chapters.some(chapter => chapter.id === chapterId)) {
@@ -1046,6 +1044,9 @@ export default function App({ initialDemo = true }: { initialDemo?: boolean } = 
               {['reading','trying','offline','finished','to-read'].includes(section)&&
                 <span className="nav-count">{counts[section]}</span>}
             </a>)}
+          {!compactNav&&<span className="manga-journal-nav-item"><a className="site-nav-link" aria-current={screen.kind==='journal'?'page':undefined}
+            href={routeHref({kind:'journal'},import.meta.env.BASE_URL,catalogue)}
+            onClick={event=>followLink(event,()=>navigateTo({kind:'journal'}))}>Journal</a></span>}
           {compactNav&&<details className="nav-more"><summary>More</summary>
             <div className="nav-more-menu">{moreNav.map(section=>
               <a key={section} className="site-nav-link"
@@ -1055,6 +1056,11 @@ export default function App({ initialDemo = true }: { initialDemo?: boolean } = 
                    goCatalogue(section);
                    event.currentTarget.closest('details')?.removeAttribute('open');
                  })}>{labels[section]}</a>)}
+              <a className="site-nav-link" aria-current={screen.kind==='journal'?'page':undefined}
+                href={routeHref({kind:'journal'},import.meta.env.BASE_URL,catalogue)}
+                onClick={event=>followLink(event,()=>{
+                  navigateTo({kind:'journal'});event.currentTarget.closest('details')?.removeAttribute('open');
+                })}>Journal</a>
             </div>
           </details>}
         </div>
@@ -1084,6 +1090,11 @@ export default function App({ initialDemo = true }: { initialDemo?: boolean } = 
       </nav>
     </header>}
     <main id="content" className="main-area">
+      {screen.kind==='journal'&&<Suspense fallback={<p role="status">Loading Journal…</p>}>
+        <MangaJournal archiveEntries={cloud.status==='connected'?remoteEntries:undefined}
+          localAnnotations={annotations}
+          hrefFor={id=>routeHref({kind:'details',mangaId:id},import.meta.env.BASE_URL,remoteEntries)}/>
+      </Suspense>}
       {screen.kind==='master'&&<Suspense fallback={<p role="status">Loading Master Controls…</p>}><MangaMasterControls
         connected={cloud.status==='connected'} checking={cloud.status==='checking'}
         owner={cloud.status==='connected'?cloud.owner:undefined}
@@ -1105,7 +1116,6 @@ export default function App({ initialDemo = true }: { initialDemo?: boolean } = 
         onRemoveOffline={removeVerifiedOffline}
         collectionManager={<CollectionManager state={collections}
           onCommit={commitCollections} onFilter={filterPersonalCollection}/>}
-        onSaveSynopsis={saveMangaSynopsis}
         onRefresh={refreshPrivateCatalogue}
         backHref={routeHref({kind:'library'},import.meta.env.BASE_URL,catalogue)}
         onBack={event=>followLink(event,()=>goCatalogue('library'))}
@@ -1370,10 +1380,10 @@ export default function App({ initialDemo = true }: { initialDemo?: boolean } = 
                       title={ratingLabel(value)} onClick={()=>setRatingDraft(value)}>{value}</button>)}
                   <button type="button" className="hero-rating-clear"
                     disabled={ratingDraft===undefined} onClick={()=>setRatingDraft(undefined)}>Clear</button>
+                  <button type="submit" className="hero-rating-save"
+                    disabled={ratingDraft===(annotations[entry.id]?.rating)}>Save rating</button>
                 </div>
               </fieldset>
-              <button type="submit" className="hero-rating-save"
-                disabled={ratingDraft===(annotations[entry.id]?.rating)}>Save rating</button>
             </form>
             <div className="detail-actions">
               {demo ? <>
@@ -1583,7 +1593,7 @@ export default function App({ initialDemo = true }: { initialDemo?: boolean } = 
             </form>
           </section>
           <div className="manga-details-main">
-            <MangaSynopsisCard key={entry.id} entry={entry}/>
+            <MangaSynopsisCard key={entry.id+':'+demo} entry={entry} demo={demo}/>
             <MangaChapterBrowser mangaId={entry.id} chapters={chapters}
               currentChapterId={progressForEntry?.chapterId} busy={chapterLoading!==null}
               onReadChapter={chapterId=>{void openChapter(entry,chapterId);}}

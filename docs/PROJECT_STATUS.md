@@ -1,5 +1,7 @@
 # Project status: Taiyou's Manga Library
 
+> PR #73 and #79 merged and verified on master 6ce729d. Owner-approved follow-up replaces D1 with private Hugging Face JSON; see [Journal persistence and rollout](MANGA_READING_JOURNAL.md). No production data written by the refactor; current head acceptance pending.
+
 **Snapshot date:** 21 November 2026  
 **Repository:** [AdityaSreevatsaK/Taiyous-Manga-Library](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library)  
 **Production:** [taiyous-manga-library.pages.dev](https://taiyous-manga-library.pages.dev/)  
