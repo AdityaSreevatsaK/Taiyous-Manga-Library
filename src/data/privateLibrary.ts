@@ -11,7 +11,11 @@ const NO_CACHE: RequestInit = {credentials:'same-origin',cache:'no-store'};
  */
 export async function fetchPrivateLibrary(signal?:AbortSignal):Promise<CloudRead>{
  try{
-   const result=await fetch('/api/library',{...NO_CACHE,signal});
+   let result=await fetch('/api/library',{...NO_CACHE,signal});
+   if(result.status===401){
+     const renewed=await fetch('/api/auth/renew',{...NO_CACHE,method:'POST',headers:{'X-Taiyou-Request':'renew'},signal});
+     if(renewed.ok)result=await fetch('/api/library',{...NO_CACHE,signal});
+   }
    if(result.status===401 || result.status===404)return {status:'disconnected',
      message:'Sign in to load your private manga dataset.'};
    if(result.status===503)return {status:'unconfigured',

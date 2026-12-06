@@ -179,3 +179,31 @@ describe('private Cloudflare OAuth read-only gateway',()=>{
    expect(ok.headers.get('Set-Cookie')).toContain('Max-Age=0');
  });
 });
+
+describe('bounded OAuth session renewal',()=>{
+ it('renews a sealed expired session and retains its existing scope',async()=>{
+  const cookie=await sessionCookie({access:token,owner:'AdityaSreevatsaK',expires:Date.now()-1000,scope:'openid profile read-repos write-repos',refresh:'synthetic-refresh'},env);
+  expect(cookie).toContain('Max-Age=2592000');expect(cookie).not.toContain('synthetic-refresh');
+  const renewed='hf_'+ 'b'.repeat(48);
+  const spy=vi.spyOn(globalThis,'fetch').mockImplementation(async(input,init)=>{
+   if(String(input).endsWith('/oauth/token')){expect(String(init?.body)).toContain('grant_type=refresh_token');return Response.json({access_token:renewed,expires_in:3600,scope:'openid profile read-repos write-repos',refresh_token:'rotated-refresh'});}
+   if(String(input).endsWith('/api/whoami-v2'))return Response.json({name:'AdityaSreevatsaK'});
+   if(String(input).endsWith('/api/datasets/'+REPO))return Response.json({private:true,sha});
+   throw Error('Unexpected provider call');
+  });
+  const headers={Cookie:cookie.split(';')[0]!,Origin:ORIGIN,'X-Taiyou-Request':'renew'};
+  expect((await oauth({request:req('/api/auth/renew',{method:'POST',headers:{...headers,Origin:'https://foreign.example'}}),env})).status).toBe(403);
+  expect(spy).not.toHaveBeenCalled();
+  const res=await oauth({request:req('/api/auth/renew',{method:'POST',headers}),env});
+  expect(res.status).toBe(200);expect(res.headers.get('Set-Cookie')).toContain('HttpOnly');expect(res.headers.get('Set-Cookie')).not.toContain(renewed);
+  expect((await oauth({request:req('/api/auth/session',{headers:{Cookie:res.headers.get('Set-Cookie')!.split(';')[0]!}}),env})).status).toBe(200);
+ });
+ it('does not renew missing cookies or escalate read-only scopes',async()=>{
+  const spy=vi.spyOn(globalThis,'fetch').mockResolvedValue(Response.json({access_token:token,expires_in:3600,scope:'read-repos write-repos'}));
+  const headers={Origin:ORIGIN,'X-Taiyou-Request':'renew'};
+  expect((await oauth({request:req('/api/auth/renew',{method:'POST',headers}),env})).status).toBe(401);expect(spy).not.toHaveBeenCalled();
+  const cookie=await sessionCookie({access:token,owner:'AdityaSreevatsaK',expires:Date.now()-1000,scope:'read-repos',refresh:'synthetic-refresh'},env);
+  expect((await oauth({request:req('/api/auth/renew',{method:'POST',headers:{...headers,Cookie:cookie.split(';')[0]!}}),env})).status).toBe(401);
+  expect(spy).toHaveBeenCalledTimes(1);
+ });
+});

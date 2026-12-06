@@ -5,7 +5,7 @@ export const SESSION='__Host-taiyou_manga_session';
 export const FLOW='__Host-taiyou_manga_flow';
 const te=new TextEncoder(),td=new TextDecoder();
 export interface Env{HF_REPO_ID?:string;HF_OWNER_USERNAME?:string;HF_CLIENT_ID?:string;HF_CLIENT_SECRET?:string;SESSION_SECRET?:string}
-export interface SessionData{access:string;owner:string;expires:number;scope?:string}
+export interface SessionData{access:string;owner:string;expires:number;scope?:string;refresh?:string}
 export interface FlowData{state:string;verifier:string;expires:number}
 export const HEADERS={'Cache-Control':'private, no-store, max-age=0','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'none'; frame-ancestors 'none'"};
 const owner=(env:Env)=>env.HF_OWNER_USERNAME?.toLowerCase()===REPO.split('/')[0]!.toLowerCase();
@@ -36,11 +36,19 @@ export const flowCookie=async(flow:FlowData,env:Env)=>cookie(FLOW,await seal(flo
 export async function getFlow(req:Request,env:Env):Promise<FlowData|null>{const v=await unseal<FlowData>(cv(req,FLOW),env,'manga-flow:v1');
  return v&&typeof v.state==='string'&&v.state.length>=30&&typeof v.verifier==='string'&&v.verifier.length>=40&&
  typeof v.expires==='number'&&v.expires>Date.now()?v:null;}
-export const sessionCookie=async(s:SessionData,env:Env)=>cookie(SESSION,await seal(s,env,'manga-session:v1'),Math.min(28800,Math.max(1,(s.expires-Date.now())/1000)));
-export async function getSession(req:Request,env:Env):Promise<SessionData|null>{if(!configured(env))return null;
+export const validRefresh=(value:unknown):value is string=>typeof value==='string'&&value.length>0&&value.length<=1600&&!/[\u0000-\u0020\u007f]/u.test(value);
+export async function sessionCookie(s:SessionData,env:Env){
+ const sealed=await seal(s,env,'manga-session:v1');
+ if(sealed.length>3700&&s.refresh)return sessionCookie({...s,refresh:undefined},env);
+ return cookie(SESSION,sealed,s.refresh?30*86400:Math.min(28800,Math.max(1,(s.expires-Date.now())/1000)));
+}
+export async function readSession(req:Request,env:Env):Promise<SessionData|null>{if(!configured(env))return null;
  const s=await unseal<SessionData>(cv(req,SESSION),env,'manga-session:v1');return s&&typeof s.owner==='string'&&s.owner.toLowerCase()===env.HF_OWNER_USERNAME!.toLowerCase()&&
  typeof s.access==='string'&&s.access.startsWith('hf_')&&s.access.length<4500&&typeof s.expires==='number'&&
- Number.isFinite(s.expires)&&s.expires>Date.now()&&s.expires<=Date.now()+28801000?s:null;}
+ Number.isFinite(s.expires)&&s.expires<=Date.now()+28801000&&s.expires>Date.now()-30*86400000&&(s.refresh===undefined||validRefresh(s.refresh))?s:null;}
+export async function getSession(req:Request,env:Env):Promise<SessionData|null>{
+ const s=await readSession(req,env);return s&&s.expires>Date.now()?s:null;
+}
 export const production=(r:Request)=>new URL(r.url).origin===ORIGIN;
 export function json(value:unknown,status=200):Response{return new Response(JSON.stringify(value),{status,headers:{...HEADERS,'Content-Type':'application/json; charset=utf-8'}});}
 export function redirect(to:string,cookies:string[]=[]):Response{const headers=new Headers({...HEADERS,Location:to});for(const c of cookies)headers.append('Set-Cookie',c);return new Response(null,{status:303,headers});}

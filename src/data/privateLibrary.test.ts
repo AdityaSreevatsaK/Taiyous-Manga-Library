@@ -7,9 +7,13 @@ describe('browser private catalogue connection',()=>{
  it('does not assume a cloud session exists',async()=>{
    const spy=vi.spyOn(globalThis,'fetch').mockResolvedValue(new Response('',{status:401}));
    expect(await fetchPrivateLibrary()).toMatchObject({status:'disconnected'});
-   expect(spy).toHaveBeenCalledExactlyOnceWith('/api/library',expect.objectContaining({
-     credentials:'same-origin',cache:'no-store',
-   }));
+   expect(spy).toHaveBeenCalledTimes(2);
+   expect(spy).toHaveBeenNthCalledWith(2,'/api/auth/renew',expect.objectContaining({method:'POST',credentials:'same-origin',headers:{'X-Taiyou-Request':'renew'}}));
+ });
+ it('renews an expired authorised session and retries catalogue once',async()=>{
+   const spy=vi.spyOn(globalThis,'fetch').mockResolvedValueOnce(new Response('',{status:401})).mockResolvedValueOnce(Response.json({connected:true})).mockResolvedValueOnce(Response.json({connected:true,owner,repo,entries:[]}));
+   expect(await fetchPrivateLibrary()).toMatchObject({status:'connected'});
+   expect(spy.mock.calls.map(x=>x[0])).toEqual(['/api/library','/api/auth/renew','/api/library']);
  });
  it('reports missing runtime configuration without fetching an invented catalogue',async()=>{
    const spy=vi.spyOn(globalThis,'fetch').mockResolvedValue(new Response('',{status:503}));

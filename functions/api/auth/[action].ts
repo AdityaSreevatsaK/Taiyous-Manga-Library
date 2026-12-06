@@ -1,5 +1,5 @@
 import {ORIGIN,REPO,CALLBACK,SESSION,FLOW,HEADERS,configured,production,random,challenge,
- flowCookie,getFlow,sessionCookie,getSession,clear,redirect,json,privateRepo,accountOwner,
+ flowCookie,getFlow,sessionCookie,getSession,readSession,validRefresh,clear,redirect,json,privateRepo,accountOwner,
  type Env} from '../../_lib/mangaAuth';
 
 interface Context{request:Request;env:Env}
@@ -35,7 +35,7 @@ export async function onRequest({request,env}:Context):Promise<Response>{
        headers:{Authorization:'Basic '+basic,'Content-Type':'application/x-www-form-urlencoded'},
        body,cache:'no-store',signal:AbortSignal.timeout(15000)});
      if(!upstream.ok)return errorRedirect('exchange_failed');
-     const token=await upstream.json() as {access_token?:unknown;expires_in?:unknown;scope?:unknown};
+     const token=await upstream.json() as {access_token?:unknown;expires_in?:unknown;scope?:unknown;refresh_token?:unknown};
      if(typeof token.access_token!=='string'||!token.access_token.startsWith('hf_')||
        typeof token.expires_in!=='number'||!Number.isFinite(token.expires_in)||token.expires_in<1)
        return errorRedirect('exchange_failed');
@@ -45,8 +45,32 @@ export async function onRequest({request,env}:Context):Promise<Response>{
      if(!username)return errorRedirect('wrong_account');
      if(!(await privateRepo(token.access_token)))return errorRedirect('dataset_access');
      const expires=Date.now()+Math.min(28800,token.expires_in)*1000;
-     return redirect(ORIGIN+'/',[clear(FLOW),await sessionCookie({access:token.access_token,owner:username,expires,scope:token.scope},env)]);
+     return redirect(ORIGIN+'/',[clear(FLOW),await sessionCookie({access:token.access_token,owner:username,expires,scope:token.scope,...(validRefresh(token.refresh_token)?{refresh:token.refresh_token}:{})},env)]);
    }catch{return errorRedirect('login_failed');}
+ }
+ if(action==='renew'&&request.method==='POST'){
+   if(request.headers.get('Origin')!==ORIGIN||request.headers.get('X-Taiyou-Request')!=='renew')return json({error:'Same-origin renewal required'},403);
+   const previous=await readSession(request,env);
+   if(!previous)return json({connected:false},401);
+   if(previous.expires>Date.now()+60000)return json({connected:true});
+   if(!previous.refresh)return json({connected:false},401);
+   try{
+     const response=await fetch('https://huggingface.co/oauth/token',{method:'POST',headers:{
+       Authorization:'Basic '+btoa(env.HF_CLIENT_ID!+':'+env.HF_CLIENT_SECRET!),'Content-Type':'application/x-www-form-urlencoded'},
+       body:new URLSearchParams({grant_type:'refresh_token',refresh_token:previous.refresh,client_id:env.HF_CLIENT_ID!}),
+       cache:'no-store',signal:AbortSignal.timeout(15000)});
+     if(!response.ok)return json({connected:false},response.status>=500?503:401);
+     const token=await response.json() as {access_token?:unknown;expires_in?:unknown;scope?:unknown;refresh_token?:unknown};
+     if(typeof token.access_token!=='string'||!token.access_token.startsWith('hf_')||token.access_token.length>=4500||
+        typeof token.expires_in!=='number'||!Number.isFinite(token.expires_in)||token.expires_in<1)return json({connected:false},401);
+     const prior=new Set(previous.scope?.split(/\s+/)??[]);
+     const granted=typeof token.scope==='string'?token.scope.split(/\s+/):[...prior];
+     if(!granted.includes('read-repos')||granted.some(s=>!prior.has(s)))return json({connected:false},401);
+     const username=await accountOwner(token.access_token,env);
+     if(!username||!await privateRepo(token.access_token))return json({connected:false},401);
+     const next={access:token.access_token,owner:username,expires:Date.now()+Math.min(28800,token.expires_in)*1000,scope:granted.join(' '),refresh:validRefresh(token.refresh_token)?token.refresh_token:previous.refresh};
+     const result=json({connected:true});result.headers.append('Set-Cookie',await sessionCookie(next,env));return result;
+   }catch{return json({connected:false},503);}
  }
  if(action==='session'&&request.method==='GET'){
    const session=await getSession(request,env);

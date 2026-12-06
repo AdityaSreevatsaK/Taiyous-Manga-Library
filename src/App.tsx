@@ -120,6 +120,7 @@ export default function App({ initialDemo = true }: { initialDemo?: boolean } = 
   const [privateRevision, setPrivateRevision] = useState('');
   const [chapterLoading, setChapterLoading] = useState<string | null>(null);
   const chapterOpenRequest = useRef(0);
+  const cloudSignedOut=useRef(false);
   const lastAutoCatalogueCheck = useRef(Date.now());
   const [cloud, setCloud] = useState<CloudRead | {status:'checking';message:string}>({
     status:'checking',message:'Checking private library connection…',
@@ -326,8 +327,12 @@ export default function App({ initialDemo = true }: { initialDemo?: boolean } = 
     const controller = new AbortController();
     let live = true;
     const oauthFailure = new URL(window.location.href).searchParams.get('oauth_error');
+    let running=false;
+    const connect=()=>{
+    if(!live||running||cloudSignedOut.current)return;
+    running=true;
     void fetchPrivateLibrary(controller.signal).then(result => {
-      if (!live) return;
+      if (!live||cloudSignedOut.current) return;
       setCloud(oauthFailure && result.status!=='connected'
         ? {...result,message:'Hugging Face sign-in was not completed (' + oauthFailure.slice(0,40) + '). Please try again.'}
         : result);
@@ -373,8 +378,11 @@ export default function App({ initialDemo = true }: { initialDemo?: boolean } = 
           setScreen({kind:'catalogue',section:bookmarked.kind});
         }
       }
-    }).catch(() => { if (live) setCloud({status:'unavailable',message:'Unable to reach private library.'}); });
-    return () => { live=false; controller.abort(); };
+    }).catch(() => { if (live&&!cloudSignedOut.current) setCloud({status:'unavailable',message:'Unable to reach private library.'}); }).finally(()=>{running=false;});
+    };
+    connect();
+    window.addEventListener('online',connect);
+    return () => { live=false; controller.abort();window.removeEventListener('online',connect); };
   }, []);
   useEffect(()=>{
     const route=resolveAppRoute(currentBrowserRoute(),catalogue);
@@ -755,6 +763,7 @@ export default function App({ initialDemo = true }: { initialDemo?: boolean } = 
         headers:{'X-Taiyou-Request':'logout'},
       });
       if(!result.ok)throw Error('logout failed');
+      cloudSignedOut.current=true;
       const coversCleared=await clearMangaCoverCache();
       setCloud({status:'disconnected',message:'Signed out of your private Hugging Face library.'});
       if(!coversCleared)setStorageNotice('Signed out, but this browser could not clear its locally saved cover images. Clear this site\'s storage on a shared device.');
@@ -1430,7 +1439,7 @@ export default function App({ initialDemo = true }: { initialDemo?: boolean } = 
                 value={progressForEntry
                   ? Math.max(0,chapters.findIndex(ch=>ch.id===progressForEntry.chapterId))+1 : 0}/>
               <p>{progressForEntry?'Reading':'Not yet started'}</p>
-              <div className="manga-progress-last"><span>Chapter</span>
+              <div className="manga-progress-last"><span>Last-read chapter</span>
                 <strong>{progressForEntry
                   ? (chapters.findIndex(ch=>ch.id===progressForEntry.chapterId)+1)+' / '+chapters.length
                   : 'Not started'}</strong></div>
@@ -1501,22 +1510,20 @@ export default function App({ initialDemo = true }: { initialDemo?: boolean } = 
                   placeholder="New tag…" />
                 <button type="submit" className="primary" disabled={!tagDraft.trim()}>+ Add tag</button>
               </form>
-              <div className="tag-draft-actions">
-                <span>{tagChanges?'Unsaved tag changes':'Your tags are saved'}</span>
-                {tagChanges&&<>
+              {tagChanges&&<div className="tag-draft-actions">
+                <span>Unsaved tag changes</span>
                   <button className="secondary" type="button"
                     onClick={()=>{setPersonalTagDraft(annotations[entry.id]?.tags??[]);setTagDraft('');}}>Discard changes</button>
                   <button className="primary" type="button"
                     onClick={()=>setConfirmSaveTags(true)}>Review &amp; save tags</button>
-                </>}
-              </div>
+              </div>}
             </section>
             <section className="personal-annotations manga-detail-card" aria-label="Personal manga annotations">
               <div className="details-section-header manga-section-header">
                 <div><p className="manga-card-overline">YOUR PERSONAL IMPRESSIONS</p><h2>Comments &amp; reading notes</h2></div>
                 <StarIcon size={20} className="details-section-icon"/>
               </div>
-              <p>Capture your thoughts about this manga. Your notes stay private on this device.</p>
+              <p>Private notes for this manga (on this device).</p>
               <form className="personal-notes-editor personal-review-form" onSubmit={event=>{
                 event.preventDefault();changeAnnotation(entry,{notes:noteDraft},'Comments saved');
               }}>
@@ -1525,7 +1532,6 @@ export default function App({ initialDemo = true }: { initialDemo?: boolean } = 
                   onChange={event=>setNoteDraft(event.target.value)}
                   placeholder="Memorable scenes, characters or your thoughts..." />
                 <div className="notes-actions personal-review-actions">
-                  <span>Saved locally on this device</span>
                   <button className="primary" type="submit"
                     disabled={noteDraft===(annotations[entry.id]?.notes??'')}>Save comments</button>
                   {noteDraft!==(annotations[entry.id]?.notes??'')&&<button className="secondary" type="button"

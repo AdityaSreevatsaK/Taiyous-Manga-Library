@@ -25,15 +25,12 @@
 .manga-master-edit-error,.manga-master-edit-success{padding:10px;color:var(--editorial-ink);font-size:12px;background:var(--editorial-soft)}
 @media(max-width:700px){.manga-master-editor-grid{grid-template-columns:1fr}.manga-master-field{padding:12px}}
 
-.app-shell .manga-master-record>.manga-master-edit-container{grid-column:1/-1;min-width:0}
 .app-shell .manga-master-record-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .app-shell .manga-master-record-actions button{
  padding:10px 12px;min-height:40px;background:var(--editorial-soft);
  border:1px solid var(--editorial-line);color:var(--editorial-ink);border-radius:8px;font-size:12px;font-weight:700}
 .app-shell .manga-master-record-actions button:hover{border-color:var(--editorial-accent)}
 .app-shell .manga-master-record-actions .manga-master-record-open{display:inline-flex;align-items:center}
-@media(max-width:850px){.app-shell .manga-master-record-actions{grid-column:2;grid-row:1/3;justify-content:flex-end}}
-@media(max-width:520px){.app-shell .manga-master-record-actions{grid-column:1/-1;grid-row:auto;justify-content:flex-start}}
 
 .app-shell .manga-master-unlock{display:flex;align-items:flex-end;flex-wrap:wrap;gap:10px;margin:14px 0}
 .app-shell .manga-master-unlock label{flex:1 1 100%;font-size:12px;font-weight:700}
@@ -59,3 +56,5 @@
 .app-shell .manga-master-offline-cleanup .manga-master-confirm input{width:min(320px,100%)}
 .app-shell .manga-master-offline-cleanup .manga-master-confirm button{padding:9px 13px;
  background:var(--editorial-soft);color:var(--editorial-ink);border:1px solid var(--editorial-line);border-radius:8px}
+
+.app-shell .manga-master-unlock{width:min(480px,100%);margin:18px auto;align-items:stretch;flex-direction:column;padding:18px;border:1px solid var(--editorial-line);border-radius:12px}.app-shell .manga-master-unlock input{width:100%}.manga-master-unlock h3{font:600 22px Georgia,serif;margin:0}.manga-master-unlocked strong{display:flex;align-items:center;gap:7px}.app-shell .manga-master-records-head .manga-master-search{display:flex;align-items:center;gap:8px;border:1px solid var(--editorial-line);border-radius:8px;padding:0 9px;background:var(--editorial-paper)}.app-shell .manga-master-search input{border:0;min-width:0}.manga-master-table-scroll{max-width:100%;overflow:auto}.manga-master-record-table{width:100%;min-width:740px;border-collapse:collapse;table-layout:fixed}.manga-master-record-table th,.manga-master-record-table td{padding:11px 9px;text-align:left;border-bottom:1px solid var(--editorial-line);font-size:12px;overflow-wrap:anywhere}.manga-master-record-table th{background:var(--editorial-soft);font-size:11px}.manga-master-record-table th:first-child{width:30%}.manga-master-record-table th:nth-child(2){width:15%}.manga-master-record-table th:nth-child(3){width:20%}.manga-master-record-table th:nth-child(4){width:11%}.manga-master-record-table strong,.manga-master-record-table small{display:block}.manga-master-record-table small{color:var(--editorial-muted);margin-top:4px}.manga-master-pages{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;font-size:11px}.manga-master-record-table .manga-master-edit-container{min-width:0}
