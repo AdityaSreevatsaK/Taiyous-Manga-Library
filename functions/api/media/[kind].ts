@@ -143,11 +143,11 @@ function imageSignature(bytes:Uint8Array,page:Pick<MangaPage,'mimeType'>):boolea
 /** Private cover delivery shared by the legacy lookup and the revision-pinned fast
  * path. Only server-constructed cover paths are permitted; every byte is checked. */
 async function serveCover(revision:string,access:string,
- cover:Pick<MangaCover,'assetPath'|'mimeType'|'byteSize'|'sha256'>):Promise<Response>{
+ cover:Pick<MangaCover,'assetPath'|'mimeType'|'byteSize'|'sha256'>,permissionAlreadyChecked=false):Promise<Response>{
  const key=[revision,cover.assetPath,cover.sha256,cover.mimeType,cover.byteSize].join(':');
  let bytes=findVerifiedCover(key,cover.mimeType);
  // Revalidate upstream access before returning any already-cached private bytes.
- if(bytes&&!await privateRepo(access))return json({error:'Private dataset access denied'},403);
+ if(bytes&&!permissionAlreadyChecked&&!await privateRepo(access))return json({error:'Private dataset access denied'},403);
  if(!bytes){
    const upstream=await hfFetch('/datasets/'+REPO+'/resolve/'+revision+'/data/'+cover.assetPath,access);
    if(!upstream.ok)return json({error:'Private cover is unavailable'},502);
@@ -231,7 +231,7 @@ export async function onRequest({request,env}:Context):Promise<Response>{
      const {entries,layout}=await catalogueAt(snapshot.sha,session.access);
      const cover=entries.find(item=>item.id===mangaId)?.cover;
      if(layout!=='canonical'||!cover)return json({error:'No verified private cover available'},404);
-     return await serveCover(snapshot.sha,session.access,cover);
+     return await serveCover(snapshot.sha,session.access,cover,true);
    }catch{return json({error:'Private cover could not be verified or retrieved'},502);}
  }
  const ids=identity(url);

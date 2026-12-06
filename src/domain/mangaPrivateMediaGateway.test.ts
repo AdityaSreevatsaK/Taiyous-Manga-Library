@@ -174,7 +174,7 @@ describe('owner-only verified private manga image gateway',()=>{
    }
    expect((await request('cover','mangaId=..%2Fprivate')).status).toBe(400);
  });
- it('loads immutable catalogue-pinned covers in one private HF round trip',async()=>{
+ it('loads uncached pinned covers in one round trip and rechecks cached permission',async()=>{
    clearPrivateMediaMetadataCacheForTests();
    const image=Uint8Array.from([137,80,78,71,13,10,26,10,0,1,2,3]);
    const expected=[...new Uint8Array(await crypto.subtle.digest('SHA-256',image.buffer))]
@@ -187,7 +187,8 @@ describe('owner-only verified private manga image gateway',()=>{
      const url=String(input);
      if(url.includes('/resolve/'+sha+'/data/covers/'+id+'.png'))
        return new Response(image.slice().buffer,{status:200});
-     throw Error('Redundant Hugging Face request on pinned cover: '+url);
+     if(url.endsWith('/api/datasets/'+REPO))return Response.json({sha,private:true});
+     throw Error('Unexpected Hugging Face request on pinned cover: '+url);
    });
    expect((await request('cover',String(query),false)).status).toBe(401);
    expect(spy).not.toHaveBeenCalled();
@@ -195,9 +196,10 @@ describe('owner-only verified private manga image gateway',()=>{
    expect(first.status).toBe(200);
    expect(first.headers.get('Cache-Control')).toContain('no-store');
    expect(new Uint8Array(await first.arrayBuffer())).toEqual(image);
-   expect((await request('cover',String(query))).status).toBe(200);
    expect(spy.mock.calls).toHaveLength(1);
-   expect(spy.mock.calls.every(call=>!String(call[0]).includes('/api/datasets/'))).toBe(true);
+   expect((await request('cover',String(query))).status).toBe(200);
+   expect(spy.mock.calls).toHaveLength(2);
+   expect(String(spy.mock.calls[1]![0])).toContain('/api/datasets/'+REPO);
    const tampered=new URLSearchParams(query);
    tampered.set('sha256','f'.repeat(64));
    expect((await request('cover',String(tampered))).status).toBe(409);
