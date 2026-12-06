@@ -10,7 +10,7 @@ const NO_CACHE: RequestInit = {credentials:'same-origin',cache:'no-store'};
 // Same-tab fallback still prevents a late renewal from undoing sign-out.
 let authQueue:Promise<unknown>=Promise.resolve();
 export function withCloudAuthLock<T>(operation:()=>Promise<T>):Promise<T>{
- if(typeof navigator!=='undefined'&&navigator.locks)return navigator.locks.request('taiyou-manga-auth',operation);
+ if(typeof navigator!=='undefined'&&navigator.locks)return Promise.resolve(navigator.locks.request('taiyou-manga-auth',operation));
  const next=authQueue.then(operation,operation);authQueue=next.catch(()=>{});return next;
 }
 /** /api/library authenticates the owner and validates the private dataset itself.
