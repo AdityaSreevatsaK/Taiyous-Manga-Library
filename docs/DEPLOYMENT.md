@@ -48,6 +48,8 @@ Set the following in Cloudflare Pages runtime configuration. Never commit their 
 | SESSION_SECRET | 32 cryptographically random bytes, base64 encoded | Yes |
 | TAIYOU_OWNER_PASSPHRASE | Separate Master source-correction passphrase, 16–128 characters | Yes |
 
+No D1 binding, database or SQL migrations are required. If a historical JOURNAL_DB binding exists, review and preserve its data before switching; the API fails closed.
+
 Normal OAuth login requests openid, profile and read-repos. The separate write login requests write-repos as well. The OAuth application must allow the exact callback above. Do not use VITE_* variables for any secret.
 
 ## Private data and owner acceptance
@@ -56,18 +58,18 @@ The private catalogue is read through GET /api/library. Private covers, manifest
 
 Verified covers can be retained in bounded IndexedDB storage for faster repeat display and are cleared on logout. Private chapter pages are not downloaded for offline reading. The synthetic demo has its own explicit offline chapter flow.
 
-The protected Master route can correct only title, creators and publicationStatus. It requires the owner passphrase grant and write-authorised HF session. Media upload, migration and deletion remain with the Storage Controller.
+Journal and personal synopsis use separate private JSON paths and require write-repos for mutations, without the Master passphrase. Eligible sealed sessions renew automatically; legacy/revoked sessions may need interactive sign-in. Explicit logout attempts provider revocation. The protected Master route can correct only title, creators and publicationStatus. It requires the owner passphrase grant and write-authorised HF session. Media upload, migration and deletion remain with the Storage Controller.
 
 The automated live smoke is anonymous. It cannot prove the owner's OAuth login, actual private media rendering, the production owner secret or a real HF metadata commit. For those, follow docs/HF_READONLY_CONNECTION.md and record a genuine acceptance result.
 
 ## Current verified release evidence
 
-At the 21 November 2026 documentation snapshot, master SHA ff519fc175bb61e234bbdea278679e32afd97fe5 had passing:
-- [Quality and Chromium](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/44918275621)
-- [Firefox/WebKit](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/44918275594)
-- [Cloudflare live smoke](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/44918275658)
+6 December 2026, implementation baseline `4139f718f48cc228147d7a200e2483fc029e40ac` (PR #83): all six checks passed.
+- [Quality, private HF acceptance and Chromium](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/47664061810)
+- [Firefox/WebKit](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/47664061784)
+- [Live Cloudflare smoke](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/47664061713)
 
-Check the current branch/SHA and latest runs before reusing these links as release evidence.
+Recheck current master before reporting deployment. Actual owner renewal, revocation, Journal/synopsis writes and physical-device acceptance remain separate.
 
 ## Rollback
 

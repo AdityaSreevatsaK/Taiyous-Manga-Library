@@ -4,6 +4,7 @@
 
 - / : editorial Home.
 - /library : All Manga and local discovery filters.
+- /journal : independent private Reading Journal.
 - /master : Master Controls overview.
 - /master?view=analytics : Master Controls Analytics.
 - /manga/<readable-series-slug> : manga details.
@@ -18,6 +19,7 @@ Legacy /analytics bookmarks resolve to /master?view=analytics. Legacy /to-read r
 
 The app uses ordinary anchor links and History API interception for unmodified left clicks. Modified clicks, middle-click, copy-link and opening in a new tab retain browser-native behaviour.
 
+- Browser tab title uses TML - followed by the current page or manga title.
 - Direct deep links and page query parameters are validated.
 - Browser Back/Forward restores the route without discarding the current session's progress.
 - Frequent vertical scroll updates replace the current history entry instead of creating hundreds of Back entries.

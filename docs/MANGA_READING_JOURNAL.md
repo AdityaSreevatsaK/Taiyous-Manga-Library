@@ -1,8 +1,8 @@
 # Manga Reading Journal and personal synopsis
 
-## Current storage candidate (owner-approved 5 December 2026)
+## Current deployed storage (PR #80)
 
-The D1 implementation merged in #73 and #79 is superseded by this proposed HF persistence refactor. No production D1 database was confirmed provisioned. No migration or additional database is required for a fresh HF deployment. If the former JOURNAL_DB binding exists, both endpoints deliberately refuse access until the operator verifies and preserves any prior records; never silently abandon an existing database.
+The D1 implementation merged in #73 and #79 is superseded by the merged HF persistence refactor. No production D1 database was confirmed provisioned. No migration or additional database is required for a fresh HF deployment. If the former JOURNAL_DB binding exists, both endpoints deliberately refuse access until the operator verifies and preserves any prior records; never silently abandon an existing database.
 
 The existing private dataset is the only storage provider. The exact writable paths are:
 - `data/personal/manga-journal/v1/state.json`: validated schema v1, monotonically increasing Journal version, stable record IDs/revisions, active and removed entries, and idempotency receipts.
@@ -22,7 +22,7 @@ The aggregate Journal is bounded to 4 MiB, 10,000 records and 10,000 receipts, w
 
 ## Release and verification
 
-Require exact-head CI, cross-browser regression and live deployed smoke before reporting deployment. Do not enable OAuth scopes, change credentials or import real reading history without explicit authority. If the OAuth application already allows write-repos, use existing /api/auth/login-write; otherwise owner must approve that permission in HF. No new D1 binding or migration. No actual private dataset writes were made in development.
+Require exact-head CI, cross-browser regression and live deployed smoke before reporting deployment. Do not enable OAuth scopes, change credentials or import real reading history without explicit authority. If the OAuth application already allows write-repos, use existing /api/auth/login-write; otherwise owner must approve that permission in HF. No new D1 binding or migration. No actual private dataset writes were made by the development sessions. Production owner-authenticated import/write acceptance remains unverified.
 
 
 ## Guided workbook import

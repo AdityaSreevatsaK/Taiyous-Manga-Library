@@ -1,7 +1,7 @@
 # Repository metadata and owner settings
 
 **Repository:** https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library  
-**Visibility:** Public, confirmed by GitHub API on 21 November 2026. Public source visibility does not authorise publishing private manga or personal data.  
+**Visibility:** Public, confirmed by GitHub API on 6 December 2026. Public source visibility does not authorise publishing private manga or personal data.  
 **Default branch:** master  
 **Production homepage:** https://taiyous-manga-library.pages.dev/  
 **Language:** TypeScript  
@@ -9,14 +9,9 @@
 
 ## Current GitHub state snapshot
 
-At the 21 November 2026 audit:
-- master SHA: ff519fc175bb61e234bbdea278679e32afd97fe5.
-- Latest merged product PR: #64.
-- Open PRs #4–#8 were Dependabot updates only.
-- No open non-PR issues were returned by the inspected API listing.
-- The connected GitHub integration could not read branch protection (403). Branch-protection state is therefore **unknown**, not confirmed enabled or disabled.
+6 December 2026: GitHub confirms public visibility, default branch master and not archived. Implementation baseline `4139f718f48cc228147d7a200e2483fc029e40ac` (#83) passed all six checks. Only open PR at inspection: #77, TypeScript 7 upgrade with earlier compatibility failures (not merged). See PROJECT_STATUS.md.
 
-Always refresh repository settings and PR/Actions state before relying on this dated snapshot.
+Repository description, applied homepage/topics, branch protection and security alert settings are not available through the connected metadata interface. Do not claim they were changed. Always refresh current state.
 
 ## Production hosting
 

@@ -4,7 +4,7 @@
 **Canonical catalogue:** data/library.json  
 **Production origin:** https://taiyous-manga-library.pages.dev/
 
-This integration is implemented in the Manga Library. The normal catalogue/media read path is owner-authenticated and read-only. A separate protected Master path can make a narrow set of source metadata corrections; it does not upload, delete or migrate media.
+This integration is implemented in the Manga Library. The normal catalogue/media read path is owner-authenticated and read-only. A protected Master path makes narrow source corrections. Journal and synopsis writes use separate private HF JSON without D1 or the Master passphrase. No original-media upload, deletion or migration.
 
 ## Authentication and runtime configuration
 
@@ -26,6 +26,8 @@ https://taiyous-manga-library.pages.dev/api/auth/callback
 
 The ordinary sign-in flow requests openid, profile and read-repos. The optional write sign-in at /api/auth/login-write requests openid, profile, read-repos and write-repos. The owner and exact dataset are checked server-side. The Novel Library's OAuth cookie is not shared with this origin.
 
+Eligible sealed sessions renew via same-origin POST /api/auth/renew without widening scopes. The provider-issued refresh credential may be retained for up to 30 days; access expiry is capped at eight hours. Legacy sessions may need one sign-in. Explicit logout attempts provider revocation and clears session, flow and Master cookies; failure is reported. No implicit Novel SSO.
+
 The session token is stored in an encrypted, Secure, HttpOnly, origin-bound cookie. Browser JavaScript receives owner/repository/revision metadata only, never the bearer token.
 
 ## Reader API
@@ -36,7 +38,10 @@ The session token is stored in an encrypted, Secure, HttpOnly, origin-bound cook
 | GET /api/auth/login-write | Start optional write-authorised OAuth |
 | GET /api/auth/callback | Exchange code and verify exact owner |
 | GET /api/auth/session | Return connection status only |
-| POST /api/auth/logout | End the same-origin session |
+| POST /api/auth/renew | Renew eligible session |
+| POST /api/auth/logout | Attempt provider revocation and clear cookies |
+| /api/journal/* | Private Journal CRUD, import and recovery (see MANGA_READING_JOURNAL.md) |
+| GET/PUT /api/synopsis/[id] | Private personal synopsis read/edit/reset |
 | GET /api/library | Return the complete validated catalogue and immutable HF revision |
 | GET /api/media/cover?mangaId=<id> | Deliver one validated original cover |
 | GET /api/media/manifest?mangaId=<id>&chapterId=<id> | Deliver one validated chapter manifest |
