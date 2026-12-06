@@ -33,7 +33,7 @@ export async function onRequest({request,env}:Context):Promise<Response>{
      const basic=btoa(env.HF_CLIENT_ID!+':'+env.HF_CLIENT_SECRET!);
      const upstream=await fetch('https://huggingface.co/oauth/token',{method:'POST',
        headers:{Authorization:'Basic '+basic,'Content-Type':'application/x-www-form-urlencoded'},
-       body,cache:'no-store',signal:AbortSignal.timeout(15000)});
+       body,cache:'no-store',redirect:'manual',signal:AbortSignal.timeout(15000)});
      if(!upstream.ok)return errorRedirect('exchange_failed');
      const token=await upstream.json() as {access_token?:unknown;expires_in?:unknown;scope?:unknown;refresh_token?:unknown};
      if(typeof token.access_token!=='string'||!token.access_token.startsWith('hf_')||
@@ -58,7 +58,7 @@ export async function onRequest({request,env}:Context):Promise<Response>{
      const response=await fetch('https://huggingface.co/oauth/token',{method:'POST',headers:{
        Authorization:'Basic '+btoa(env.HF_CLIENT_ID!+':'+env.HF_CLIENT_SECRET!),'Content-Type':'application/x-www-form-urlencoded'},
        body:new URLSearchParams({grant_type:'refresh_token',refresh_token:previous.refresh,client_id:env.HF_CLIENT_ID!}),
-       cache:'no-store',signal:AbortSignal.timeout(15000)});
+       cache:'no-store',redirect:'manual',signal:AbortSignal.timeout(15000)});
      if(!response.ok)return json({connected:false},response.status>=500?503:401);
      const token=await response.json() as {access_token?:unknown;expires_in?:unknown;scope?:unknown;refresh_token?:unknown};
      if(typeof token.access_token!=='string'||!token.access_token.startsWith('hf_')||token.access_token.length>=4500||
@@ -83,7 +83,7 @@ export async function onRequest({request,env}:Context):Promise<Response>{
    if(request.headers.get('Origin')!==ORIGIN||
      request.headers.get('X-Taiyou-Request')!=='logout')return json({error:'Same-origin logout required'},403);
    const headers=new Headers({...HEADERS,'Content-Type':'application/json; charset=utf-8'});
-   headers.append('Set-Cookie',clear(SESSION));headers.append('Set-Cookie',clear(FLOW));
+   headers.append('Set-Cookie',clear(SESSION));headers.append('Set-Cookie',clear(FLOW));headers.append('Set-Cookie',clear('__Host-taiyou_manga_master'));
    return new Response(JSON.stringify({connected:false}),{status:200,headers});
  }
  return json({error:'Not found'},404);

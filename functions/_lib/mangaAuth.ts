@@ -7,7 +7,7 @@ const te=new TextEncoder(),td=new TextDecoder();
 export interface Env{HF_REPO_ID?:string;HF_OWNER_USERNAME?:string;HF_CLIENT_ID?:string;HF_CLIENT_SECRET?:string;SESSION_SECRET?:string}
 export interface SessionData{access:string;owner:string;expires:number;scope?:string;refresh?:string}
 export interface FlowData{state:string;verifier:string;expires:number}
-export const HEADERS={'Cache-Control':'private, no-store, max-age=0','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'none'; frame-ancestors 'none'"};
+export const HEADERS={'Cross-Origin-Resource-Policy':'same-origin','Cache-Control':'private, no-store, max-age=0','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'none'; frame-ancestors 'none'"};
 const owner=(env:Env)=>env.HF_OWNER_USERNAME?.toLowerCase()===REPO.split('/')[0]!.toLowerCase();
 function keyData(env:Env):Uint8Array|null{
  try{const input=env.SESSION_SECRET||'';if(!/^(?:[A-Za-z0-9+/]{43}=|[A-Za-z0-9+/]{44})$/.test(input))return null;
@@ -52,7 +52,33 @@ export async function getSession(req:Request,env:Env):Promise<SessionData|null>{
 export const production=(r:Request)=>new URL(r.url).origin===ORIGIN;
 export function json(value:unknown,status=200):Response{return new Response(JSON.stringify(value),{status,headers:{...HEADERS,'Content-Type':'application/json; charset=utf-8'}});}
 export function redirect(to:string,cookies:string[]=[]):Response{const headers=new Headers({...HEADERS,Location:to});for(const c of cookies)headers.append('Set-Cookie',c);return new Response(null,{status:303,headers});}
-export async function hfFetch(path:string,token:string):Promise<Response>{return fetch('https://huggingface.co'+path,{headers:{Authorization:'Bearer '+token},cache:'no-store',signal:AbortSignal.timeout(15000)});}
+/** HF resolve may redirect to a signed media URL. Never forward credentials to
+ * another origin, regardless of the Cloudflare compatibility date. */
+export async function hfFetch(path:string,token:string):Promise<Response>{
+ const origin='https://huggingface.co';
+ let url=new URL(origin+path);
+ if(!path.startsWith('/')||url.origin!==origin)throw Error('Invalid provider path');
+ let authorised=true;
+ const signal=AbortSignal.timeout(15000);
+ for(let hop=0;hop<5;hop++){
+  const response=await fetch(url.href,{headers:authorised?{Authorization:'Bearer '+token}:{},cache:'no-store',redirect:'manual',signal});
+  if(response.status<300||response.status>=400)return response;
+  const location=response.headers.get('Location');
+  if(response.body)await response.body.cancel().catch(()=>{});
+  if(!location)throw Error('Missing provider redirect');
+  const next=new URL(location,url);
+  if(next.protocol!=='https:'||next.username||next.password||next.port)throw Error('Unsafe provider redirect');
+  if(next.origin!==origin){
+   // API calls must never leave the HF origin; signed file delivery is restricted
+   // to the provider's HTTPS CDN domains. No bearer token is needed there.
+   if(!path.startsWith('/datasets/'+REPO+'/resolve/')||
+     !(/^(?:[a-z0-9-]+\.)+(?:hf\.co|huggingface\.co)$/i.test(next.hostname)))throw Error('Unexpected provider redirect');
+   authorised=false;
+  }
+  url=next;
+ }
+ throw Error('Too many provider redirects');
+}
 export async function privateRepo(token:string):Promise<{sha:string}|null>{try{const r=await hfFetch('/api/datasets/'+REPO,token);
  if(!r.ok)return null;const info=await r.json() as {private?:unknown;sha?:unknown};
  return info.private===true&&typeof info.sha==='string'&&/^[a-f0-9]{40}$/.test(info.sha)?{sha:info.sha}:null;}catch{return null;}}

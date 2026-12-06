@@ -16,7 +16,7 @@ const fingerprint=async(s:SessionData)=>Array.from(new Uint8Array(await crypto.s
 const isWriteSession=(session:SessionData)=>typeof session.scope==='string'&&session.scope.split(/\s+/).includes('write-repos');
 const sameOrigin=(request:Request)=>request.headers.get('Origin')===ORIGIN&&
  request.headers.get('X-Taiyou-Request')==='master-controls'&&
- request.headers.get('Content-Type')?.startsWith('application/json');
+ request.headers.get('Content-Type')?.split(';')[0]?.trim().toLowerCase()==='application/json';
 async function unlocked(req:Request,env:MasterEnv,session:SessionData):Promise<boolean>{
  if(!ownerReady(env))return false;
  const grant=await unseal<Grant>(cookieValue(req),env,AAD);
@@ -30,12 +30,16 @@ async function checkPassphrase(a:string,b:string):Promise<boolean>{
  for(let i=0;i<x.length;i++)diff|=x[i]^y[i];
  return diff===0;
 }
+async function boundedBytes(response:Request|Response,limit:number):Promise<Uint8Array>{
+ if(!response.body||Number(response.headers.get('Content-Length')||0)>limit)throw Error('Invalid body size');
+ const reader=response.body.getReader(),chunks:Uint8Array[]=[];let total=0;
+ try{while(true){const part=await reader.read();if(part.done)break;total+=part.value.byteLength;if(total>limit)throw Error('Body too large');chunks.push(part.value);}}
+ catch(e){await reader.cancel().catch(()=>{});throw e;}finally{reader.releaseLock();}
+ const bytes=new Uint8Array(total);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}return bytes;
+}
 async function inputJson(request:Request):Promise<Record<string,unknown>|null>{
- const length=Number(request.headers.get('Content-Length')||0);
- if(length>10000)return null;
  try{
-   const body=await request.text();if(body.length>10000)return null;
-   const value:unknown=JSON.parse(body);
+   const value:unknown=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(await boundedBytes(request,10000)));
    return value&&typeof value==='object'&&!Array.isArray(value)?value as Record<string,unknown>:null;
  }catch{return null;}
 }
@@ -109,8 +113,8 @@ export function applyMetadataCorrection(document:unknown,patch:MetadataCorrectio
  */
 export async function matchesRevisionFile(response:Response,expected:Uint8Array):Promise<boolean>{
  if(!response.ok||Number(response.headers.get('Content-Length')||0)>MAX_CATALOGUE)return false;
- const actual=new Uint8Array(await response.arrayBuffer());
- return actual.length===expected.length&&actual.every((byte,i)=>byte===expected[i]);
+ try{const actual=await boundedBytes(response,MAX_CATALOGUE);
+ return actual.length===expected.length&&actual.every((byte,i)=>byte===expected[i]);}catch{return false;}
 }
 
 /** Keep the exact pre-change catalogue in the same revision-guarded commit
@@ -136,7 +140,7 @@ async function updateCatalogue(patch:MetadataCorrection,session:SessionData):Pro
  if(Number(response.headers.get('Content-Length')||0)>MAX_CATALOGUE)return json({error:'Catalogue too large'},413);
  let doc:unknown,original:string,originalBytes:Uint8Array;
  try{
-   const raw=new Uint8Array(await response.arrayBuffer());
+   const raw=await boundedBytes(response,MAX_CATALOGUE);
    if(raw.byteLength>MAX_CATALOGUE)return json({error:'Catalogue too large'},413);
    original=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(raw);
    originalBytes=new TextEncoder().encode(original);
@@ -161,7 +165,7 @@ async function updateCatalogue(patch:MetadataCorrection,session:SessionData):Pro
      method:'POST',headers:{Authorization:'Bearer '+session.access,
        'Content-Type':'application/x-ndjson',Accept:'application/json'},
      body:operations.map(line=>JSON.stringify(line)).join('\n')+'\n',
-     cache:'no-store',signal:AbortSignal.timeout(25000),
+     cache:'no-store',redirect:'manual',signal:AbortSignal.timeout(25000),
    });
    if(upstream.status===409||upstream.status===412)return json({error:'Concurrent upload detected; refresh and retry.'},409);
    if(upstream.status===401||upstream.status===403)return json({error:'Hugging Face write permission required. Reconnect with write access.'},403);

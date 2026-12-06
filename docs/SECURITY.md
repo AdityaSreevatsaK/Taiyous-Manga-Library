@@ -1,6 +1,6 @@
 # Security, privacy and content rights
 
-**Current security boundary:** public React application plus same-origin Cloudflare Pages Functions. Private catalogue and media are owner-authenticated. Personal reading records remain browser-local.
+**Current security boundary:** public React application plus same-origin Cloudflare Pages Functions. Private catalogue and media are owner-authenticated. Journal entries and personal synopsis overrides use private HF JSON; other personal reading records remain browser-local.
 
 ## Assets and trust boundaries
 
@@ -56,7 +56,7 @@ The correction path preserves manga/chapter/page IDs and the existing public slu
 
 ## Personal data
 
-Progress, reader preferences, shelves, annotations, personal tags, favourites, explicit chapter completion, nested collections and usage analytics are local to the browser. Manual JSON backup files can contain private reading history and notes; keep them private. No personal data is uploaded to Hugging Face by this app and automatic cross-device sync is not implemented.
+Progress, reader preferences, shelves, annotations, personal tags, favourites, explicit chapter completion, nested collections and usage analytics are local to the browser. Manual JSON backup files can contain private reading history and notes; keep them private. Journal and personal synopsis overrides are stored in private HF JSON through owner-only, fixed-path, parent-revision-guarded APIs; other personal fields are not automatically synced.
 
 The analytics journal is opt-out, prospective and device-only. It stores approximate focused/non-idle time, not a precise surveillance record. No third-party analytics is used. Clearing analytics does not clear reading progress or private catalogue data.
 
@@ -95,3 +95,6 @@ Never "fix" a private data problem by deleting and recreating the dataset, clear
 Public CI uses synthetic fixtures and verifies validation, owner-route behaviour, anonymous API denial, CSRF/Origin checks and regression paths where covered. It cannot prove live owner OAuth, Cloudflare secret values, write-scope availability or an actual private dataset commit. Those require an isolated owner-authenticated acceptance record.
 
 See docs/HF_READONLY_CONNECTION.md, docs/DEPLOYMENT.md, docs/TESTING.md and docs/adr/007-private-manga-media-auth-boundary.md.
+
+## December 2026 security hardening candidate
+Private upstream requests handle redirects manually; only signed HTTPS HF CDN delivery is allowed off the provider origin, without bearer credentials. OAuth exchanges and writes refuse redirects. Master request and response bodies are bounded during streaming, and sign-out clears the separate Master grant. CI checks every private API against anonymous/forged/wrong-owner cookies without network calls, and the live smoke covers the newer Journal, synopsis, Master and renewal routes. Residual risks: stateless session cookies can be replayed if stolen until expiry/revocation; provider revocation and key rotation remain incident controls. The verified cover caches retain bounded private artwork (not encrypted); an unexpired valid owner cookie can access previously cached cover bytes until cache expiry even if upstream access has just been revoked. Offline fallback is generated from trusted build assets but lacks the full online CSP in its synthetic response. Rate limits, MFA, Cloudflare compatibility settings, production credentials, dependency/secret alert state and independent private backups require owner/account-level verification. No public unauthenticated bypass was identified in the reviewed routes. Do not interpret CI as a complete penetration test.
