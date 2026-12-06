@@ -53,3 +53,40 @@ describe('public attack-surface regression',()=>{
   expect(response.status).toBe(400);expect(spy).not.toHaveBeenCalled();
  });
 });
+describe('session revocation and throttling',()=>{
+ it('revokes both sealed OAuth credentials on intentional sign-out',async()=>{
+  const cookie=(await sessionCookie({access:'hf_synthetic_access',refresh:'synthetic-refresh',owner:'AdityaSreevatsaK',expires:Date.now()+60000,scope:'read-repos'},env)).split(';')[0]!;
+  const spy=vi.spyOn(globalThis,'fetch').mockResolvedValue(new Response(null,{status:202}));
+  const request=new Request(ORIGIN+'/api/auth/logout',{method:'POST',headers:{Cookie:cookie,Origin:ORIGIN,'X-Taiyou-Request':'logout'}});
+  const response=await auth({request,env});
+  expect(await response.json()).toEqual({connected:false,revoked:true});
+  expect(spy).toHaveBeenCalledExactlyOnceWith('https://huggingface.co/api/credentials/revoke',expect.objectContaining({redirect:'manual',body:JSON.stringify({credentials:['hf_synthetic_access','synthetic-refresh']})}));
+ });
+ it('reports unconfirmed revocation but clears the local cookie',async()=>{
+  const cookie=(await sessionCookie({access:'hf_synthetic',owner:'AdityaSreevatsaK',expires:Date.now()+60000},env)).split(';')[0]!;
+  vi.spyOn(globalThis,'fetch').mockRejectedValue(Error('offline'));
+  const response=await auth({request:new Request(ORIGIN+'/api/auth/logout',{method:'POST',headers:{Cookie:cookie,Origin:ORIGIN,'X-Taiyou-Request':'logout'}}),env});
+  expect(await response.json()).toEqual({connected:false,revoked:false});
+  expect(response.headers.get('Set-Cookie')).toContain('Max-Age=0');
+ });
+ it('limits authenticated passphrase attempts without calling the provider',async()=>{
+  const cookie=(await sessionCookie({access:'hf_synthetic',owner:'AdityaSreevatsaK',expires:Date.now()+60000},env)).split(';')[0]!;
+  const spy=vi.spyOn(globalThis,'fetch');
+  for(let i=0;i<6;i++){
+   const response=await master({request:new Request(ORIGIN+'/api/master?action=unlock',{method:'POST',headers:{Cookie:cookie,Origin:ORIGIN,'X-Taiyou-Request':'master-controls','Content-Type':'application/json'},body:JSON.stringify({passphrase:'wrong'})}),env});
+   expect(response.status).toBe(i<5?403:429);
+  }
+  expect(spy).not.toHaveBeenCalled();
+ });
+ it('requires live upstream permission before reusing cached private artwork',async()=>{
+  const cookie=(await sessionCookie({access:'hf_synthetic',owner:'AdityaSreevatsaK',expires:Date.now()+60000},env)).split(';')[0]!;
+  const bytes=new Uint8Array([137,80,78,71,13,10,26,10,0,0,0,0]);
+  const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('');
+  const path='/api/media/cover?'+new URLSearchParams({mangaId:id,revision:'a'.repeat(40),sha256:hash,mimeType:'image/png',extension:'png',byteSize:String(bytes.length)});
+  const spy=vi.spyOn(globalThis,'fetch').mockResolvedValueOnce(new Response(bytes)).mockResolvedValueOnce(new Response(null,{status:401}));
+  const call=()=>media({request:new Request(ORIGIN+path,{headers:{Cookie:cookie}}),env});
+  expect((await call()).status).toBe(200);
+  expect((await call()).status).toBe(403);
+  expect(String(spy.mock.calls[1]![0])).toContain('/api/datasets/'+REPO);
+ });
+});

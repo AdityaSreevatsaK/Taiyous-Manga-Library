@@ -2,6 +2,7 @@ import {ORIGIN,REPO,CALLBACK,SESSION,FLOW,HEADERS,configured,production,random,c
  flowCookie,getFlow,sessionCookie,getSession,readSession,validRefresh,clear,redirect,json,privateRepo,accountOwner,
  type Env} from '../../_lib/mangaAuth';
 
+import {allowRequest,clientBucket} from '../../_lib/requestLimits';
 interface Context{request:Request;env:Env}
 function errorRedirect(code:string){return redirect(ORIGIN+'/?oauth_error='+code,[clear(FLOW)]);}
 export async function onRequest({request,env}:Context):Promise<Response>{
@@ -9,6 +10,7 @@ export async function onRequest({request,env}:Context):Promise<Response>{
  if(!configured(env))return json({error:'OAuth configuration is incomplete'},503);
  const action=new URL(request.url).pathname.split('/').at(-1);
  if((action==='login'||action==='login-write')&&request.method==='GET'){
+   if(!allowRequest('login:'+clientBucket(request),30))return json({error:'Too many sign-in requests; try again shortly'},429);
    const state=random(32),verifier=random(48);
    const url=new URL('https://huggingface.co/oauth/authorize');
    url.searchParams.set('response_type','code');
@@ -26,6 +28,7 @@ export async function onRequest({request,env}:Context):Promise<Response>{
    const code=query.get('code'),state=query.get('state');
    if(!flow||!state||state!==flow.state||!code||code.length>4096||query.has('error'))
      return errorRedirect('invalid_callback');
+   if(!allowRequest('callback:'+clientBucket(request),10))return json({error:'Too many sign-in attempts; try again shortly'},429);
    try{
      const body=new URLSearchParams({grant_type:'authorization_code',client_id:env.HF_CLIENT_ID!,
        code,redirect_uri:CALLBACK,code_verifier:flow.verifier});
@@ -54,6 +57,7 @@ export async function onRequest({request,env}:Context):Promise<Response>{
    if(!previous)return json({connected:false},401);
    if(previous.expires>Date.now()+60000)return json({connected:true});
    if(!previous.refresh)return json({connected:false},401);
+   if(!allowRequest('renew:'+previous.owner.toLowerCase(),10))return json({error:'Too many renewal attempts; try again shortly'},429);
    try{
      const response=await fetch('https://huggingface.co/oauth/token',{method:'POST',headers:{
        Authorization:'Basic '+btoa(env.HF_CLIENT_ID!+':'+env.HF_CLIENT_SECRET!),'Content-Type':'application/x-www-form-urlencoded'},
@@ -82,9 +86,17 @@ export async function onRequest({request,env}:Context):Promise<Response>{
  if(action==='logout'&&request.method==='POST'){
    if(request.headers.get('Origin')!==ORIGIN||
      request.headers.get('X-Taiyou-Request')!=='logout')return json({error:'Same-origin logout required'},403);
+   // Explicit logout invalidates the OAuth credentials at the provider, not only this browser cookie.
+   // No token is revoked during deployment or routine automatic renewal.
+   const previous=await readSession(request,env);
+   let revoked=!previous;
+   if(previous){try{
+     const result=await fetch('https://huggingface.co/api/credentials/revoke',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({credentials:[previous.access,...(previous.refresh?[previous.refresh]:[])]}),redirect:'manual',cache:'no-store',signal:AbortSignal.timeout(8000)});
+     revoked=result.status===202;
+   }catch{/* Still clear local session. The UI reports unconfirmed revocation. */}}
    const headers=new Headers({...HEADERS,'Content-Type':'application/json; charset=utf-8'});
    headers.append('Set-Cookie',clear(SESSION));headers.append('Set-Cookie',clear(FLOW));headers.append('Set-Cookie',clear('__Host-taiyou_manga_master'));
-   return new Response(JSON.stringify({connected:false}),{status:200,headers});
+   return new Response(JSON.stringify({connected:false,revoked}),{status:200,headers});
  }
  return json({error:'Not found'},404);
 }

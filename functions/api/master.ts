@@ -2,6 +2,7 @@ import {parseCloudCatalogue} from './library';
 import {slugify} from '../../src/domain/routes';
 import {REPO,ORIGIN,configured,production,getSession,privateRepo,hfFetch,json,seal,unseal,clear,
   type Env,type SessionData} from '../_lib/mangaAuth';
+import {allowRequest} from '../_lib/requestLimits';
 interface Context{request:Request;env:Env}
 const COOKIE='__Host-taiyou_manga_master',AAD='manga-master-grant:v1',LIFETIME=600000,MAX_CATALOGUE=4*1024*1024;
 interface Grant{version:1;owner:string;fingerprint:string;expires:number}
@@ -200,6 +201,7 @@ export async function onRequest({request,env}:Context):Promise<Response>{
    const response=json({unlocked:false});response.headers.append('Set-Cookie',clear(COOKIE));return response;
  }
  if(action==='unlock'){
+   if(!allowRequest('master-unlock:'+session.owner.toLowerCase(),5))return json({error:'Too many unlock attempts; try again in a minute'},429);
    if(!ownerReady(ownerEnv))return json({error:'Set TAIYOU_OWNER_PASSPHRASE in Cloudflare Production secrets first.'},503);
    if(typeof input.passphrase!=='string'||input.passphrase.length>256||
      !await checkPassphrase(input.passphrase,ownerEnv.TAIYOU_OWNER_PASSPHRASE!))

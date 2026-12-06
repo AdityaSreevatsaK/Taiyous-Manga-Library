@@ -172,11 +172,14 @@ describe('private Cloudflare OAuth read-only gateway',()=>{
      method:'POST',headers:{Cookie:cookie.split(';')[0]!,Origin:'https://evil.example',
        'X-Taiyou-Request':'logout'}}),env});
    expect(denied.status).toBe(403);
+   const revoke=vi.spyOn(globalThis,'fetch').mockResolvedValue(new Response(null,{status:202}));
    const ok=await oauth({request:req('/api/auth/logout',{method:'POST',headers:{
      Cookie:cookie.split(';')[0]!,Origin:ORIGIN,'X-Taiyou-Request':'logout',
    }}),env});
    expect(ok.status).toBe(200);
    expect(ok.headers.get('Set-Cookie')).toContain('Max-Age=0');
+   expect(await ok.json()).toMatchObject({revoked:true});
+   expect(revoke).toHaveBeenCalledWith('https://huggingface.co/api/credentials/revoke',expect.objectContaining({method:'POST',redirect:'manual'}));
  });
 });
 

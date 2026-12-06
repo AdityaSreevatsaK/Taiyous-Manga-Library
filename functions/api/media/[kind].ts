@@ -146,6 +146,8 @@ async function serveCover(revision:string,access:string,
  cover:Pick<MangaCover,'assetPath'|'mimeType'|'byteSize'|'sha256'>):Promise<Response>{
  const key=[revision,cover.assetPath,cover.sha256,cover.mimeType,cover.byteSize].join(':');
  let bytes=findVerifiedCover(key,cover.mimeType);
+ // Revalidate upstream access before returning any already-cached private bytes.
+ if(bytes&&!await privateRepo(access))return json({error:'Private dataset access denied'},403);
  if(!bytes){
    const upstream=await hfFetch('/datasets/'+REPO+'/resolve/'+revision+'/data/'+cover.assetPath,access);
    if(!upstream.ok)return json({error:'Private cover is unavailable'},502);

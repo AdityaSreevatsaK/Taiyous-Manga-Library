@@ -765,12 +765,14 @@ export default function App({ initialDemo = true }: { initialDemo?: boolean } = 
       }));
       if(!result.ok)throw Error('logout failed');
       cloudSignedOut.current=true;
+      const logoutStatus=await result.json().catch(()=>null) as {revoked?:boolean}|null;
       const coversCleared=await clearMangaCoverCache();
       setCloud({status:'disconnected',message:'Signed out of your private Hugging Face library.'});
       if(!coversCleared)setStorageNotice('Signed out, but this browser could not clear its locally saved cover images. Clear this site\'s storage on a shared device.');
       setRemoteEntries([]);
       setPrivateManifests(new Map());setPrivateRevision('');
       changeDemo(true);
+      if(logoutStatus?.revoked===false)setStorageNotice('Signed out locally, but Hugging Face session revocation could not be confirmed. Revoke the Manga application in Hugging Face settings if this device is shared or compromised.');
     } catch {setStorageNotice('Could not sign out. Check your connection and try again.');}
   }
   function changeDemo(value: boolean) {
