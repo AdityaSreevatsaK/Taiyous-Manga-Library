@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { entries as realEntries } from './data/catalogue';
-import { fetchPrivateLibrary, type CloudRead } from './data/privateLibrary';
+import { fetchPrivateLibrary, withCloudAuthLock, type CloudRead } from './data/privateLibrary';
 import { fetchPrivateChapter, privateResumeChapter } from './data/privateMedia';
 import { demoEntries, demoManifests, fixtureStatement } from './data/fixtures';
 import { verifyOfflineChapter,removeOfflineChapter } from './data/offlineChapters';
@@ -120,6 +120,7 @@ export default function App({ initialDemo = true }: { initialDemo?: boolean } = 
   const [privateRevision, setPrivateRevision] = useState('');
   const [chapterLoading, setChapterLoading] = useState<string | null>(null);
   const chapterOpenRequest = useRef(0);
+  const cloudSignedOut=useRef(false);
   const lastAutoCatalogueCheck = useRef(Date.now());
   const [cloud, setCloud] = useState<CloudRead | {status:'checking';message:string}>({
     status:'checking',message:'Checking private library connection…',
@@ -326,12 +327,17 @@ export default function App({ initialDemo = true }: { initialDemo?: boolean } = 
     const controller = new AbortController();
     let live = true;
     const oauthFailure = new URL(window.location.href).searchParams.get('oauth_error');
+    let running=false,connectedOnce=false;
+    const connect=()=>{
+    if(!live||running||connectedOnce||cloudSignedOut.current)return;
+    running=true;
     void fetchPrivateLibrary(controller.signal).then(result => {
-      if (!live) return;
+      if (!live||cloudSignedOut.current) return;
       setCloud(oauthFailure && result.status!=='connected'
         ? {...result,message:'Hugging Face sign-in was not completed (' + oauthFailure.slice(0,40) + '). Please try again.'}
         : result);
       if (result.status==='connected') {
+        connectedOnce=true;
         setRemoteEntries([...result.entries]);
         setDemo(false);
         setPersonalShelves(loadShelves(result.entries).shelves);
@@ -373,8 +379,11 @@ export default function App({ initialDemo = true }: { initialDemo?: boolean } = 
           setScreen({kind:'catalogue',section:bookmarked.kind});
         }
       }
-    }).catch(() => { if (live) setCloud({status:'unavailable',message:'Unable to reach private library.'}); });
-    return () => { live=false; controller.abort(); };
+    }).catch(() => { if (live&&!cloudSignedOut.current) setCloud({status:'unavailable',message:'Unable to reach private library.'}); }).finally(()=>{running=false;});
+    };
+    connect();
+    window.addEventListener('online',connect);
+    return () => { live=false; controller.abort();window.removeEventListener('online',connect); };
   }, []);
   useEffect(()=>{
     const route=resolveAppRoute(currentBrowserRoute(),catalogue);
@@ -586,7 +595,7 @@ export default function App({ initialDemo = true }: { initialDemo?: boolean } = 
       recordMangaAction({kind:'chapter-opened',mangaId:item.id,chapterId:target.chapterId});
       return;
     }
-    const selected=chapterId ?? (resume ? progress[item.id]?.chapterId??privateResumeChapter(item)??undefined : undefined) ?? orderedChapters(item)[0]?.id ?? '';
+    const selected=chapterId ?? (resume ? (progress[item.id]?.chapterId??privateResumeChapter(item)) : undefined) ?? orderedChapters(item)[0]?.id ?? '';
     if (!item.chapters.some(chapter=>chapter.id===selected)) {
       setNotice('This chapter is not in your private library.');
       return;
@@ -750,17 +759,20 @@ export default function App({ initialDemo = true }: { initialDemo?: boolean } = 
   }
   async function disconnectCloud() {
     try {
-      const result=await fetch('/api/auth/logout',{
+      const result=await withCloudAuthLock(()=>fetch('/api/auth/logout',{
         method:'POST',credentials:'same-origin',cache:'no-store',
         headers:{'X-Taiyou-Request':'logout'},
-      });
+      }));
       if(!result.ok)throw Error('logout failed');
+      cloudSignedOut.current=true;
+      const logoutStatus=await result.json().catch(()=>null) as {revoked?:boolean}|null;
       const coversCleared=await clearMangaCoverCache();
       setCloud({status:'disconnected',message:'Signed out of your private Hugging Face library.'});
       if(!coversCleared)setStorageNotice('Signed out, but this browser could not clear its locally saved cover images. Clear this site\'s storage on a shared device.');
       setRemoteEntries([]);
       setPrivateManifests(new Map());setPrivateRevision('');
       changeDemo(true);
+      if(logoutStatus?.revoked===false)setStorageNotice('Signed out locally, but Hugging Face session revocation could not be confirmed. Revoke the Manga application in Hugging Face settings if this device is shared or compromised.');
     } catch {setStorageNotice('Could not sign out. Check your connection and try again.');}
   }
   function changeDemo(value: boolean) {
@@ -1430,7 +1442,7 @@ export default function App({ initialDemo = true }: { initialDemo?: boolean } = 
                 value={progressForEntry
                   ? Math.max(0,chapters.findIndex(ch=>ch.id===progressForEntry.chapterId))+1 : 0}/>
               <p>{progressForEntry?'Reading':'Not yet started'}</p>
-              <div className="manga-progress-last"><span>Chapter</span>
+              <div className="manga-progress-last"><span>Last-read chapter</span>
                 <strong>{progressForEntry
                   ? (chapters.findIndex(ch=>ch.id===progressForEntry.chapterId)+1)+' / '+chapters.length
                   : 'Not started'}</strong></div>
@@ -1501,22 +1513,20 @@ export default function App({ initialDemo = true }: { initialDemo?: boolean } = 
                   placeholder="New tag…" />
                 <button type="submit" className="primary" disabled={!tagDraft.trim()}>+ Add tag</button>
               </form>
-              <div className="tag-draft-actions">
-                <span>{tagChanges?'Unsaved tag changes':'Your tags are saved'}</span>
-                {tagChanges&&<>
+              {tagChanges&&<div className="tag-draft-actions">
+                <span>Unsaved tag changes</span>
                   <button className="secondary" type="button"
                     onClick={()=>{setPersonalTagDraft(annotations[entry.id]?.tags??[]);setTagDraft('');}}>Discard changes</button>
                   <button className="primary" type="button"
                     onClick={()=>setConfirmSaveTags(true)}>Review &amp; save tags</button>
-                </>}
-              </div>
+              </div>}
             </section>
             <section className="personal-annotations manga-detail-card" aria-label="Personal manga annotations">
               <div className="details-section-header manga-section-header">
                 <div><p className="manga-card-overline">YOUR PERSONAL IMPRESSIONS</p><h2>Comments &amp; reading notes</h2></div>
                 <StarIcon size={20} className="details-section-icon"/>
               </div>
-              <p>Capture your thoughts about this manga. Your notes stay private on this device.</p>
+              <p>Private notes for this manga (on this device).</p>
               <form className="personal-notes-editor personal-review-form" onSubmit={event=>{
                 event.preventDefault();changeAnnotation(entry,{notes:noteDraft},'Comments saved');
               }}>
@@ -1525,7 +1535,6 @@ export default function App({ initialDemo = true }: { initialDemo?: boolean } = 
                   onChange={event=>setNoteDraft(event.target.value)}
                   placeholder="Memorable scenes, characters or your thoughts..." />
                 <div className="notes-actions personal-review-actions">
-                  <span>Saved locally on this device</span>
                   <button className="primary" type="submit"
                     disabled={noteDraft===(annotations[entry.id]?.notes??'')}>Save comments</button>
                   {noteDraft!==(annotations[entry.id]?.notes??'')&&<button className="secondary" type="button"

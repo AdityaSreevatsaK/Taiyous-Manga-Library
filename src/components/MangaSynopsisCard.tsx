@@ -10,15 +10,15 @@ function readLocal(id:string):string|null{
 export function MangaSynopsisCard({entry,demo=false}:{entry:MangaEntry;demo?:boolean}){
  const [local,setLocal]=useState(()=>readLocal(entry.id)),[state,setState]=useState<SynopsisState|null>(null);
  const [editing,setEditing]=useState(false),[draft,setDraft]=useState(local??entry.synopsis??'');
- const [busy,setBusy]=useState(!demo),[message,setMessage]=useState(''),[refresh,setRefresh]=useState(0);
+ const [busy,setBusy]=useState(!demo),[message,setMessage]=useState(''),[refresh,setRefresh]=useState(0),[needsReload,setNeedsReload]=useState(false);
  const live=useRef(true);
  useEffect(()=>{live.current=true;return()=>{live.current=false;};},[]);
  useEffect(()=>{
   if(demo)return;
   const controller=new AbortController();setBusy(true);setState(null);
   void cloudSynopsis(entry.id,controller.signal).then(value=>{
-   if(!controller.signal.aborted){setState(value);setMessage('');}
-  }).catch(e=>{if(!controller.signal.aborted)setMessage(e.message);}).finally(()=>{if(!controller.signal.aborted)setBusy(false);});
+   if(!controller.signal.aborted){setState(value);setMessage('');setNeedsReload(false);}
+  }).catch(e=>{if(!controller.signal.aborted){setMessage(e.message);setNeedsReload(true);}}).finally(()=>{if(!controller.signal.aborted)setBusy(false);});
   return()=>controller.abort();
  },[entry.id,demo,refresh]);
  const override=demo?local:state===null?local:state.synopsis;
@@ -37,12 +37,12 @@ export function MangaSynopsisCard({entry,demo=false}:{entry:MangaEntry;demo?:boo
    else {
     const next=await cloudSynopsis(entry.id,undefined,{revision:state!.revision,synopsis:normalized});
     if(!live.current)return;
-    setState(next);
+    setState(next);setNeedsReload(false);
     // Remove only the exact migrated copy, never an unrelated edit from another tab.
     if(local===normalized)clearMatchingLocal(local);
    }
    if(live.current){setEditing(false);setDraft(normalized??entry.synopsis??'');setMessage(demo?'Demo synopsis saved on this device.':normalized===null?'Original synopsis restored across devices.':'Personal synopsis saved to cloud.');}
-  }catch(e){if(live.current)setMessage(e instanceof Error?e.message:'Save failed. Draft preserved.');}
+  }catch(e){if(live.current){setMessage(e instanceof Error?e.message:'Save failed. Draft preserved.');if(!demo)setNeedsReload(true);}}
   finally{if(live.current)setBusy(false);}
  }
  return <section className="manga-detail-card manga-synopsis-card">
@@ -57,14 +57,14 @@ export function MangaSynopsisCard({entry,demo=false}:{entry:MangaEntry;demo?:boo
    <div className="manga-synopsis-actions"><span>{draft.length} / {LIMIT}</span>
     <button type="button" className="primary" disabled={busy||(!demo&&!state)||draft.trim()===current.trim()} onClick={()=>void save(draft)}>Save synopsis</button>
    </div></>:<p className="detail-description" role="region" aria-label="Manga synopsis text" tabIndex={0}>{current||'A synopsis has not been added yet.'}</p>}
-  {override!==null&&(demo||state!==null)&&<div className="manga-synopsis-hint"><span>{demo?'Demo version, stored on this device.':'Personal version, saved to cloud.'}</span>
+  {override!==null&&(demo||state!==null)&&<div className="manga-synopsis-hint">{demo&&<span>Demo version, stored on this device.</span>}
    <button type="button" className="secondary" disabled={busy} onClick={()=>void save(null)}>Restore original</button></div>}
   {deviceDiff&&<div className="manga-synopsis-migration"><p>A previous device-local edit is available. The cloud version has not been overwritten.</p>
    <details><summary>Review device copy</summary><p>{local}</p></details>
    <div className="manga-synopsis-actions"><button type="button" className="secondary" disabled={busy} onClick={()=>void save(local)}>Use device copy in cloud</button>
     <button type="button" className="secondary" disabled={busy} onClick={()=>clearMatchingLocal(local)}>Keep cloud version</button></div></div>}
   {!demo&&local!==null&&state===null&&<p className="manga-synopsis-hint">Showing your existing device copy until cloud storage is available.</p>}
-  {!demo&&<button type="button" className="secondary manga-synopsis-reload" disabled={busy} onClick={()=>setRefresh(n=>n+1)}>Reload cloud synopsis</button>}
+  {!demo&&needsReload&&<button type="button" className="secondary manga-synopsis-reload" disabled={busy} onClick={()=>setRefresh(n=>n+1)}>Reload cloud synopsis</button>}
   {message.includes('Reconnect Hugging Face')&&<a className="secondary" href="/api/auth/login-write">Reconnect with write access</a>}
   {message&&<p className="manga-synopsis-message" role={!demo&&!state?"alert":"status"}>{message}</p>}
  </section>;

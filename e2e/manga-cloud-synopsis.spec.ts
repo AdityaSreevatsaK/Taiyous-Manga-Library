@@ -22,10 +22,11 @@ test('two independent browser contexts see the same cloud synopsis and reject st
   await open(a);await open(b);
   await expect(a.getByRole('button',{name:'Edit summary'})).toBeEnabled();
   await expect(b.getByRole('button',{name:'Edit summary'})).toBeEnabled();
+  await expect(b.getByRole('button',{name:'Reload cloud synopsis'})).toHaveCount(0);
   await expect(a.getByText('A previous device-local edit is available.',{exact:false})).toBeVisible();
   await a.getByRole('button',{name:'Use device copy in cloud'}).click();
   await expect(a.getByRole('region',{name:'Manga synopsis text'})).toHaveText('Existing device copy.');
-  await expect(a.getByText('Personal version, saved to cloud.')).toBeVisible();
+  await expect(a.getByRole('button',{name:'Reload cloud synopsis'})).toHaveCount(0);
   expect(await a.evaluate(key=>localStorage.getItem(key),key)).toBeNull();
   await b.getByRole('button',{name:'Edit summary'}).click();
   await b.getByLabel('Personal cloud synopsis').fill('Stale draft.');
@@ -57,6 +58,11 @@ test('chapter list uses 25 items per page and preserves filtering',async({page})
  const list=page.getByRole('list',{name:'Available chapters'}),nav=page.getByRole('navigation',{name:'Chapter list pages'});
  await expect(list.getByRole('listitem')).toHaveCount(25);
  await expect(nav).toContainText(/Showing 1–25 of 61/);
+ for(const width of [320,390,768,1280]){
+  await page.setViewportSize({width,height:900});
+  const gaps=await nav.locator('.chapter-page-actions').evaluateAll(groups=>groups.map(g=>{const [a,b]=Array.from(g.querySelectorAll('button')).map(x=>x.getBoundingClientRect());return Math.max(b!.left-a!.right,b!.top-a!.bottom);}));
+  expect(gaps.every(g=>g>=6)).toBe(true);
+ }
  await nav.getByRole('button',{name:'Next ›'}).click();
  await expect(list.getByRole('listitem')).toHaveCount(25);
  await expect(nav).toContainText(/Showing 26–50 of 61/);

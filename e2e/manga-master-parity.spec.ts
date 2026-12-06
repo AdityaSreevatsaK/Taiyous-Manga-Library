@@ -47,6 +47,8 @@ test('Master edits personal records, protects progress reset and locks source me
  await expect(page.getByRole('heading',{name:'Master Controls'})).toBeVisible();
  await expect(page.getByRole('heading',{name:'Owner controls'})).toBeVisible();
  await expect(page.getByLabel('Independent owner passphrase')).toBeVisible();
+ await expect(page.getByRole('table')).toBeVisible();
+ await expect(page.getByRole('columnheader',{name:'Publication'})).toBeVisible();
  await page.getByRole('button',{name:'Edit record'}).click();
  const editor=page.getByLabel('Edit personal record for Sample Manga Journal');
  await expect(editor).toBeVisible();
