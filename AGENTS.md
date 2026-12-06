@@ -6,7 +6,7 @@
 
 Build and maintain a secure, maintainable, privacy-respecting personal manga library for legitimately acquired or otherwise authorised manga. The app provides a catalogue, a continuous image-based chapter reader, chapter/page progress, personal organisation, private owner-only catalogue access and optional offline access for synthetic demonstration chapters.
 
-This repository owns the Manga web application, manga domain model, browser-local personal state, same-origin Cloudflare Pages Functions and the reader-side private-media gateway. The separate **Taiyou-Manga-Storage-Controller** owns approved media ingestion, upload, backup, migration and source-media deletion. The private Hugging Face dataset is **AdityaSreevatsaK/Taiyous-Manga**. Treat both as external integration boundaries: inspect their public contracts when necessary, but **do not modify either repository or dataset from this repository's task**.
+This repository owns the Manga web application, manga domain model, browser-local personal state, owner-authorised Journal/synopsis APIs, same-origin Cloudflare Pages Functions and the reader-side private-media gateway. The separate **Taiyou-Manga-Storage-Controller** owns approved media ingestion, upload, backup, migration and source-media deletion. The private Hugging Face dataset is **AdityaSreevatsaK/Taiyous-Manga**. Treat both as external integration boundaries: inspect their public contracts when necessary, but **do not modify either repository or dataset from this repository's task**.
 
 Do not modify the Novel Library, Manga Retriever, Shared Core/Hub, Anime or Movies/TV repositories. Novel Library is a visual reference only, not a runtime dependency. Shared Core remains experimental and is not imported by this app.
 
@@ -38,7 +38,7 @@ Before implementation, produce a concise internal plan containing: observed bran
 - Private catalogue metadata is read in one owner-authenticated GET /api/library request. The browser filters the in-memory catalogue locally. Do not introduce one metadata request per manga for ordinary catalogue, shelf, tag, collection or search views.
 - Manga-specific requests are appropriate for chapter manifests and actual image assets. Private covers are loaded lazily, deduplicated and cached in a bounded IndexedDB store; private page requests are authenticated and revision/checksum validated. Never expose Hugging Face bearer tokens or private dataset URLs to browser code.
 - The canonical private catalogue is data/library.json in the private HF dataset. Its schema and paths are described in docs/HF_READONLY_CONNECTION.md and the Controller contract. Legacy catalogue reads are compatibility-only and must remain fail-closed.
-- Private personal progress, shelves, ratings, notes, tags, favourites, chapter-completion markers, nested collections and usage analytics remain device-local. Manual JSON backups are private user files. There is no automatic cross-device personal-data sync.
+- Private personal progress, shelves, ratings, notes, tags, favourites, chapter-completion markers, nested collections and usage analytics remain device-local. Manual JSON backups are private user files. Independent Journal records and personal synopsis use private HF JSON at fixed paths with owner checks, explicit write scope, parent-revision guards and immutable read-back. Do not conflate Journal status/rating with archive-local fields. No D1 dependency; preserve previous local synopsis until explicit review. See docs/MANGA_READING_JOURNAL.md.
 - The reader displays a whole chapter in one continuous vertical flow. Previous/Next navigate chapters, not individual pages. Preserve immutable manga/chapter/page IDs and zero-based internal page indexes.
 - Private chapter pages are online-only. Verified private covers may be cached locally for display; this is not private chapter offline reading. The synthetic sample has a separate explicit offline chapter-download flow. Never claim private media is encrypted.
 - Owner source-metadata corrections are limited to the protected Master flow. They require the authenticated owner, a separate short-lived owner grant, Hugging Face write scope and revision-safe server validation. The Storage Controller remains responsible for media uploads, deletion and migrations.
@@ -47,12 +47,12 @@ Before implementation, produce a concise internal plan containing: observed bran
 ## Approved user-experience contract
 
 - End-user branding is **Taiyou's Manga Library**, never "Taiyou's Personal Manga Library".
-- Six visible primary shelves, in order: Home, Currently Reading, Trying Out, Available Offline, Finished, All Manga. The legacy To Be Read state/URL remains supported where necessary but is not a primary navigation item. Analytics is inside the bookmarkable Master Controls route and does not require the owner passphrase.
-- Six persisted themes: Sepia (default), Paper, Charcoal, Midnight, Ocean and Plum. Opening the theme menu must not change the current theme.
+- Six visible primary shelves, in order: Home, Currently Reading, Trying Out, Available Offline, Finished, All Manga. The legacy To Be Read state/URL remains supported where necessary but is not a primary navigation item. Analytics is inside the bookmarkable Master Controls route and does not require the owner passphrase. Journal is a separate private route, not a seventh primary shelf. Use TML - Page name browser titles, 25 chapters per details page, spaced controls, no redundant saved labels and compact Novel-style searchable Master records.
+- Eight persisted themes: Sepia (default), Paper, Charcoal, Midnight, Ocean, Plum, Night and Sage. Opening the theme menu must not change the current theme.
 - Use the approved transparent Taiyou Sun mark and matching theme-aware favicon/PWA artwork.
 - Catalogue cloud control sits immediately after the brand wordmark and shows a truthful green/red connection dot. Cloud settings remain in the cloud menu; never fake connectivity.
 - Home is a curated editorial page with three distinct, fully contained manga covers, a selected centre item and hover/focus-driven details/actions. Keep cover artwork inside its intended frame at desktop, split-screen and mobile widths.
-- Match the current Novel Library reference for approved shared chrome, details-card hierarchy, genuine Lucide icon paths, notification palette/placement, Master layout and analytics composition. Inspect the current Novel source before parity work; do not copy its EPUB reader or storage/auth implementation.
+- Match the current Novel Library reference for approved shared chrome, details-card hierarchy, genuine Lucide icon paths, notification palette/placement, Master layout and analytics composition. Inspect the current Novel source before parity work; reuse design and architecture principles, not its EPUB reader, credentials, cookies or runtime storage dependencies. Manga independently implements private HF personal persistence and eligible session renewal.
 - Publication ribbons (Story Complete, Updating, On Hiatus, Dropped) are source publication state, not personal reading completion. Only an explicit personal action marks a manga Finished.
 - The Manga reader is a continuous whole-chapter vertical image reader. Do not replace it with page-by-page Novel controls.
 - Use accessible, dismissible in-app notices; no browser-native alert/confirm prompts or decorative non-functional controls.
@@ -63,6 +63,7 @@ Before implementation, produce a concise internal plan containing: observed bran
 
 - Public Git contains source, approved brand assets and public demo imagery/fixtures only. Never commit manga images, archives, manifests containing private media paths, private catalogue exports, personal backups, credentials, OAuth tokens, owner passphrases, private URLs or real user records.
 - VITE_* variables are public browser configuration. Secrets belong only in Cloudflare Pages Functions runtime secrets.
+- Preserve credential redirect restrictions, sealed refresh credentials, same-origin renewal, sign-out revocation attempts, bounded body reads, cached-cover permission checks, hashed offline CSP and isolate-local authentication limits. These limits are not distributed WAF protection.
 - Private reads must pass server-side owner/session checks and object-level validation. Preserve Cache-Control: no-store on private API responses. The service worker must never intercept or cache /api/*.
 - Do not weaken OAuth state/PKCE, owner checks, SameSite/HttpOnly/Secure cookies, Origin/CSRF checks, content validation, revision guards or private media integrity checks to make a test pass.
 - Treat catalogue fields, notes, tags, imported metadata, archive indexes and URLs as untrusted. Render text safely; never inject HTML.
@@ -94,7 +95,7 @@ Before implementation, produce a concise internal plan containing: observed bran
 
 ## Known boundaries and remaining acceptance
 
-Consult docs/PROJECT_STATUS.md and docs/ROADMAP.md for the current snapshot. Known non-goals/limitations include: no automatic cross-device sync for personal data; no private-media offline downloads; no in-app media upload or permanent media deletion; no general private HF catalogue migration; no verified physical iOS/Android acceptance or low-memory 300–1,000-page benchmark unless a current manual record says otherwise. Do not repeat these as facts without rechecking the code and current acceptance evidence.
+Consult docs/PROJECT_STATUS.md and docs/ROADMAP.md for the current snapshot. Known non-goals/limitations include: no automatic cross-device sync for remaining archive-local personal data (Journal and synopsis are cloud-backed); no private-media offline downloads; no in-app media upload or permanent media deletion; no general private HF catalogue migration; no verified physical iOS/Android acceptance or low-memory 300–1,000-page benchmark unless a current manual record says otherwise. Do not repeat these as facts without rechecking the code and current acceptance evidence.
 
 ## Documentation maintenance
 

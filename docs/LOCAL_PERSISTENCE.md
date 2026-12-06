@@ -1,6 +1,6 @@
 # Browser-local progress and personal-data persistence
 
-Personal data remains on the current browser/device. It is not automatically uploaded to Hugging Face or synchronised across devices. Browser storage may be cleared or evicted; keep private manual backups.
+This document covers archive-local data only. Journal and personal synopsis overrides are separate private HF JSON records (see MANGA_READING_JOURNAL.md). Archive-local progress, annotations, shelves, collections and usage analytics remain on the current browser/device and are not automatically synchronised. Browser storage may be cleared or evicted; keep private manual backups.
 
 ## Reader progress and preferences
 

@@ -28,7 +28,7 @@ A MangaEntry contains:
 | publicationStatus | unknown, ongoing, completed, hiatus or dropped |
 | direction | rtl, ltr or vertical |
 | chapters | Ordered MangaChapter records |
-| synopsis | Source synopsis; a personal local override is separate |
+| synopsis | Source synopsis; private cloud personal override is separate |
 | cover | Optional verified cover descriptor |
 | rating | Synthetic fixture-only rating; private personal ratings belong in browser-local annotations |
 | collections | Optional catalogue grouping labels where present; personal nested collections use separate browser-local records |
@@ -121,7 +121,17 @@ Reader API:
 
 The catalogue endpoint is intentionally bulk. Browser-side filters operate on the full loaded catalogue. Per-manga and per-page requests are for media assets or a selected chapter, not for repeated catalogue metadata. Private responses are no-store. The service worker must not intercept /api/*.
 
-## 8. Versioning and migration rules
+## 8. Independent private cloud Journal and synopsis
+
+Journal fields are defined by src/domain/journal.ts. Required title and reading status (Completed, Reading, Dropped, On Hold, Plan to Read) are independent of publication status. Nullable type, chapter counts, last-read chapter label, rating (integer 1–10), dates and notes retain unknown values; lists include alternative titles, authors, artists, tags, external IDs and uncredentialled HTTPS reading links. Favourite is boolean. Optional libraryMangaId refers to an immutable archive ID; active links are unique. Records carry schemaVersion 1, jrn_ + 32 hex characters, positive revision, ISO createdAt/updatedAt and nullable deletedAt (soft deletion).
+
+Private aggregate `data/personal/manga-journal/v1/state.json` contains schemaVersion 1, monotonic version, entries and idempotency receipts. Caps: 4 MiB, 10,000 entries, 10,000 receipts; list/export pages 100; import/restore 50 records and 64 KiB per request. Reviewed additions never overwrite existing records. Full Journal backup has format taiyou-manga-journal, schemaVersion 1, exportedAt and entries including tombstones. Recovery inserts missing identities only; conflicts are not overwritten.
+
+Personal synopsis `data/personal/manga-synopsis/v1/<mng_id>.json` contains revision and synopsis (null for reset, non-empty text up to 2,000 characters otherwise). Absent file is revision 0; writes increment revision. Existing local edits are reviewed; demo edits stay local. Neither cloud field is in the archive-local version-2 backup; synopsis is also outside the Journal recovery export.
+
+Writes require exact owner, same-origin, write scope, fixed paths, parent-revision guard and immutable read-back. Historical D1 migrations are not runtime requirements. See MANGA_READING_JOURNAL.md and SECURITY.md.
+
+## 9. Versioning and migration rules
 
 - Validate every untrusted response at runtime; TypeScript types alone are not validation.
 - Keep manga/chapter/page IDs immutable through title changes, sorting, imports and metadata corrections.

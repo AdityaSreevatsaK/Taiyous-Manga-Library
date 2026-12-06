@@ -13,7 +13,7 @@ The Manga Library is an independently deployed React application with same-origi
 - Hosting and server boundary: Cloudflare Pages and Pages Functions.
 - Private source: AdityaSreevatsaK/Taiyous-Manga.
 - Private access: a dedicated Hugging Face OAuth client and encrypted HttpOnly session cookie for this origin.
-- Personal state: versioned browser-local records; no automatic cross-device personal sync.
+- Personal state: versioned archive-local records plus independent private HF JSON Journal and synopsis overrides; no D1 dependency.
 - Media ingestion, backups, migrations and original-media deletion: Manga Storage Controller, outside this repository.
 - Shared Core and Novel Library: no runtime dependency.
 
@@ -63,14 +63,14 @@ Browser-local storage is intentionally separate from the private source catalogu
 - CacheStorage: public app shell and explicitly downloaded synthetic sample chapters.
 - In-memory React state: active catalogue snapshot, current chapter manifests, current session and transient UI state.
 
-Manual JSON backup/restore is available for personal data. It is a validated merge, not cloud synchronisation. Private original chapter pages are not stored as offline downloads.
+Manual JSON backup/restore is available for archive-local data. It is a validated merge, not cloud synchronisation. The independent Journal and personal synopsis use private HF JSON via fixed paths, separate from source metadata. See MANGA_READING_JOURNAL.md for schemas, limits, guided import and backup. Journal fields are not automatically reconciled with archive-local state. Private original chapter pages are not stored as offline downloads.
 
 ### 5. Master Controls
 
 MangaMasterControls is lazy-loaded when the bookmarkable /master route opens. It contains:
 
 - Analytics: device-local usage journal and manga-specific insights. No separate owner passphrase is required.
-- Library management: local personal record editing and protected publication metadata corrections.
+- Library management: compact unlock and searchable table (25-record batches), local personal editing, cloud synopsis and protected publication metadata corrections.
 - Protected source correction is limited to title, creators and publication status. It requires an authenticated owner session, a separate passphrase grant, a Hugging Face session with write-repos scope and a revision-pinned server-side update. The grant is encrypted in a Secure, HttpOnly, SameSite=Strict cookie and expires after 10 minutes.
 - Media uploads, migrations and permanent media deletion remain with the Storage Controller.
 
@@ -82,17 +82,23 @@ MangaMasterControls is lazy-loaded when the bookmarkable /master route opens. It
 | /api/auth/login-write | GET | Separate OAuth start requesting write-repos scope |
 | /api/auth/callback | GET | Confidential code exchange, owner verification and encrypted session |
 | /api/auth/session | GET | Session status only; never returns the bearer token |
-| /api/auth/logout | POST | Same-origin session logout |
+| /api/auth/renew | POST | Renew eligible sealed session without widening scopes |
+| /api/auth/logout | POST | Same-origin logout, provider revocation attempt and cookie clearing |
 | /api/library | GET | Full private catalogue snapshot at an immutable dataset revision |
 | /api/media/cover | GET | Authenticated, validated private cover bytes |
 | /api/media/manifest | GET | Authenticated chapter manifest |
 | /api/media/page | GET | Authenticated, revision-pinned private page bytes |
+| /api/journal | GET, POST | Paginated active/removed Journal and create |
+| /api/journal/[id] | PATCH, DELETE | Revision-checked edit, restore or soft delete |
+| /api/journal/import/[action] | POST | Preview and commit reviewed additions |
+| /api/journal/backup/[action] | GET, POST | Consistent export, recovery preview and restore |
+| /api/synopsis/[id] | GET, PUT | Read, edit or reset personal synopsis |
 | /api/master?action=status | GET | Owner-grant configuration/status |
 | /api/master?action=unlock | POST | Verify separate owner passphrase and issue short-lived grant |
 | /api/master?action=lock | POST | Revoke the owner grant |
 | /api/master?action=update-metadata | POST | Revision-guarded title/creator/publication-status correction |
 
-The server-side boundary lives in functions/_lib/mangaAuth.ts and functions/api/*.ts. Do not put credentials in VITE_* variables, frontend code, URLs, localStorage or public build artifacts.
+The server-side boundary lives in functions/_lib/mangaAuth.ts, personalStore.ts, journal.ts, requestLimits.ts and functions/api/. Access/refresh credentials are sealed; renewal checks exact owner and existing scopes. Redirects cannot forward credentials outside the provider origin. Explicit sign-out attempts provider revocation. Isolate-local rate limits are not distributed WAF protection. Do not put credentials in VITE_* variables, frontend code, URLs, localStorage or public build artifacts.
 
 ## Canonical private dataset layout
 
@@ -134,7 +140,11 @@ A read-only legacy catalogue fallback remains for older Controller layouts. If t
 ### Server and delivery
 
 - functions/_lib/mangaAuth.ts: OAuth session, encryption, owner checks and Hugging Face request helper.
-- functions/api/auth/[action].ts: OAuth login/callback/session/logout.
+- functions/api/auth/[action].ts: OAuth login/callback/session/renew/logout.
+- functions/_lib/personalStore.ts and journal.ts: fixed-path HF JSON, revisions, import receipts and recovery.
+- functions/api/journal/ and synopsis/: private personal API routes.
+- src/domain/journal*.ts, src/data/journalGateway.ts, journalXlsx.ts and personalSynopsis.ts: validated client contracts.
+- src/components/MangaJournal.tsx, JournalCsvImport.tsx, JournalBackup.tsx and MangaSynopsisCard.tsx: Journal, import, recovery and shared synopsis editor.
 - functions/api/library.ts: canonical catalogue and read-only legacy fallback.
 - functions/api/media/[kind].ts: cover, manifest and page delivery.
 - functions/api/master.ts: owner grant and narrow source metadata corrections.
@@ -167,7 +177,7 @@ A read-only legacy catalogue fallback remains for older Controller layouts. If t
 
 - Automatic cross-device personal progress/annotation/collection sync.
 - Private chapter offline downloads or encrypted private-media storage.
-- In-app upload, bulk import, original-media deletion or general dataset migration.
+- In-app original-media upload, bulk media import, deletion or general dataset migration. Journal spreadsheet import is implemented.
 - Shared cross-app SSO, runtime Shared Core imports or direct Novel Library data access.
 - A verified physical iOS/Android acceptance record or real low-memory 300–1,000-page benchmark unless separately recorded.
 

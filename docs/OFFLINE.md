@@ -1,6 +1,6 @@
 # Offline behaviour
 
-Offline support has two separate scopes. Do not confuse the public application shell, synthetic sample chapter downloads and private cover caching.
+Offline support distinguishes the public shell, synthetic chapter downloads and private cover caching. Do not confuse the public application shell, synthetic sample chapter downloads and private cover caching.
 
 ## 1. Public application shell
 
@@ -15,7 +15,7 @@ The worker:
 - Uses cache-first for known public app assets.
 - Excludes /api/*, the service worker script and private media routes from interception/caching.
 
-The self-contained offline document inlines trusted first-party production JS/CSS. Re-test this fallback if changing CSP or shell generation.
+The self-contained offline document inlines trusted first-party production JS/CSS. PR #83 applies security headers and script SHA-256 hashes to the generated fallback; re-test this when changing CSP or shell generation.
 
 ## 2. Synthetic sample chapter downloads
 
@@ -36,14 +36,14 @@ Chapter downloads use a separate CacheStorage namespace from the app shell.
 
 Private catalogue and chapter pages require an online owner-authenticated request through Cloudflare Pages Functions. Private chapter pages are not downloaded to CacheStorage and cannot currently be read offline.
 
-Verified private covers may be stored in a bounded IndexedDB cache for repeat display. This is a cover-performance optimisation only; it does not provide private chapter offline reading. The cover cache is cleared on sign-out.
+Verified private covers may be stored in a bounded IndexedDB cache for repeat display. This is a cover-performance optimisation only; it does not provide private chapter offline reading. The cover cache is cleared on sign-out. Reusing cached private cover bytes at the server requires a fresh provider permission check. Local browser storage is not encrypted.
 
 ## Security and limitations
 
 - CacheStorage, IndexedDB, localStorage and browser quotas may be unavailable or evicted by the browser/OS.
 - Local storage is not device encryption.
 - SHA-256 confirms byte integrity, not ownership, permission or licence.
-- No private HF token, session, private URL or API response is cached by the service worker.
+- No private HF token, session, private URL or API response is cached by the service worker. Journal/synopsis reads and writes require an online owner-authenticated connection.
 - Do not clear personal records or offline sample chapters as a generic app rollback.
 
 ## Verification

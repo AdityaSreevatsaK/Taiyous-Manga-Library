@@ -8,7 +8,7 @@ Taiyou's Manga Library is an independently deployed app. It must remain usable w
 
 The application reads the private dataset AdityaSreevatsaK/Taiyous-Manga through its own same-origin Cloudflare Pages Functions. The catalogue endpoint returns a complete revision-pinned catalogue. Covers, manifests and pages are served through authenticated same-origin media endpoints. The browser never receives a Hugging Face bearer token or private dataset URL.
 
-Normal catalogue discovery is local filtering over the loaded catalogue. Do not add per-manga metadata fetches for search, tags, shelves or collections. Per-manga requests are reserved for actual cover assets; per-chapter requests for manifests; per-page requests for image bytes.
+Normal catalogue discovery is local filtering over the loaded catalogue. Do not add per-manga metadata fetches for search, tags, shelves or collections. Per-manga requests are reserved for actual cover assets and a selected manga's personal synopsis; per-chapter requests for manifests; per-page requests for image bytes. The independent Journal uses its own paginated API and fixed private JSON path.
 
 See docs/HF_READONLY_CONNECTION.md and docs/ARCHITECTURE.md.
 
@@ -20,7 +20,7 @@ The Reader consumes its canonical v1 data/library.json contract, including optio
 
 Reader ownership:
 - Read the private catalogue and deliver authorised private media.
-- Maintain browser-local progress and personal organisation.
+- Maintain browser-local progress and personal organisation, plus fixed-path private Journal and synopsis JSON through owner-authorised APIs.
 - Make narrowly scoped, protected source corrections to title, creators and publicationStatus.
 
 Controller ownership:
@@ -33,7 +33,7 @@ Do not modify the Controller or private dataset from a Manga Library code/docume
 
 ## Novel Library relationship
 
-Novel Library is a design reference for approved shared chrome, details, cloud icon, toasts, Master layout and analytics. It is not an API dependency. Do not reuse its Hugging Face cookie, private dataset, personal storage, EPUB code or reader behaviour.
+Novel Library is a design reference for approved shared chrome, details, cloud icon, toasts, Master layout and analytics. It is not an API dependency. Do not reuse its Hugging Face cookie, private dataset, personal records, EPUB code or reader behaviour. Equivalent private JSON and session renewal patterns are independently implemented in Manga.
 
 Before parity work, inspect the current Novel source and cite exact current component/CSS locations in the implementation plan. The Manga reader remains continuous vertical image reading.
 

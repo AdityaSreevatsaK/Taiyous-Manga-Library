@@ -20,12 +20,18 @@
 | Novel-style analytics dashboard | Implemented | PR #63 |
 | Dynamic three-day calendar labels on rolling analytics chart | Implemented | PR #64; current analyticsChartDates.ts and regression tests |
 
+| Independent Journal and cloud synopsis | Implemented, deployed | #73, #79–82; HF JSON replaces D1 in #80 |
+| Guided spreadsheet import and grouped comparisons | Implemented, deployed | #81–82 |
+| Eight themes, 25 chapters, TML titles and Master parity | Implemented, deployed | #74, #78–79, #81, #83 |
+| Eligible session renewal and security hardening | Implemented, deployed; live owner acceptance pending | #83 |
+
 ## P0: verify the live private-owner path
 
 **State: partially implemented / owner-authenticated acceptance must be recorded.**
 
 - Verify the production Cloudflare Pages Functions runtime has the expected HF repository/owner/client settings and server-only secrets. Never print secret values.
-- Verify the dedicated OAuth callback and read-only login with the actual owner account.
+- Verify the dedicated OAuth callback, read-only and write login, eligible renewal and provider revocation on intentional sign-out with the owner account.
+- Verify two-device Journal/synopsis persistence and recovery using disposable or explicitly authorised records. Actual spreadsheet import requires owner confirmation.
 - Verify private cover loading, chapter manifest loading, page display, revision mismatch handling and logout/cache clearing.
 - Verify the separate write OAuth scope, TAIYOU_OWNER_PASSPHRASE configuration, 10-minute owner grant and a title/creator/publication-status correction against a disposable private dataset or an explicitly approved test record.
 - Confirm that a correction preserves immutable manga/chapter/page IDs and public slug.
@@ -39,7 +45,7 @@
 - Verify whole-chapter scrolling, chapter-only previous/next, touch targets, focus/keyboard, rotation, safe areas, resume after backgrounding and theme contrast.
 - Run authorised disposable 300-, 500- and 1,000-page image sets on a low-memory phone.
 - Measure initial load, total downloaded bytes, retained page-source memory, scroll jank, peak memory where available, decoded-image count, orientation changes and recovery after storage eviction.
-- Decide from measurements whether private page preloading needs a rolling/chunked window and source eviction; preserve instant scrolling, retry and progress semantics.
+- Measure the existing three-page retained-source window and decide whether further optimisation is needed; preserve instant scrolling, retry and progress semantics.
 - Do not claim the binary-search geometry tests establish hardware memory performance.
 
 ## P2: private gateway and owner-edit hardening
@@ -50,13 +56,14 @@
 - Keep tests on synthetic fixtures or a disposable private dataset. Never place live manga or tokens in public CI.
 - Verify logout removes local private cover cache and that service worker/API responses remain separate.
 - Keep owner write fields narrow unless a reviewed schema/permission change explicitly expands them.
+- Verify account-level distributed Cloudflare rate limits/WAF, secret scanning, MFA, production configuration and independent private backup status; do not change owner settings implicitly.
 
 ## P3: possible future capabilities, not commitments
 
 These need a separate design review and explicit owner approval before implementation:
 
 - Private chapter offline downloads. Requires clear device-accessibility warning, opt-in per chapter, quota/eviction policy, revision invalidation and safe logout semantics. Do not conflate this with current synthetic offline downloads or cached covers.
-- Automatic cross-device personal-data sync. Requires a versioned server schema, per-device identity, revision/ETag conflict resolution, tombstones, backup/recovery and explicit privacy model. Current manual JSON transfer remains the supported method.
+- Extend cloud sync to remaining archive-local progress, annotations, shelves, collections and analytics only after separate design/approval. Journal and synopsis already use revisioned private HF JSON.
 - Shared Hub/Shared Core integration. Only if there is a concrete user benefit and a stable pinned contract; the Manga app must remain independently usable.
 - Additional analytics or charts. Preserve prospective device-only measurement, opt-out and truthful estimates. Never fabricate historical reading time.
 - Expanded source metadata editing. Any field expansion needs provenance/rights review, revision guard, backup and explicit owner approval.
