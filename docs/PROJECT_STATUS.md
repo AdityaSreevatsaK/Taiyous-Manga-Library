@@ -1,6 +1,6 @@
 # Project status: Taiyou's Manga Library
 
-> PR #73 and #79 merged and verified on master 6ce729d. Owner-approved follow-up replaces D1 with private Hugging Face JSON; see [Journal persistence and rollout](MANGA_READING_JOURNAL.md). No production data written by the refactor; current head acceptance pending.
+> Journal and synopsis persistence moved to private Hugging Face JSON in #80; guided workbook import and grouped comparison deployed in #81–82 (master 901da57; all six checks green). Follow-up #83 proposes automatic renewal of existing OAuth sessions, compact Novel-style Master table and detail cleanup. Real cross-device acceptance remains owner-only.
 
 **Snapshot date:** 21 November 2026  
 **Repository:** [AdityaSreevatsaK/Taiyous-Manga-Library](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library)  

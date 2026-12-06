@@ -1,5 +1,5 @@
 import {afterEach,describe,expect,it,vi} from 'vitest';
-import {fetchPrivateLibrary} from '../data/privateLibrary';
+import {fetchPrivateLibrary,withCloudAuthLock} from '../data/privateLibrary';
 import {demoEntries} from '../data/fixtures';
 afterEach(()=>vi.restoreAllMocks());
 const owner='AdityaSreevatsaK',repo='AdityaSreevatsaK/Taiyous-Manga';
@@ -14,6 +14,14 @@ describe('browser private catalogue connection',()=>{
    const spy=vi.spyOn(globalThis,'fetch').mockResolvedValueOnce(new Response('',{status:401})).mockResolvedValueOnce(Response.json({connected:true})).mockResolvedValueOnce(Response.json({connected:true,owner,repo,entries:[]}));
    expect(await fetchPrivateLibrary()).toMatchObject({status:'connected'});
    expect(spy.mock.calls.map(x=>x[0])).toEqual(['/api/library','/api/auth/renew','/api/library']);
+ });
+ it('serialises same-tab renewal and sign-out operations',async()=>{
+  const order:string[]=[];let release!:()=>void;
+  const gate=new Promise<void>(resolve=>{release=resolve;});
+  const a=withCloudAuthLock(async()=>{order.push('renew');await gate;order.push('renew completed');});
+  const b=withCloudAuthLock(async()=>{order.push('sign out');});
+  await Promise.resolve();expect(order).toEqual(['renew']);release();await Promise.all([a,b]);
+  expect(order).toEqual(['renew','renew completed','sign out']);
  });
  it('reports missing runtime configuration without fetching an invented catalogue',async()=>{
    const spy=vi.spyOn(globalThis,'fetch').mockResolvedValue(new Response('',{status:503}));

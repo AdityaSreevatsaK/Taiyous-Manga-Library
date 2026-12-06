@@ -6,6 +6,13 @@ export type CloudRead =
   | { status:'connected'; entries:readonly MangaEntry[]; owner:string; repo:string; revision?:string }
   | { status:'disconnected'|'unconfigured'|'unavailable'; message:string };
 const NO_CACHE: RequestInit = {credentials:'same-origin',cache:'no-store'};
+// Serialize renewal and sign-out across tabs when Web Locks is available.
+// Same-tab fallback still prevents a late renewal from undoing sign-out.
+let authQueue:Promise<unknown>=Promise.resolve();
+export function withCloudAuthLock<T>(operation:()=>Promise<T>):Promise<T>{
+ if(typeof navigator!=='undefined'&&navigator.locks)return navigator.locks.request('taiyou-manga-auth',operation);
+ const next=authQueue.then(operation,operation);authQueue=next.catch(()=>{});return next;
+}
 /** /api/library authenticates the owner and validates the private dataset itself.
  * Avoid an unnecessary sequential /api/auth/session request on every library load.
  */
@@ -13,7 +20,7 @@ export async function fetchPrivateLibrary(signal?:AbortSignal):Promise<CloudRead
  try{
    let result=await fetch('/api/library',{...NO_CACHE,signal});
    if(result.status===401){
-     const renewed=await fetch('/api/auth/renew',{...NO_CACHE,method:'POST',headers:{'X-Taiyou-Request':'renew'},signal});
+     const renewed=await withCloudAuthLock(()=>fetch('/api/auth/renew',{...NO_CACHE,method:'POST',headers:{'X-Taiyou-Request':'renew'},signal}));
      if(renewed.ok)result=await fetch('/api/library',{...NO_CACHE,signal});
    }
    if(result.status===401 || result.status===404)return {status:'disconnected',

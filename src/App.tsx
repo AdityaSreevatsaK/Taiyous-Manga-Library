@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { entries as realEntries } from './data/catalogue';
-import { fetchPrivateLibrary, type CloudRead } from './data/privateLibrary';
+import { fetchPrivateLibrary, withCloudAuthLock, type CloudRead } from './data/privateLibrary';
 import { fetchPrivateChapter, privateResumeChapter } from './data/privateMedia';
 import { demoEntries, demoManifests, fixtureStatement } from './data/fixtures';
 import { verifyOfflineChapter,removeOfflineChapter } from './data/offlineChapters';
@@ -327,9 +327,9 @@ export default function App({ initialDemo = true }: { initialDemo?: boolean } = 
     const controller = new AbortController();
     let live = true;
     const oauthFailure = new URL(window.location.href).searchParams.get('oauth_error');
-    let running=false;
+    let running=false,connectedOnce=false;
     const connect=()=>{
-    if(!live||running||cloudSignedOut.current)return;
+    if(!live||running||connectedOnce||cloudSignedOut.current)return;
     running=true;
     void fetchPrivateLibrary(controller.signal).then(result => {
       if (!live||cloudSignedOut.current) return;
@@ -337,6 +337,7 @@ export default function App({ initialDemo = true }: { initialDemo?: boolean } = 
         ? {...result,message:'Hugging Face sign-in was not completed (' + oauthFailure.slice(0,40) + '). Please try again.'}
         : result);
       if (result.status==='connected') {
+        connectedOnce=true;
         setRemoteEntries([...result.entries]);
         setDemo(false);
         setPersonalShelves(loadShelves(result.entries).shelves);
@@ -758,10 +759,10 @@ export default function App({ initialDemo = true }: { initialDemo?: boolean } = 
   }
   async function disconnectCloud() {
     try {
-      const result=await fetch('/api/auth/logout',{
+      const result=await withCloudAuthLock(()=>fetch('/api/auth/logout',{
         method:'POST',credentials:'same-origin',cache:'no-store',
         headers:{'X-Taiyou-Request':'logout'},
-      });
+      }));
       if(!result.ok)throw Error('logout failed');
       cloudSignedOut.current=true;
       const coversCleared=await clearMangaCoverCache();
