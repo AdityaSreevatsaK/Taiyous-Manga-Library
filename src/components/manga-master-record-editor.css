@@ -32,8 +32,8 @@
 .app-shell .manga-master-record-actions button:hover{border-color:var(--editorial-accent)}
 .app-shell .manga-master-record-actions .manga-master-record-open{display:inline-flex;align-items:center}
 
-.app-shell .manga-master-unlock{display:flex;align-items:flex-end;flex-wrap:wrap;gap:10px;margin:14px 0}
-.app-shell .manga-master-unlock label{flex:1 1 100%;font-size:12px;font-weight:700}
+.app-shell .manga-master-unlock{display:flex;gap:10px}
+.app-shell .manga-master-unlock label{font-size:12px;font-weight:700}
 .app-shell .manga-master-unlock input{width:min(410px,100%);min-height:40px;padding:9px 11px;border:1px solid var(--editorial-line);
  background:var(--editorial-paper);color:var(--editorial-ink);border-radius:8px}
 .app-shell .manga-master-unlock button,.app-shell .manga-master-unlocked button{min-height:40px;

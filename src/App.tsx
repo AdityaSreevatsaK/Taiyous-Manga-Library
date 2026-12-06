@@ -594,7 +594,7 @@ export default function App({ initialDemo = true }: { initialDemo?: boolean } = 
       recordMangaAction({kind:'chapter-opened',mangaId:item.id,chapterId:target.chapterId});
       return;
     }
-    const selected=chapterId ?? (resume ? progress[item.id]?.chapterId??privateResumeChapter(item)??undefined : undefined) ?? orderedChapters(item)[0]?.id ?? '';
+    const selected=chapterId ?? (resume ? (progress[item.id]?.chapterId??privateResumeChapter(item)) : undefined) ?? orderedChapters(item)[0]?.id ?? '';
     if (!item.chapters.some(chapter=>chapter.id===selected)) {
       setNotice('This chapter is not in your private library.');
       return;
