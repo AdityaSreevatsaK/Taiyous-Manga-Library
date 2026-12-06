@@ -23,8 +23,9 @@ Use the original synthetic Five Chapter Scroll Trial for public reader tests. Ne
 - [ ] Check /, /library, /offline, /master, manga details and direct chapter/page routes.
 - [ ] Verify service-worker fingerprint and cold offline app-shell launch.
 - [ ] Check the six visible primary shelves: Home, Currently Reading, Trying Out, Available Offline, Finished and All Manga.
-- [ ] Check Master Controls and Analytics route, including /master?view=analytics.
-- [ ] Confirm theme-specific Sun mark, favicon and PWA artwork across all six themes.
+- [ ] Check Master Controls and Analytics routes, including /master?view=analytics, and the independent /journal route.
+- [ ] Verify TML tab titles, 25 chapter rows, spaced controls, grouped import review and responsive Master table.
+- [ ] Confirm theme-specific Sun mark, favicon and PWA artwork across all eight themes.
 - [ ] Confirm public shell contains only synthetic demo data and no private manga assets or credentials.
 
 ## Reader and UI
@@ -58,11 +59,22 @@ These checks require the actual owner account and must not be inferred from anon
 - [ ] Confirm the complete private catalogue loads and local tag/shelf/search filtering does not generate per-title metadata calls.
 - [ ] Confirm a known private cover loads through /api/media/cover and the network panel shows no HF bearer token or private HF URL.
 - [ ] Open a known private chapter, load its manifest and pages, and verify chapter navigation and saved position.
-- [ ] Sign out and confirm private API reads are denied and the local private cover cache is cleared.
+- [ ] Verify eligible automatic session renewal without a new scope; legacy sessions may need one sign-in.
+- [ ] Sign out and confirm private API reads are denied, the local private cover cache and Master grant are cleared, and provider revocation result is accurately reported.
 - [ ] Verify the separate write OAuth scope and configured Master passphrase without exposing their values.
 - [ ] Test one title/creator/publicationStatus correction against a disposable dataset or explicitly approved test record; confirm revision conflict behaviour and immutable IDs/slugs.
 
-## Automated synthetic release regression\n\nThe repository also runs `e2e/manga-private-long-chapters.spec.ts` against the production build in desktop Chromium with a 390px viewport, fake same-origin owner/session responses and locally generated page bytes. It exercises 300, 500 and 1,000-page manifest/reader flows, verifies full-chapter fetch completion, bounded live blob URLs, page jumps and mobile horizontal overflow. `src/data/chapterPreloader.test.ts` separately checks 300/500/1,000-page loading and release. These are synthetic checks only. They do **not** demonstrate production Hugging Face OAuth, real private images, or physical-device memory performance.\n\n## Long chapter acceptance
+## Cloud personal-data acceptance
+
+- [ ] With a disposable or explicitly authorised record, save a Journal entry on one device and read it on another; verify stale revision rejection, non-overwriting import and backup recovery.
+- [ ] Edit a personal synopsis, verify read-back on a second device, then test reset and explicit migration of a legacy local override. Confirm the source synopsis and other personal fields are unchanged.
+- [ ] Do not import the actual private workbook or mutate production records without explicit approval.
+
+## Automated synthetic release regression
+
+The repository also runs `e2e/manga-private-long-chapters.spec.ts` against the production build in desktop Chromium with a 390px viewport, fake same-origin owner/session responses and locally generated page bytes. It exercises 300, 500 and 1,000-page manifest/reader flows, verifies full-chapter fetch completion, bounded live blob URLs, page jumps and mobile horizontal overflow. `src/data/chapterPreloader.test.ts` separately checks 300/500/1,000-page loading and release. These are synthetic checks only. They do **not** demonstrate production Hugging Face OAuth, real private images, or physical-device memory performance.
+
+## Long chapter acceptance
 
 Use owned/generated disposable images representing intended page sizes at 300, 500 and 1,000 pages. Record initial render, total downloaded bytes, retained page-source count/memory, scroll responsiveness, peak memory where available, decoded image count, failures, rotation/restart and recovery after cache eviction. Deterministic unit geometry tests are not a hardware memory benchmark.
 
