@@ -37,6 +37,19 @@ jobs:
       - name: Report bundle assets
         run: du -h dist/assets/* || true
 
+  personal-persistence:
+    name: Private HF persistence acceptance (synthetic provider)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - name: Test real handlers with isolated provider simulation
+        run: npx vitest run functions/_lib/personalStore.test.ts
+
   browser:
     name: Responsive, keyboard, touch and offline browser tests
     needs: quality

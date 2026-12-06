@@ -6,7 +6,7 @@ export default defineConfig(({ mode }) => ({
   base: mode === 'ghpages' ? '/Taiyous-Manga-Library/' : '/',
   plugins: [react()],
   test: {
-    include: ['src/**/*.test.{ts,tsx}'],
+    include: ['src/**/*.test.{ts,tsx}', 'functions/**/*.test.ts'],
     exclude: ['e2e/**', 'node_modules/**', 'dist/**'],
   },
 }));

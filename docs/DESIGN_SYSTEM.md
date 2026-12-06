@@ -70,3 +70,7 @@ Use semantic landmarks, labelled form controls, visible keyboard focus, correct 
 ## Performance
 
 Lazy-load off-screen covers, deduplicate image requests, use the bounded private cover cache, limit page request concurrency and decoded image count, and keep Master code lazy-loaded. Measure bundle/network impact. Preserve scripts/check-bundle.mjs budgets unless measured evidence supports a narrowly justified adjustment.
+
+## 30 November 2026: Night, Sage and desktop details hero
+
+Night (#000000 canvas) and Sage (muted green) extend the existing six themes without changing stored IDs or defaults. Night changes the reader surround only, never inverts or filters original manga page pixels. The desktop details hero uses Novel's viewport-wide composition with a 24px outer gutter and cover up to 290px wide (2:3); the cards below remain constrained. Mobile retains its responsive layout.

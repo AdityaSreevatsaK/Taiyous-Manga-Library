@@ -13,18 +13,20 @@ test('home, desktop navigation and transparent brand assets work on both engines
   await page.goto('/');
   await expect(page.getByRole('heading',{name:/Every panel holds a story/})).toBeVisible();
   await expect(page.locator('.manga-nav-links > .site-nav-link')).toHaveCount(6);
+  await expect(page.locator('.manga-journal-nav-item').getByRole('link',{name:'Journal'})).toHaveAttribute('href','/journal');
   await expect(page.locator('.wordmark .brand-sun')).toHaveAttribute('src',/sun-light.webp$/);
   await expect(page.locator('.app-shell')).toHaveClass(/theme-sepia/);
   await expect(page.locator('.editorial-journal')).toBeVisible();
   await expect(page.locator('.editorial-all-books')).toBeVisible();
   await noHorizontalScroll(page);
 });
-test('mobile More and six themes stay accessible at narrow widths', async ({page}) => {
+test('mobile More and eight themes stay accessible at narrow widths', async ({page}) => {
   await page.setViewportSize({width:320,height:768});
   await page.goto('/');
   await expect(page.locator('.manga-nav-links > .site-nav-link')).toHaveCount(3);
   await page.locator('.nav-more summary').click();
   await expect(page.locator('.nav-more-menu')).not.toContainText('Analytics');
+  await expect(page.locator('.nav-more-menu').getByRole('link',{name:'Journal'})).toHaveAttribute('href','/journal');
   await page.locator('.nav-more-menu').getByRole('link',{name:'All Manga'}).click();
   await expect(page).toHaveURL('/library');
   await page.getByRole('link',{name:'Master',exact:true}).click();
@@ -33,9 +35,10 @@ test('mobile More and six themes stay accessible at narrow widths', async ({page
     .getByRole('link',{name:'Analytics'}).click();
   await expect(page).toHaveURL('/master?view=analytics');
   await expect(page.locator('.manga-master-page').getByRole('heading',{name:'Analytics'})).toBeVisible();
-  const theme=page.getByRole('button',{name:'Use Midnight theme'});
+  await expect(page.locator('.manga-theme-swatch')).toHaveCount(8);
+  const theme=page.getByRole('button',{name:'Use Night theme'});
   await theme.click();
-  await expect(page.locator('.app-shell')).toHaveClass(/theme-midnight/);
+  await expect(page.locator('.app-shell')).toHaveClass(/theme-night/);
   await page.reload();
   await expect(theme).toHaveAttribute('aria-pressed','true');
   await noHorizontalScroll(page);

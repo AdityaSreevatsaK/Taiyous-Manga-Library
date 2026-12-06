@@ -73,6 +73,10 @@ describe('reader local persistence', () => {
     const store = fakeStorage();
     expect(loadPreferences(store).status).toBe('missing');
     expect(defaultReaderPreferences.theme).toBe('sepia');
+    for (const theme of ['night','sage'] as const) {
+      expect(savePreferences({...defaultReaderPreferences,theme},store)).toBe(true);
+      expect(loadPreferences(store)).toEqual({status:'ok',value:{...defaultReaderPreferences,theme}});
+    }
     expect(savePreferences({ ...defaultReaderPreferences, direction: 'ltr', theme: 'sepia', fit: 'width' }, store)).toBe(true);
     expect(loadPreferences(store)).toEqual({ status: 'ok', value: { direction: 'ltr', fit: 'width', theme: 'sepia' } });
     expect(savePreferences({ ...defaultReaderPreferences, direction: 'invalid' as 'rtl' }, store)).toBe(false);
