@@ -4,7 +4,7 @@ import {JOURNAL_STATUSES,type JournalRecord,type JournalStatus} from '../domain/
 import type {SheetData} from '../data/journalXlsx';
 type Props={records:JournalRecord[];onCommitted:()=>void;onBusyChange?:(busy:boolean)=>void};
 type SheetConfig={mapping:Mapping;policy:ImportPolicy};
-type ReviewRow=ImportPreviewRow&{sheet:string;physicalRow:number;rawStatus:string;duplicate:boolean};
+type ReviewRow=ImportPreviewRow&{sheet:string;physicalRow:number;rawStatus:string;duplicate:boolean;values:Record<string,string>};
 const labels:Record<(typeof IMPORT_COLUMNS)[number],string>={title:'Title',status:'Reading status',type:'Manga type',publicationStatus:'Publication status',lastReadChapter:'Last-read chapter',authors:'Authors',artists:'Artists',alternativeTitles:'Alternative titles',tags:'Genres / tags',totalChapters:'Total chapters',chaptersRead:'Chapters read',rating:'Rating',favourite:'Favourite',startedOn:'Started on',finishedOn:'Finished on',notes:'Opinion / notes',readingLinks:'Reading links'};
 async function post(action:string,body:unknown){
  const res=await fetch('/api/journal/import/'+action,{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json','X-Taiyou-Request':'journal'},body:JSON.stringify(body)});
@@ -41,11 +41,22 @@ export default function JournalCsvImport({records,onCommitted,onBusyChange}:Prop
   let sourceRow=1;
   const mapped:ReviewRow[]=sheets.flatMap((sheet,i)=>sheet.rows.map(row=>{
    const config=configs[i];const uid=++sourceRow;
-   if(!config)return {sourceRow:uid,title:'',status:'invalid' as const,reason:'Sheet mapping unavailable',sheet:sheet.name,physicalRow:row.sourceRow,rawStatus:'',duplicate:false};
+   if(!config)return {sourceRow:uid,title:'',status:'invalid' as const,reason:'Sheet mapping unavailable',sheet:sheet.name,physicalRow:row.sourceRow,rawStatus:'',duplicate:false,values:{}};
    const col=config.mapping.status,rawStatus=col===undefined?'':row.cells[col]??'';
    const cells=[...row.cells];if(overrides[uid]&&col!==undefined)cells[col]=overrides[uid]!;
    const result=mapCsvRow({...row,sourceRow:uid,cells},config.mapping,sheet.headers.length,config.policy);
-   return {...result,sheet:sheet.name,physicalRow:row.sourceRow,rawStatus,duplicate:false};
+   const values:Record<string,string>={};
+   for(const key of IMPORT_COLUMNS){
+    const index=config.mapping[key];
+    if(index!==undefined)values[labels[key]]=row.cells[index]?.trim()||'Not specified';
+   }
+   values['Reading status']=result.fields?.status??(rawStatus.trim()||'Blank')+' (needs review)';
+   values['Publication status']=result.fields?.publicationStatus??values['Publication status']??'Not specified';
+   values['Last-read chapter']=result.fields?.lastReadChapter??values['Last-read chapter']??'Not specified';
+   values['Favourite']=result.fields?(result.fields.favourite?'Yes':'No'):
+    config.policy.yellowMeansFavourite&&config.mapping.title!==undefined&&row.yellowColumns?.includes(config.mapping.title)?'Yes (yellow highlight)':values['Favourite']??'Not specified';
+   values['Opinion / notes']=result.fields?.notes??values['Opinion / notes']??'Not specified';
+   return {...result,sheet:sheet.name,physicalRow:row.sourceRow,rawStatus,duplicate:false,values};
   }));
   const groups=new Map<string,ReviewRow[]>();
   for(const x of mapped){const key=normaliseImportTitle(x.title);if(key)groups.set(key,[...(groups.get(key)??[]),x]);}
@@ -72,7 +83,21 @@ export default function JournalCsvImport({records,onCommitted,onBusyChange}:Prop
  const doneSet=new Set(done);
  const ready=rows.filter(x=>!doneSet.has(x.sourceRow)&&x.status==='addition'&&x.fields);
  const issues=rows.filter(x=>!doneSet.has(x.sourceRow)&&x.status!=='addition');
- const reviewable=issues.filter(x=>x.status==='invalid'||x.duplicate&&x.reason==='Choose which duplicate to keep');
+ const groups=new Map<string,ReviewRow[]>();
+ for(const x of rows){const key=normaliseImportTitle(x.title);if(x.duplicate&&key)groups.set(key,[...(groups.get(key)??[]),x]);}
+ const comparisons=[...groups].filter(([,group])=>group.length>1&&!group.some(x=>doneSet.has(x.sourceRow))&&group.some(x=>x.reason!=='Already in your Journal'));
+ const comparisonIds=new Set(comparisons.flatMap(([,group])=>group.map(x=>x.sourceRow)));
+ const unresolved=comparisons.filter(([key,group])=>!group.some(x=>x.sourceRow===choices[key]&&x.status==='addition')).length;
+ const invalid=issues.filter(x=>x.status==='invalid'&&!comparisonIds.has(x.sourceRow));
+ const skipped=issues.filter(x=>x.status!=='invalid'&&!comparisonIds.has(x.sourceRow));
+ const essential=['Reading status','Publication status','Last-read chapter','Favourite','Opinion / notes'];
+ const resolveStatus=(id:number,status:string)=>{resetReview();setOverrides(old=>({...old,[id]:status as JournalStatus}));};
+ function statusPicker(x:ReviewRow){
+  return (x.reason?.includes('reading status needs review')||overrides[x.sourceRow])&&<label>Reading status for {x.title}
+   <select disabled={busy} value={overrides[x.sourceRow]??''} onChange={e=>resolveStatus(x.sourceRow,e.target.value)}>
+    <option value="">Skip for now</option>{JOURNAL_STATUSES.map(v=><option key={v}>{v}</option>)}
+   </select></label>;
+ }
  const known=sheets.length>0&&sheets.every(s=>legacyReadingList(s.headers));
  const active=sheets[sheetIndex],config=configs[sheetIndex];
  function changeConfig(next:SheetConfig){resetReview();setConfigs(old=>old.map((c,i)=>i===sheetIndex?next:c));setChoices({});setOverrides({});setServerConflicts({});}
@@ -122,21 +147,41 @@ export default function JournalCsvImport({records,onCommitted,onBusyChange}:Prop
     </div>}
    </details>
    <div className="journal-import-counts" aria-label="Import summary">
-    <span><strong>{ready.length}</strong> ready to import</span><span><strong>{issues.length}</strong> skipped / need review</span><span><strong>{done.length}</strong> imported</span>
+    <span><strong>{ready.length}</strong> ready to import</span><span><strong>{unresolved}</strong> duplicate titles to resolve</span><span><strong>{invalid.length}</strong> other rows need review</span><span><strong>{skipped.length}</strong> skipped</span><span><strong>{done.length}</strong> imported</span>
    </div>
-   {reviewable.length>0&&<details><summary>Review {reviewable.length} ambiguous rows (optional)</summary>
-    <p>Import the ready entries now, or resolve these first. Nothing here is guessed.</p>
-    <div className="journal-import-preview">{reviewable.map(x=><div key={x.sourceRow} className="journal-import-row">
-     <strong>{x.title||'(missing title)'}</strong><p>{x.sheet}, row {x.physicalRow} · {x.reason}{x.rawStatus?' · Reading status: '+x.rawStatus:''}</p>
-     {x.reason?.includes('reading status needs review')&&<label>Reading status for {x.title}<select disabled={busy} value={overrides[x.sourceRow]??''} onChange={e=>{resetReview();setOverrides(old=>({...old,[x.sourceRow]:e.target.value as JournalStatus}));}}>
-      <option value="">Skip for now</option>{JOURNAL_STATUSES.map(s=><option key={s}>{s}</option>)}</select></label>}
-     {x.duplicate&&x.fields&&<button type="button" className="secondary" disabled={busy} onClick={()=>{resetReview();setChoices(old=>({...old,[normaliseImportTitle(x.title)]:x.sourceRow}));}}>Keep this version ({x.fields.status}{x.fields.favourite?', favourite':''})</button>}
-    </div>)}</div></details>}
-   {issues.length>0&&<details><summary>See all skipped / unresolved entries ({issues.length})</summary><div className="journal-import-preview">{issues.map(x=><p key={x.sourceRow}>{x.title||'(missing title)'} · {x.sheet}, row {x.physicalRow} · {x.reason}</p>)}</div></details>}
+   {comparisons.length>0&&<details><summary>Compare duplicate titles ({comparisons.length}, {unresolved} unresolved)</summary>
+    <p>The same manga appears more than once. Compare all versions below, then choose one complete entry. No fields are merged automatically. You can change your choice before importing.</p>
+    {comparisons.map(([key,group])=>{
+     const fields=[...new Set([...essential,...group.flatMap(x=>Object.keys(x.values))])];
+     const differs=fields.filter(k=>new Set(group.map(x=>x.values[k]??'Not specified')).size>1);
+     const visible=[...new Set([...essential,...differs])];
+     return <section className="journal-conflict" key={key} aria-label={'Compare '+group[0]!.title}>
+      <h3>{group[0]!.title}</h3>
+      <p>{differs.length?'Different fields: '+differs.join(', '):'The compared values match. Choose one copy.'}</p>
+      <div className="journal-versions">{group.map(x=><article className="journal-version" key={x.sourceRow}>
+       <strong>{x.sheet} · row {x.physicalRow}</strong>
+       {choices[key]===x.sourceRow&&<p><strong>{x.status==='addition'?'Selected for import':'Selected, needs review'}</strong></p>}
+       {x.title!==group[0]!.title&&<p>{x.title}</p>}
+       <dl>{visible.map(k=><div key={k}><dt>{k}{differs.includes(k)?' (different)':''}</dt><dd>{x.values[k]??'Not specified'}</dd></div>)}</dl>
+       {x.rawStatus.trim()!==x.values['Reading status']&&<p>Original reading status: {x.rawStatus.trim()||'(blank)'}</p>}
+       {x.status==='invalid'&&<p>{x.reason}</p>}
+       {statusPicker(x)}
+       {x.fields&&<button type="button" className={choices[key]===x.sourceRow?'primary':'secondary'} disabled={busy||choices[key]===x.sourceRow||x.reason==='Already in your Journal'} onClick={()=>{resetReview();setChoices(old=>({...old,[key]:x.sourceRow}));}}> {choices[key]===x.sourceRow?'Selected':'Keep '+x.sheet+' row '+x.physicalRow}</button>}
+      </article>)}</div>
+      {choices[key]!==undefined&&<button type="button" className="secondary" disabled={busy} onClick={()=>{resetReview();setChoices(old=>{const next={...old};delete next[key];return next;});}}>Skip this title for now</button>}
+     </section>;
+    })}
+   </details>}
+   {invalid.length>0&&<details><summary>Review other entries ({invalid.length})</summary>
+    <p>These entries have unclear or invalid spreadsheet values. Choose a reading status where applicable, or leave them for later.</p>
+    {invalid.map(x=><div className="journal-import-row" key={x.sourceRow}><strong>{x.title||'(missing title)'}</strong>
+     <p>{x.sheet}, row {x.physicalRow} · {x.reason}</p><p>Original reading status: {x.rawStatus.trim()||'(blank)'}</p>{statusPicker(x)}</div>)}
+   </details>}
+   {skipped.length>0&&<details><summary>Entries not being imported ({skipped.length})</summary><p>Existing Journal entries and other title conflicts are never overwritten.</p><div className="journal-import-preview">{skipped.map(x=><p key={x.sourceRow}>{x.title||'(missing title)'} · {x.sheet}, row {x.physicalRow} · {x.reason}</p>)}</div></details>}
    <details onToggle={e=>setShowAll(e.currentTarget.open)}><summary>Preview entries ready to import ({ready.length})</summary>
     {showAll&&<div className="journal-import-preview">{ready.map(x=><p key={x.sourceRow}>{x.title} · {x.fields!.status}{x.fields!.favourite?' · Favourite':''}</p>)}</div>}</details>
    <div className="journal-actions">{!review?<button type="button" className="primary" disabled={busy||!ready.length} onClick={()=>{setReview(true);setNotice('');}}>Review import</button>:<>
-    <p>Import {ready.length} ready entries from all worksheets? {issues.length} other rows will be left untouched. Cloud checks run automatically.</p>
+    <p>Import {ready.length} ready entries from all worksheets? {issues.length} other spreadsheet rows will be left untouched. Cloud checks run automatically.</p>
     <button type="button" className="primary" disabled={busy||!ready.length} onClick={()=>void commitAll()}>Import {ready.length} manga</button>
     <button type="button" className="secondary" disabled={busy} onClick={()=>setReview(false)}>Cancel</button></>}</div>
   </>}

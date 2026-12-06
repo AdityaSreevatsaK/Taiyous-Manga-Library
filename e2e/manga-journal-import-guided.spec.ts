@@ -31,3 +31,15 @@ test('browser tab title follows navigation and bookmarks',async({page})=>{
  await page.goto('/manga/mng_lanternarchive');await expect(page).toHaveTitle('TML - The Lantern Archive');
  await page.goto('/journal');await expect(page).toHaveTitle('TML - Reading Journal');
 });
+
+test('ambiguous reading status is distinct from duplicate titles and can be corrected',async({page})=>{
+ await page.route('**/api/journal?*',route=>route.fulfill({json:{schemaVersion:1,entries:[],nextCursor:null}}));
+ await page.goto('/journal');
+ await page.getByRole('button',{name:'Import spreadsheet'}).click();
+ await page.getByLabel('Choose XLSX or CSV').setInputFiles({name:'synthetic.csv',mimeType:'text/csv',buffer:Buffer.from('Title,Reading status\nSynthetic ambiguous,?\nSynthetic valid,Reading')});
+ await expect(page.getByLabel('Import summary')).toContainText('1 other rows need review');
+ await page.getByText('Review other entries (1)',{exact:true}).click();
+ await expect(page.getByText('Original reading status: ?', {exact:true})).toBeVisible();
+ await page.getByLabel('Reading status for Synthetic ambiguous').selectOption('On Hold');
+ await expect(page.getByLabel('Import summary')).toContainText('2 ready to import');
+});

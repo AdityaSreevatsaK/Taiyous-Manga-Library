@@ -49,9 +49,25 @@ test('guided XLSX import recognises the workbook, reviews duplicate versions and
  await expect(page.getByText('Reading list recognised.',{exact:false})).toBeVisible();
  await expect(page.getByLabel('Worksheet')).toBeHidden();
  await expect(page.getByLabel('Import summary')).toContainText('0 ready to import');
- await page.getByText('Review 2 ambiguous rows (optional)',{exact:true}).click();
- await expect(page.getByText('Second, row 4 · Choose which duplicate to keep',{exact:true})).toBeVisible();
- await page.getByRole('button',{name:'Keep this version (Reading, favourite)'}).click();
+ await page.getByText('Compare duplicate titles (1, 1 unresolved)',{exact:true}).click();
+ const group=page.getByRole('region',{name:'Compare Synthetic duplicate'});
+ await expect(group).toBeVisible();
+ await expect(group.getByText('Different fields: Reading status',{exact:true})).toBeVisible();
+ const versions=group.getByRole('article');
+ await expect(versions).toHaveCount(2);
+ await expect(versions.nth(0)).toContainText('First · row 4');
+ await expect(versions.nth(0)).toContainText('Reading');
+ await expect(versions.nth(1)).toContainText('Second · row 4');
+ await expect(versions.nth(1)).toContainText('Plan to Read');
+ await expect(versions.nth(0)).toContainText('12.5');
+ for(const width of [320,390,768,1280]){
+  await page.setViewportSize({width,height:900});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBe(true);
+ }
+ await group.getByRole('button',{name:'Keep Second row 4'}).click();
+ await expect(versions.nth(1)).toContainText('Selected for import');
+ await group.getByRole('button',{name:'Keep First row 4'}).click();
+ await expect(versions.nth(0)).toContainText('Selected for import');
  await expect(page.getByLabel('Import summary')).toContainText('1 ready to import');
  await page.getByRole('button',{name:'Review import'}).click();
  await page.getByRole('button',{name:'Import 1 manga'}).click();
