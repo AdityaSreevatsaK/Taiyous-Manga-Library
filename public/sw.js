@@ -36,6 +36,25 @@ async function activeShell() {
   const names = await readyShellCaches();
   return names.length ? caches.open(names[0]) : null;
 }
+// Preserve online protections for the offline HTML, allowing only the exact
+// first-party inline module generated from the trusted release bundle.
+async function secureOfflineDocument(html) {
+  const hashes=[];
+  for(const match of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)){
+    const text=match[1].replace(/\r\n?/g,'\n');
+    if(!text.trim())continue;
+    const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text)));
+    hashes.push("'sha256-"+btoa(String.fromCharCode(...digest))+"'");
+  }
+  return new Response(html,{headers:{
+    'Content-Type':'text/html; charset=utf-8',
+    'X-Content-Type-Options':'nosniff',
+    'X-Frame-Options':'DENY',
+    'Referrer-Policy':'no-referrer',
+    'Permissions-Policy':'camera=(), microphone=(), geolocation=()',
+    'Content-Security-Policy':"default-src 'none'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'none'; script-src 'self' "+hashes.join(' ')+"; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://images.unsplash.com; connect-src 'self'; font-src 'self'"
+  }});
+}
 async function installShell() {
   const response = await fetch(APP_URL, { cache: 'reload' });
   if (!response.ok) throw new Error('Cannot precache the application entry');
@@ -83,9 +102,7 @@ async function installShell() {
         return '<style>' + css.replace(/<\/style/gi, '<\\/style') + '</style>';
       });
     if (scripts < 1 || styles < 1) throw new Error('Could not prepare self-contained offline document');
-    await cache.put(OFFLINE_DOCUMENT, new Response(offlineHtml, {
-      headers: { 'content-type': 'text/html; charset=utf-8' },
-    }));
+    await cache.put(OFFLINE_DOCUMENT, await secureOfflineDocument(offlineHtml));
     await cache.put(SHELL_READY_URL, new Response('ready'));
   } catch (error) {
     await caches.delete(key);
@@ -119,6 +136,7 @@ self.addEventListener('fetch', event => {
       } catch { /* Offline navigation falls back to last verified build. */ }
       const cache = await activeShell();
       const fallback = await cache?.match(OFFLINE_DOCUMENT) || await cache?.match(APP_URL);
+      if(fallback&&!fallback.headers.has('Content-Security-Policy'))return secureOfflineDocument(await fallback.text());
       return fallback || new Response('Offline application shell unavailable', { status: 503 });
     })());
     return;

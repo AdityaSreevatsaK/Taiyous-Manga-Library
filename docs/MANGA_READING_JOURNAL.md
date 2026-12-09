@@ -1,8 +1,8 @@
 # Manga Reading Journal and personal synopsis
 
-## Current storage candidate (owner-approved 5 December 2026)
+## Current deployed storage (PR #80)
 
-The D1 implementation merged in #73 and #79 is superseded by this proposed HF persistence refactor. No production D1 database was confirmed provisioned. No migration or additional database is required for a fresh HF deployment. If the former JOURNAL_DB binding exists, both endpoints deliberately refuse access until the operator verifies and preserves any prior records; never silently abandon an existing database.
+The D1 implementation merged in #73 and #79 is superseded by the merged HF persistence refactor. No production D1 database was confirmed provisioned. No migration or additional database is required for a fresh HF deployment. If the former JOURNAL_DB binding exists, both endpoints deliberately refuse access until the operator verifies and preserves any prior records; never silently abandon an existing database.
 
 The existing private dataset is the only storage provider. The exact writable paths are:
 - `data/personal/manga-journal/v1/state.json`: validated schema v1, monotonically increasing Journal version, stable record IDs/revisions, active and removed entries, and idempotency receipts.
@@ -22,10 +22,13 @@ The aggregate Journal is bounded to 4 MiB, 10,000 records and 10,000 receipts, w
 
 ## Release and verification
 
-Require exact-head CI, cross-browser regression and live deployed smoke before reporting deployment. Do not enable OAuth scopes, change credentials or import real reading history without explicit authority. If the OAuth application already allows write-repos, use existing /api/auth/login-write; otherwise owner must approve that permission in HF. No new D1 binding or migration. No actual private dataset writes were made in development.
+Require exact-head CI, cross-browser regression and live deployed smoke before reporting deployment. Do not enable OAuth scopes, change credentials or import real reading history without explicit authority. If the OAuth application already allows write-repos, use existing /api/auth/login-write; otherwise owner must approve that permission in HF. No new D1 binding or migration. No actual private dataset writes were made by the development sessions. Production owner-authenticated import/write acceptance remains unverified.
 
 
 ## Guided workbook import
 The default workflow recognises the owner's legacy five data columns (ignores serial numbers), selects both visible worksheets, and applies the confirmed blank/yellow conventions without manual mapping. Optional column settings are collapsed; changing a source column automatically removes the prior assignment. Review counts and genuine ambiguous rows; duplicate versions must be selected explicitly. One confirmed import processes all ready entries in bounded sequential preview/commit batches, stops on failed requests, reports committed progress, and never overwrites existing records. Source worksheet/physical row labels remain visible; internal row identifiers are unique across sheets. No private workbook or titles are committed to Git. Browser tab titles follow the Novel Library prefix pattern, using TML and current page/title.
 
 Duplicate review groups all spreadsheet versions by normalised title, shows their worksheet and original row, compares the reading status, publication status, last-read chapter, favourite, notes and other differing mapped fields, and allows changing or clearing an explicit choice until import. Missing/ambiguous statuses and already-existing Journal records have separate sections. No automatic merging or overwrite.
+
+## Detail and Master parity
+Successful synopsis reads load automatically; reload is offered only on failed read/save. Persistent save labels are removed (demo and real recovery notices remain). Local notes/tags are still local and are not silently migrated. Chapter pagination groups have explicit spacing. Master uses a compact Novel-style unlock card, searchable table and 25-record batches, preserving manga-specific local editors and protected metadata gates. OAuth restores existing sealed sessions, retains a provider-issued refresh token only in the encrypted HttpOnly cookie, renews via same-origin POST when catalogue authentication expires and retries once. Renewal verifies the same owner and private dataset and cannot widen granted scopes; no refresh token or revoked grant means interactive sign-in is still required. Existing sessions without refresh tokens may need one sign-in. No configuration or dataset changes.

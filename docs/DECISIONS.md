@@ -55,7 +55,7 @@ See docs/DEPLOYMENT.md and docs/HF_READONLY_CONNECTION.md for runtime configurat
 
 **Status:** Accepted and implemented for the current release.
 
-Progress, preferences, shelves, ratings, notes, personal tags, favourites, explicit chapter completion, nested collections and usage analytics stay in browser storage. A validated manual JSON backup is the supported transfer path. There is no automatic cross-device sync.
+Progress, preferences, shelves, ratings, notes, personal tags, favourites, explicit chapter completion, nested collections and usage analytics stay in browser storage. A validated manual JSON backup is the supported transfer path. This decision remains valid for archive-local fields; ADR-010 extends the model with separate cloud Journal and synopsis records.
 
 Usage time is prospective, approximate and device-only. Tracking is opt-out, has bounded retention, export and typed-confirmation clearing. Historical time is never inferred from old progress timestamps.
 
@@ -65,6 +65,10 @@ Usage time is prospective, approximate and device-only. Tracking is opt-out, has
 
 Cloudflare Pages serves the application and same-origin Pages Functions. master is the production source branch. GitHub Pages is not the production host. Every merge must be followed by the live Cloudflare smoke for the exact merged SHA. The live smoke verifies deployment assets and anonymous security boundaries; it does not impersonate the owner.
 
+## ADR-010: Private HF JSON for Journal and synopsis
+
+**Status:** Accepted and deployed (#80). See [ADR-010](adr/010-private-journal-and-synopsis.md). D1 foundation (#73, #79) is superseded; no new database required. Other archive-local fields remain local.
+
 ## Resolved decisions
 
 | Question | Decision |
@@ -73,7 +77,7 @@ Cloudflare Pages serves the application and same-origin Pages Functions. master 
 | OAuth | Independent per-app Hugging Face OAuth; no implicit cross-origin Novel SSO |
 | Canonical catalogue | Version-1 data/library.json envelope, compatible with the Storage Controller |
 | Media ingestion and deletion | Separate Manga Storage Controller |
-| Personal data storage | Browser-local versioned records plus manual JSON backup; automatic sync not implemented |
+| Personal data storage | Archive-local versioned records and manual backup; independent Journal/synopsis private HF JSON (ADR-010) |
 | Private chapter offline policy | Not implemented; synthetic demo downloads only |
 | Shared Core | No runtime package adoption |
 | Production hosting | Cloudflare Pages |
@@ -81,7 +85,7 @@ Cloudflare Pages serves the application and same-origin Pages Functions. master 
 ## Open decisions
 
 - Whether private chapter offline access is wanted, and its device-accessibility, quota, cache and logout policy.
-- Whether automatic cross-device personal-data sync is wanted, and its conflict, identity, backup and privacy design.
+- Whether to extend cloud sync beyond Journal and synopsis to the remaining archive-local data.
 - Whether any new publication metadata fields should be editable in Master Controls.
 - Whether a pinned Shared Core package provides enough measured value to justify adoption.
 - Whether to add protected production deployment gating beyond the current merge/CI/Cloudflare workflow; branch-protection settings were not readable during the 21 November audit.

@@ -21,6 +21,10 @@ Browser job runs after quality:
 - Runs E2E_PRODUCTION=1 npm run test:e2e against Vite preview.
 - Retains Playwright traces/screenshots on failure.
 
+### Private HF persistence job
+
+Runs actual Journal/synopsis handlers against a synthetic HF provider, testing permissions, parent revisions, explicit missing-file bootstrap, interrupted commits, import receipts and backup recovery. No production credentials or records.
+
 ### Cross-browser workflow
 
 .github/workflows/cross-browser.yml builds the production app and runs e2e/cross-browser.spec.ts in Firefox and WebKit. This is a focused reader/navigation smoke suite, not a full parity suite in every browser.
@@ -33,26 +37,29 @@ Browser job runs after quality:
 - SPA deep links, including manga/chapter routes.
 - Deployed service-worker release fingerprint.
 - Required public security headers.
-- Anonymous private API requests return private no-store JSON denial.
+- Anonymous private reads and mutations, including Journal, synopsis, Master and renewal, return private no-store JSON denial.
 - OAuth login redirects to Hugging Face through a secure redirect.
 - Built assets are non-empty.
 
 This workflow verifies the public deployment and anonymous security boundary. It does not sign in as the owner or read private manga.
 
-## Latest verified master evidence in the 21 November 2026 snapshot
+## Latest verified implementation baseline
 
-All three runs passed for master SHA ff519fc175bb61e234bbdea278679e32afd97fe5:
+6 December 2026, PR #83 merge SHA `4139f718f48cc228147d7a200e2483fc029e40ac`: all six checks passed.
 
-- [Typecheck, unit tests, build and Chromium](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/44918275621)
-- [Firefox and WebKit](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/44918275594)
-- [Cloudflare live smoke](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/44918275658)
+- [Quality, HF acceptance and Chromium](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/47664061810)
+- [Firefox and WebKit](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/47664061784)
+- [Live Cloudflare smoke](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/47664061713)
 
-This is a dated evidence record. Check current GitHub Actions before making a new release claim.
+Recheck exact current GitHub Actions state. This evidence does not establish real owner-authenticated cloud writes, revocation or physical-device acceptance.
 
 ## Important test suites
 
 - src/domain: IDs, validation, routing, filters, reader ordering, progress, personal records, backup import/export, collections, advanced discovery, analytics and chart date calculations.
 - src/data: private catalogue, cover cache, private media gateway, offline chapters and chapter preloader.
+- functions/_lib/securityBoundary.test.ts: anonymous, forged and wrong-owner denial, redirects, bounded requests, sign-out, revocation, rate limits and cached cover permission checks.
+- functions/_lib/personalStore.test.ts: synthetic private HF JSON integration.
+- e2e/manga-journal*.spec.ts and manga-cloud-synopsis.spec.ts: guided import, comparisons, backups, titles, cloud editor and pagination.
 - functions/api/master.test.ts: protected metadata patch validation, immutable lineage, revisions and owner correction logic.
 - src/data/privateLibrary.test.ts: catalogue response and private-library client behaviour.
 - src/domain/mangaCloudGateway.test.ts: Cloudflare OAuth, owner verification, catalogue reads, legacy fallback and anonymous denial.
@@ -78,7 +85,7 @@ Read the actual current test source before relying on the list; tests evolve wit
 ## Manual acceptance that automation cannot replace
 
 - Owner sign-in and actual private cover/manifest/page rendering.
-- Production Cloudflare secret and OAuth write-scope configuration.
+- Production Cloudflare secret and OAuth write-scope configuration, eligible renewal, provider logout revocation, two-device Journal/synopsis persistence and recovery.
 - Real protected metadata correction and revision-conflict recovery on a disposable private dataset.
 - Physical Android Chrome and iOS Safari behaviour.
 - Low-memory 300–1,000-page image decode/scroll performance.

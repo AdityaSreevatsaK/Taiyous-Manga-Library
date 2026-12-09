@@ -37,7 +37,7 @@ export async function savePersonal<T>(session:SessionData,path:string,parent:str
   {key:'file',value:{path,content,encoding:'utf-8'}}];
  const result=await fetch('https://huggingface.co/api/datasets/'+REPO+'/commit/main',{
   method:'POST',headers:{Authorization:'Bearer '+session.access,'Content-Type':'application/x-ndjson',Accept:'application/json'},
-  body:operations.map(x=>JSON.stringify(x)).join('\n')+'\n',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(25000)});
+  body:operations.map(x=>JSON.stringify(x)).join('\n')+'\n',cache:'no-store',redirect:'manual',signal:AbortSignal.timeout(25000)});
  if(result.status===409||result.status===412)throw new PersonalStoreError(409,'Cloud state changed; reload and review before saving.');
  if(result.status===401||result.status===403)throw new PersonalStoreError(428,'Reconnect Hugging Face with write access before saving.');
  if(!result.ok)throw Error('Provider rejected personal commit');

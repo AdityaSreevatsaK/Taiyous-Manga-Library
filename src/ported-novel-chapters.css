@@ -34,6 +34,7 @@
 .chapter-list-arrow { flex: 0 0 auto; color: var(--subtext); }
 .chapter-no-results { padding: 18px; color: var(--subtext); font-size: 13px; }
 .chapter-paging { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin: 15px 0 0; }
+.chapter-page-actions{display:flex;flex-wrap:wrap;gap:8px}
 .chapter-paging span { color: var(--subtext); font-size: 11px; font-variant-numeric: tabular-nums; }
 .chapter-paging button { display: inline-flex; align-items: center; gap: 3px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); padding: 9px 11px; font-size: 12px; }
 .chapter-paging button:disabled { opacity: .4; }

@@ -12,7 +12,7 @@ Include the affected commit, a minimal synthetic reproduction, impact and mitiga
 
 The production app uses Cloudflare Pages Functions for per-app Hugging Face OAuth, owner-authenticated private catalogue/media reads and a separately protected, revision-guarded source-metadata correction path. See docs/SECURITY.md and docs/ARCHITECTURE.md for the actual controls.
 
-Personal progress, notes, ratings, tags, collections and usage analytics remain browser-local. The private chapter reader is online-only. Private media uploads, migration and deletion are handled by the separate Manga Storage Controller.
+Archived-manga progress, notes, ratings, tags, collections and usage analytics remain browser-local. Journal and synopsis use separate private HF JSON, not D1. Eligible sessions renew without broader scope; explicit logout attempts provider revocation. Distributed rate limiting and account-level security remain unverified. The private chapter reader is online-only. Private media uploads, migration and deletion are handled by the separate Manga Storage Controller.
 
 ## Non-negotiable rules
 

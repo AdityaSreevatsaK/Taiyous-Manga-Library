@@ -84,7 +84,7 @@ A successful CI run is not the same as a Cloudflare deployment. A successful liv
 
 ## Data operations and ownership
 
-This repository does not upload or delete manga originals. The separate Manga Storage Controller owns media ingestion, backups, catalogue migration and permanent media deletion. The Reader can refresh the catalogue and perform a narrow protected source metadata correction only.
+This repository does not upload or delete manga originals. The separate Manga Storage Controller owns media ingestion, backups, catalogue migration and permanent media deletion. The Reader can refresh the catalogue, perform narrow protected source corrections and manage independent private Journal/synopsis records through fixed-path revision-guarded writes. No D1 setup; do not modify actual dataset records during code or documentation maintenance.
 
 Do not change the private HF dataset or Controller from this repository task. Do not add live media to public tests. For owner corrections, use the protected Master flow and test revision handling on a disposable dataset first.
 

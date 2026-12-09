@@ -59,7 +59,7 @@ function worker(cacheStore,originServer,timestamp=1700000000000) {
     async skipWaiting(){},
     clients:{async claim(){}},
   };
-  runInNewContext(SOURCE,{URL,Response,Date:TestDate,self,caches:cacheStore,fetch:(...args)=>originServer.fetch(...args)});
+  runInNewContext(SOURCE,{URL,Response,TextEncoder,crypto,btoa,Date:TestDate,self,caches:cacheStore,fetch:(...args)=>originServer.fetch(...args)});
   async function lifecycle(type) {
     let task;
     events.get(type)({waitUntil(value){task=value;}});
@@ -100,6 +100,8 @@ test('offline never serves a newer unverified or partially installed release',as
   network.offline=true;
   const fallback=await w.request('/library','navigate');
   assert.match(await fallback.text(),/version-one/);
+  assert.match(fallback.headers.get('Content-Security-Policy'), /script-src 'self' 'sha256-/);
+  assert.equal(fallback.headers.get('X-Frame-Options'),'DENY');
   await assert.rejects(w.request('/assets/main-version-two.js'),/Network unavailable/);
   await w.lifecycle('activate');
   assert.deepEqual(await readNames(cache),[original]);

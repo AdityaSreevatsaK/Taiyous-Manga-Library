@@ -13,20 +13,22 @@ Do not revert to the early navy/teal scaffold palette or approximate already-app
 - Full-width two-row header; no persistent sidebar.
 - The cloud status control is immediately after the brand wordmark, with a green/red status dot. The icon and dot are a real interactive connection control, not decoration.
 - Search, theme swatches and utility controls retain their approved positions and accessible names.
-- Six visible primary shelves: Home, Currently Reading, Trying Out, Available Offline, Finished, All Manga. Analytics is inside Master Controls; legacy To Be Read state is preserved without a primary tab.
+- Six visible primary shelves: Home, Currently Reading, Trying Out, Available Offline, Finished, All Manga. Journal is a separate route, not a primary shelf. Analytics is inside Master Controls; legacy To Be Read state is preserved without a primary tab.
 - Centred footer: © [year] Taiyou's Manga Library · Created by Taiyou.
 
 ## Themes and colour
 
-Six persisted themes:
+Eight persisted themes:
 1. Sepia (default)
 2. Paper
 3. Charcoal
 4. Midnight
 5. Ocean
 6. Plum
+7. Night
+8. Sage
 
-Use the existing semantic CSS variables and theme classes in src/styles.css. Do not hard-code one theme's surface/text colour into a component that should adapt across all six. Maintain legible contrast for muted text, ribbons, disabled states, focus rings and interactive controls. Opening the theme picker must not change the selected theme.
+Use the existing semantic CSS variables and theme classes in src/styles.css. Do not hard-code one theme's surface/text colour into a component that should adapt across all eight. Maintain legible contrast for muted text, ribbons, disabled states, focus rings and interactive controls. Opening the theme picker must not change the selected theme.
 
 ## Home and covers
 
@@ -43,11 +45,13 @@ Use Novel's approved details header/card hierarchy, real Lucide SVG paths, secti
 
 The reader displays the entire chapter in one continuous vertical flow. Previous/Next controls navigate chapters only. Preserve image aspect ratio and bounded decoding. Do not port Novel's EPUB page controls.
 
+Show 25 chapters per page, spaced First/Previous and Next/Last controls, aligned ratings and no redundant saved labels. Only show synopsis reload when recovery is needed. Use dynamic TML - Page name browser titles.
+
 Publication ribbons are separate from personal reading shelf state. Do not label a manga Finished solely because its publication is complete.
 
 ## Master and analytics
 
-Use the Novel Settings2 control and the full-width Master tab layout. Analytics is password-free; owner source corrections remain protected.
+Use the Novel Settings2 control and full-width Master layout with compact unlock, searchable records table and 25-record batches. Analytics is password-free; owner source corrections remain protected.
 
 The Analytics landing view follows the Novel composition:
 - Active app time, Reading time, Offline app time and Today metrics.
@@ -56,6 +60,10 @@ The Analytics landing view follows the Novel composition:
 - Most read manga list.
 - Compact device-only privacy controls.
 - Manga-specific catalogue and journal insights remain available under a collapsed More manga insights disclosure.
+
+## Journal
+
+Prefer guided upload, readable summary and explicit confirmation; hide advanced mapping by default. Compare duplicate versions grouped by title with differences and original worksheet/row. Separate unclear statuses and never invent or overwrite records. See MANGA_READING_JOURNAL.md.
 
 ## Notifications and feedback
 

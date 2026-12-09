@@ -24,11 +24,11 @@ The implementation lives in:
 ## Implemented read boundary
 
 1. OAuth uses state and PKCE, confidential code exchange and exact owner identity verification.
-2. Session data is encrypted in a Secure, HttpOnly, origin-bound cookie.
+2. Session data, including eligible provider refresh credentials, is encrypted in a Secure, HttpOnly, origin-bound cookie. PR #83 adds same-origin renewal without scope escalation and explicit sign-out revocation attempts. No implicit Novel SSO.
 3. GET /api/library authenticates the owner, resolves the immutable HF dataset revision and returns the complete validated data/library.json catalogue. Normal catalogue filtering remains in memory.
 4. GET /api/media/cover, /manifest and /page require the owner session. The browser validates canonical manga/chapter/page membership from the authenticated catalogue/manifest; canonical asset requests carry the immutable revision and validated descriptor. The server validates descriptor bounds, ID-derived path, MIME, byte length and SHA-256. It does not re-resolve the moving main revision or refetch catalogue/manifest for each canonical asset. Legacy requests without pinned descriptors retain server-side catalogue/manifest membership checks.
 5. Private responses are no-store. The service worker excludes /api/*.
-6. Verified private covers may be cached in bounded IndexedDB for faster repeat display; logout clears this cache. Private chapter pages are not downloaded for offline use.
+6. Verified private covers may be cached in bounded IndexedDB for faster repeat display; logout clears this cache; server reuse requires fresh provider permission. Private chapter pages are not downloaded for offline use.
 7. The reader makes chapter-manifest and page-asset requests when the user opens a chapter. This is distinct from per-manga catalogue metadata fetching.
 
 ## Implemented owner metadata correction boundary
@@ -44,12 +44,13 @@ The app has a separate Master owner grant. It requires:
 
 The currently supported source fields are title, creators and publicationStatus. The update preserves manga/chapter/page IDs and keeps the public slug stable when title changes. No other source fields are editable through this API.
 
-Analytics and personal annotations do not require this owner passphrase and remain browser-local. Media upload, original deletion, bulk migration and media backups remain the Storage Controller's responsibility.
+Analytics and archive-local personal annotations do not require this passphrase and remain browser-local. Independent Journal and synopsis writes use the separate fixed-path private HF JSON boundary (ADR-010), requiring owner session and write scope but not the Master passphrase. Media upload, original deletion, bulk migration and media backups remain the Storage Controller's responsibility.
 
 ## Security and operational consequences
 
 - Read and write OAuth flows are separate. A read-only session cannot perform a source correction.
 - Cloudflare secrets must never be stored in VITE_* variables, GitHub source or public logs.
+- Provider redirects cannot forward credentials to another origin; OAuth exchange and write requests refuse redirects. Rate limits are bounded per isolate, not a distributed WAF. See docs/SECURITY.md for remaining limitations.
 - The gateway must remain same-origin; do not add arbitrary remote URL fetching or an open proxy.
 - Revision conflicts fail closed and require refresh/review.
 - Do not infer that a configured-looking UI proves Cloudflare secrets, OAuth scopes or a real private dataset commit are working.

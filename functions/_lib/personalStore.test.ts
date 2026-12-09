@@ -25,7 +25,7 @@ beforeEach(async()=>{
    return value===undefined?new Response('Entry not found',{status:404,headers:{'X-Error-Code':'EntryNotFound'}}):new Response(value);
   }
   if(url.pathname==='/api/datasets/'+REPO+'/commit/main'){
-   expect(init?.method).toBe('POST');expect(init?.redirect).toBe('error');
+   expect(init?.method).toBe('POST');expect(init?.redirect).toBe('manual');
    const ops=String(init?.body).trim().split('\n').map(line=>JSON.parse(line));
    expect(ops).toHaveLength(2);expect(ops[0].key).toBe('header');expect(ops[1].key).toBe('file');
    const {parentCommit}=ops[0].value,{path:target,content,encoding}=ops[1].value;

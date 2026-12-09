@@ -89,6 +89,7 @@ async function main() {
   // Security boundary: a public SPA shell must never replace a private API response.
   await check('Private HF API rejects anonymous reads', async () => {
     for (const route of ['/api/auth/session','/api/library',
+      '/api/journal','/api/journal/backup/export','/api/synopsis/mng_securitytest','/api/master?action=status','/api/media/cover?mangaId=mng_aaaaaaaa',
       '/api/media/manifest?mangaId=mng_aaaaaaaa&chapterId=ch_aaaaaaaa',
       '/api/media/page?mangaId=mng_aaaaaaaa&chapterId=ch_aaaaaaaa&pageId=pg_aaaaaaaa&revision='+('a'.repeat(40))]) {
       const response = await fetch(origin+route,{
@@ -98,6 +99,16 @@ async function main() {
          !response.headers.get('Cache-Control')?.includes('no-store')) {
         throw new Error(route+' did not return private 401 JSON (status '+response.status+')');
       }
+    }
+  });
+  await check('Private mutations reject anonymous requests', async () => {
+    for(const [path,method,marker] of [
+      ['/api/auth/renew','POST','renew'],['/api/journal','POST','journal'],
+      ['/api/journal/import/commit','POST','journal'],['/api/journal/backup/restore','POST','journal'],
+      ['/api/synopsis/mng_securitytest','PUT','synopsis'],['/api/master?action=unlock','POST','master-controls']
+    ]){
+      const response=await fetch(origin+path,{method,headers:{Origin:origin,'X-Taiyou-Request':marker,'Content-Type':'application/json'},body:'{}',redirect:'manual',cache:'no-store',signal:AbortSignal.timeout(15000)});
+      if(response.status!==401||!response.headers.get('Cache-Control')?.includes('no-store'))throw Error(path+' did not deny anonymous mutation');
     }
   });
   await check('Production OAuth redirects to Hugging Face only', async () => {

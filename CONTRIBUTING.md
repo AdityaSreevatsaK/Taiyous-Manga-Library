@@ -48,13 +48,13 @@ Never claim tests passed unless the exact command/workflow completed successfull
 - VITE_* variables are public. Store secrets only in Cloudflare Pages Functions runtime configuration.
 - Private catalogue/media reads must use the authenticated same-origin gateway.
 - Do not add N+1 metadata fetches: load the complete catalogue once and filter locally. Per-cover, per-manifest and per-page requests are expected media requests.
-- Personal progress/annotations/collections/analytics remain browser-local. Automatic sync is not implemented.
+- Archived-manga progress/annotations/collections/analytics remain browser-local. Journal and synopsis use private HF JSON, fixed paths, explicit write scope and revision checks. No D1 setup. Never write actual private data during development or CI.
 - The Storage Controller owns imports, media upload, backup, migration and original-media deletion. Do not edit it or the private dataset as part of a Reader task.
 - Destructive data changes, expanded OAuth scopes, production secret changes and permanent deletion require explicit owner approval.
 
 ## User experience
 
-Preserve the approved Taiyou's Manga Library branding, six visible shelves, six themes, cloud indicator placement, three-cover Home hero, Novel-style shared chrome, Master/analytics composition and continuous whole-chapter vertical reader. Do not copy Novel EPUB controls or auth/storage. Use accessible controls, visible focus, meaningful states and no browser-native alert/confirm dialogs.
+Preserve the approved Taiyou's Manga Library branding, six visible shelves plus separate Journal, eight themes, cloud indicator placement, three-cover Home hero, Novel-style shared chrome, Master/analytics composition and continuous whole-chapter vertical reader. Do not copy Novel EPUB controls, cookies or credentials. Maintain independent equivalent session renewal and private JSON patterns. Use accessible controls, visible focus, meaningful states and no browser-native alert/confirm dialogs.
 
 ## Pull requests and releases
 

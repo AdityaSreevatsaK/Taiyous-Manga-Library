@@ -1,7 +1,8 @@
-import {useEffect,useMemo,useState,type FormEvent,type MouseEvent,type ReactNode} from 'react';
+import {Fragment,useEffect,useMemo,useState,type FormEvent,type MouseEvent,type ReactNode} from 'react';
 import type {MangaEntry,MangaProgress} from '../domain/types';
 import type {PersonalAnnotation,AnnotationPatch} from '../domain/personalAnnotations';
 import type {PersonalShelf,ShelfSelection} from '../domain/personalShelves';
+import {LockKeyholeIcon,SearchIcon,ShieldCheckIcon} from './SharedLibraryIcons';
 import {MangaMasterRecordEditor} from './MangaMasterRecordEditor';
 import {getMangaMasterStatus,lockMangaMaster,saveMangaPublication,unlockMangaMaster,
   type MangaMasterStatus,type MangaMetadataPatch} from '../data/masterGateway';
@@ -43,7 +44,7 @@ export function MangaMasterControls({connected,checking,owner,refreshing,entries
   offlineChapterIds,analytics,collectionManager,view,overviewHref,analyticsHref,onView,
   onReading,onOpenAnalyticsDetails,analyticsDetailHref,onRefresh,backHref,onBack,hrefFor,onOpenDetails}:Props){
   const [search,setSearch]=useState('');
-  const [limit,setLimit]=useState(30);
+  const [limit,setLimit]=useState(25);
   const [expanded,setExpanded]=useState<string|null>(null);
   const [grant,setGrant]=useState<MangaMasterStatus|null>(null);
   const [ownerPassphrase,setOwnerPassphrase]=useState('');
@@ -89,8 +90,6 @@ export function MangaMasterControls({connected,checking,owner,refreshing,entries
         .some(value=>value.toLocaleLowerCase().includes(needle)))
       .sort((a,b)=>a.title.localeCompare(b.title));
   },[entries,search]);
-  const rated=entries.filter(entry=>annotations[entry.id]?.rating).length;
-  const started=entries.filter(entry=>progress[entry.id]).length;
   return <section className="manga-master-page" aria-labelledby="manga-master-title">
     <header className="manga-master-page-head">
       <div><p className="eyebrow">YOUR LIBRARY OVERVIEW</p>
@@ -104,11 +103,6 @@ export function MangaMasterControls({connected,checking,owner,refreshing,entries
       <a href={overviewHref} aria-current={view==='overview'?'page':undefined}
         onClick={event=>onView(event,'overview')}>Library management</a>
     </nav>
-    {view==='overview' && collectionManager && <section className="manga-master-panel manga-master-collections" aria-label="Personal collection management">
-      <h2>Personal collections</h2>
-      <p>Organise your private reading shelves and subcollections here. These personal collections stay on this device.</p>
-      {collectionManager}
-    </section>}
     {view==='analytics'?<MangaAnalyticsPanel analytics={analytics} entries={entries}
       detailHref={analyticsDetailHref}
       onOpenDetails={onOpenAnalyticsDetails} onReading={onReading}/>:
@@ -121,21 +115,21 @@ export function MangaMasterControls({connected,checking,owner,refreshing,entries
       <p className="manga-master-owner">Private catalogue connected as <strong>{owner??'the authenticated owner'}</strong></p>
       <section className="manga-master-panel manga-master-owner-panel" aria-label="Owner authorisation">
         <h2>Owner controls</h2>
-        <p>Personal ratings, notes, tags and reading progress can be managed on this device.
-          Source title, creator and publication corrections require the independent owner passphrase
-          and a Hugging Face write-authorised session. Analytics does not need this passphrase.</p>
+        <p>Unlock protected catalogue corrections. Personal reading records remain editable below.</p>
         {grant===null&&!grantError&&<p role="status">Checking protected owner access…</p>}
         {grant&&!grant.configured&&<p role="status">Cloud metadata editing is locked.
           Configure the TAIYOU_OWNER_PASSPHRASE Cloudflare Production secret (at least 16 characters)
           to enable protected catalogue corrections. Local personal controls remain available.</p>}
         {grant?.configured&&!grant.unlocked&&<form className="manga-master-unlock" onSubmit={event=>{void unlock(event);}}>
+          <LockKeyholeIcon size={25}/><h3>Unlock Master Controls</h3>
+          <p>Enter your independent owner passphrase. Access expires after ten minutes.</p>
           <label htmlFor="manga-owner-passphrase">Independent owner passphrase</label>
           <input id="manga-owner-passphrase" type="password" autoComplete="off"
             value={ownerPassphrase} onChange={event=>setOwnerPassphrase(event.target.value)} maxLength={256}/>
           <button type="submit" disabled={grantBusy||ownerPassphrase.length<16}>Unlock controls</button>
         </form>}
         {grant?.unlocked&&<div className="manga-master-unlocked">
-          <strong>Owner access verified</strong>
+          <strong><ShieldCheckIcon size={16}/> Owner access verified</strong>
           <button type="button" disabled={grantBusy} onClick={()=>{void lock();}}>Lock now</button>
         </div>}
         {grant&&!grant.writeScope&&<p className="manga-master-write-notice">
@@ -144,14 +138,8 @@ export function MangaMasterControls({connected,checking,owner,refreshing,entries
         {grantError&&<p role="alert" className="manga-master-edit-error">{grantError}</p>}
         {grantMessage&&<p role="status" className="manga-master-edit-success">{grantMessage}</p>}
       </section>
-      <div className="manga-master-summary" aria-label="Private catalogue summary">
-        <div><strong>{entries.length.toLocaleString()}</strong><span>Manga titles</span></div>
-        <div><strong>{started.toLocaleString()}</strong><span>Reading records</span></div>
-        <div><strong>{rated.toLocaleString()}</strong><span>Personal ratings</span></div>
-        <div><strong>{offlineChapterIds.size.toLocaleString()}</strong><span>Offline chapters</span></div>
-      </div>
       <section className="manga-master-panel" aria-labelledby="manga-master-storage">
-        <h2 id="manga-master-storage">Storage and synchronisation</h2>
+        <h2 id="manga-master-storage">Offline storage &amp; cloud catalogue</h2>
         <p>Your catalogue and artwork remain in your private Hugging Face dataset.
           Media uploads and complete manga deletion are performed through the Manga Storage Controller.</p>
         <div className="manga-master-actions">
@@ -189,49 +177,31 @@ export function MangaMasterControls({connected,checking,owner,refreshing,entries
       <section className="manga-master-panel" aria-labelledby="manga-master-records">
         <div className="manga-master-records-head"><div>
           <h2 id="manga-master-records">Manage manga records</h2>
-          <p>Expand a manga to edit rating, notes, personal tags, synopsis, shelf and reading progress. Cloud publication edits are available after owner verification; source media deletion remains with the Storage Controller.</p></div>
-          <label>Search master records
-            <input type="search" value={search} placeholder="Title, author or ID…"
-              onChange={event=>{setSearch(event.target.value);setLimit(30);}}/>
+          <p>Expand a manga to manage its metadata, rating, notes, tags and reading progress.</p></div>
+          <label className="manga-master-search"><SearchIcon size={16}/><input aria-label="Search master records" type="search" value={search} placeholder="Search title, author or ID…"
+              onChange={event=>{setSearch(event.target.value);setLimit(25);}}/>
           </label>
         </div>
-        {results.length?<div className="manga-master-record-list">
-          {results.slice(0,limit).map(entry=><article key={entry.id} className="manga-master-record">
-            <div><strong>{entry.title}</strong>
-              <span>{entry.creators.join(', ')||'Creator not supplied'}</span></div>
-            <span className="manga-master-publication">{entry.publicationStatus==='completed'?'Completed':
-              entry.publicationStatus==='ongoing'?'Ongoing':
-              entry.publicationStatus==='hiatus'?'On Hiatus':entry.publicationStatus==='dropped'?'Dropped':'Unknown'}</span>
-            <div className="manga-master-record-meta">
-              {entry.chapters.length} chapters
-              <span> · </span>
-              {progress[entry.id]?'In progress':'Not started'}
-              <span> · </span>
-              {annotations[entry.id]?.rating?annotations[entry.id]!.rating+'/10':'Unrated'}
-            </div>
-            <div className="manga-master-record-actions">
-              <button type="button" aria-expanded={expanded===entry.id}
-                aria-controls={'manga-master-edit-'+entry.id}
-                onClick={()=>setExpanded(current=>current===entry.id?null:entry.id)}>
-                {expanded===entry.id?'Close editor':'Edit record'}
-              </button>
-              <a className="manga-master-record-open" href={hrefFor(entry)}
-                onClick={event=>onOpenDetails(event,entry)}>Open details ↗</a>
-            </div>
-            {expanded===entry.id&&<div id={'manga-master-edit-'+entry.id}
-              className="manga-master-edit-container">
-              <MangaMasterRecordEditor entry={entry} annotation={annotations[entry.id]}
-                progress={progress[entry.id]} shelf={personalShelves[entry.id]}
-                onSaveAnnotation={onSaveAnnotation} onSetShelf={onSetShelf}
-                onResetProgress={onResetProgress}
-                canPublish={canPublish} onSavePublication={publish}/>
-            </div>}
-          </article>)}
-        </div>:<p role="status">No manga match your search.</p>}
-        {results.length>limit&&<button type="button" className="manga-master-show-more"
-          onClick={()=>setLimit(current=>current+30)}>
-          Show more ({results.length-limit} remaining)</button>}
+        {results.length?<div className="manga-master-table-scroll"><table className="manga-master-record-table">
+          <thead><tr><th scope="col">Manga</th><th scope="col">Publication</th><th scope="col">Reading</th><th scope="col">Rating</th><th scope="col">Actions</th></tr></thead>
+          <tbody>{results.slice(0,limit).map(entry=><Fragment key={entry.id}>
+            <tr className="manga-master-record-row"><td><strong>{entry.title}</strong><small>{entry.creators.join(', ')||'Creator not supplied'}</small></td>
+            <td>{entry.publicationStatus==='completed'?'Completed':entry.publicationStatus==='ongoing'?'Ongoing':entry.publicationStatus==='hiatus'?'On Hiatus':entry.publicationStatus==='dropped'?'Dropped':'Unknown'}</td>
+            <td>{personalShelves[entry.id]==='finished'?'Completed':progress[entry.id]?'In progress':'Not started'}<small>{entry.chapters.length} chapters</small></td>
+            <td>{annotations[entry.id]?.rating?annotations[entry.id]!.rating+'/10':'Unrated'}</td>
+            <td><div className="manga-master-record-actions">
+              <button type="button" aria-expanded={expanded===entry.id} aria-controls={'manga-master-edit-'+entry.id} onClick={()=>setExpanded(current=>current===entry.id?null:entry.id)}>{expanded===entry.id?'Close editor':'Edit record'}</button>
+              <a className="manga-master-record-open" href={hrefFor(entry)} onClick={event=>onOpenDetails(event,entry)}>Open details ↗</a>
+            </div></td></tr>
+            {expanded===entry.id&&<tr><td colSpan={5}><div id={'manga-master-edit-'+entry.id} className="manga-master-edit-container">
+              <MangaMasterRecordEditor entry={entry} annotation={annotations[entry.id]} progress={progress[entry.id]} shelf={personalShelves[entry.id]}
+                onSaveAnnotation={onSaveAnnotation} onSetShelf={onSetShelf} onResetProgress={onResetProgress} canPublish={canPublish} onSavePublication={publish}/>
+            </div></td></tr>}
+          </Fragment>)}</tbody></table></div>:<p role="status">No manga match your search.</p>}
+        <div className="manga-master-pages"><span>Showing {Math.min(limit,results.length)} of {results.length} records</span>
+        {results.length>limit&&<button type="button" className="manga-master-show-more" onClick={()=>setLimit(current=>current+25)}>Load more</button>}</div>
       </section>
     </>}
+    {view==='overview'&&collectionManager&&<section className="manga-master-panel manga-master-collections" aria-label="Personal collection management"><h2>Personal collections</h2>{collectionManager}</section>}
   </section>;
 }

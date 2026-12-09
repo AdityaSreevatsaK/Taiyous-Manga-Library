@@ -20,18 +20,18 @@ This is a current-session entry point, not a static claim that the code has not 
 - Product name: Taiyou's Manga Library.
 - Independent React/TypeScript/Vite app on Cloudflare Pages with same-origin Pages Functions.
 - Private dataset: AdityaSreevatsaK/Taiyous-Manga. The Storage Controller owns uploads, backups, migration and media deletion.
-- Manga uses a dedicated owner Hugging Face OAuth client and encrypted HttpOnly session. Do not reuse Novel Library auth/cookies.
+- Manga uses a dedicated owner Hugging Face OAuth client and encrypted HttpOnly session. Do not reuse Novel Library auth/cookies. Eligible sessions renew automatically without widening scopes; explicit logout attempts revocation. Preserve credential redirect isolation, bounded requests, permission-checked cover cache and offline CSP.
 - Initial/private catalogue load is one full GET /api/library snapshot. Search, tags, creators, shelves, collections and sorting are local. Avoid per-manga metadata N+1 calls.
 - Covers are lazy per-asset requests with verified bounded IndexedDB cache. Chapter manifests/pages load only for the chapter being read, through the authenticated gateway.
 - Private media is online-only. Only synthetic sample chapters support explicit offline downloads.
 - Whole chapter is one continuous vertical reader; Previous/Next move between chapters only.
-- Personal progress, preferences, shelves, annotations, tags, favourites, collections and analytics remain browser-local. Manual JSON backup is the transfer path; automatic sync is not implemented.
+- Personal progress, preferences, shelves, annotations, tags, favourites, collections and analytics remain browser-local. Manual JSON backup is the transfer path for these fields. Independent Journal and personal synopsis use private HF JSON with revision checks, not D1. Read docs/MANGA_READING_JOURNAL.md before changes.
 - Master Controls includes password-free Analytics and protected source metadata corrections (title, creators, publicationStatus only). Protected writes require the independent passphrase, HF write scope and revision guard.
 - Analytics is prospective, approximate, opt-out and device-only. The rolling 14-day paired chart labels dates every three days.
 
 ## Approved UX constraints
 
-Six visible shelves: Home, Currently Reading, Trying Out, Available Offline, Finished and All Manga. Analytics lives under Master. Six themes: Sepia default, Paper, Charcoal, Midnight, Ocean and Plum. Approved Sun mark, adjacent cloud indicator, three contained hero covers, Novel-style details/notifications/Master/analytics parity, centred footer and no browser-native alerts.
+Six visible shelves: Home, Currently Reading, Trying Out, Available Offline, Finished and All Manga. Analytics lives under Master. Eight themes: Sepia default, Paper, Charcoal, Midnight, Ocean, Plum, Night and Sage. Journal is a separate owner-only route; 25 chapter rows per page; TML browser tab titles; guided multi-sheet import and grouped conflict review; compact searchable Master table. Approved Sun mark, adjacent cloud indicator, three contained hero covers, Novel-style details/notifications/Master/analytics parity, centred footer and no browser-native alerts.
 
 ## Safety
 

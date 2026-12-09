@@ -109,6 +109,14 @@ PR #63 brought the Analytics landing view into close visual parity with Novel Li
 | #56–#62 | Master Controls, six visible shelves, local usage journal, per-title analytics and protected metadata editing |
 | #63–#64 | Novel-style Analytics dashboard and rolling calendar date labels |
 
+## Late November and December: Journal, cloud persistence and hardening
+
+- #73 implemented the independent Reading Journal, spreadsheet import, review and D1 acceptance. #79 aligned rating controls, limited chapter lists to 25 and made synopsis edits cloud-capable.
+- The owner rejected unnecessary D1 infrastructure; #80 moved persistence to fixed-path private HF JSON. Historical SQL is retained only as potential recovery evidence; no production D1 provisioning was verified.
+- #81 introduced TML tab titles and guided multi-worksheet import; #82 grouped duplicate versions and separated ambiguous statuses.
+- #74/#78 extended themes/details presentation. #75/#76 upgraded dependencies after CI; #83 aligned Master Controls, removed redundant status labels, spaced controls, implemented eligible session renewal and hardened security.
+- #83 hardened credential redirects, body bounds, sign-out revocation, permission checks before cached cover responses, offline CSP and isolate-local authentication limits. All six post-merge checks passed for 4139f71 on 6 December 2026. Owner-authenticated acceptance and account-level protections remain separate.
+
 ## Current versus historical source of truth
 
 For present implementation, use docs/PROJECT_STATUS.md and trace the source files it identifies. For architecture and contracts, use docs/ARCHITECTURE.md, docs/DATA_CONTRACTS.md, docs/HF_READONLY_CONNECTION.md and docs/SECURITY.md. For release evidence, use current GitHub Actions and docs/DEPLOYMENT.md. The 18–20 November reports remain archived for provenance and must not override current code.

@@ -277,14 +277,6 @@
  border-color:var(--editorial-accent);background:var(--editorial-soft)
 }
 .app-shell .manga-master-owner{font-size:12px;color:var(--editorial-muted)}
-.app-shell .manga-master-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 20px}
-.app-shell .manga-master-summary>div{
- display:flex;flex-direction:column;gap:7px;min-width:0;
- padding:16px;border:1px solid var(--editorial-line);
- background:var(--editorial-surface);border-radius:10px
-}
-.app-shell .manga-master-summary strong{font:650 28px/1.1 Georgia,serif;color:var(--editorial-ink)}
-.app-shell .manga-master-summary span{font-size:11px;color:var(--editorial-muted)}
 .app-shell .manga-master-panel{
  padding:22px;margin:18px 0;background:var(--editorial-surface);
  border:1px solid var(--editorial-line);border-radius:12px
@@ -307,22 +299,8 @@
  width:100%;border:1px solid var(--editorial-line);background:var(--editorial-paper);
  color:var(--editorial-ink);border-radius:8px;padding:10px 12px
 }
-.app-shell .manga-master-record{display:grid;align-items:center;gap:13px;
- grid-template-columns:minmax(160px,1.4fr) minmax(75px,.6fr) minmax(145px,.9fr) auto;
- border-top:1px solid var(--editorial-line);padding:12px 0
-}
-.app-shell .manga-master-record>div:first-child{min-width:0;display:grid;gap:5px}
-.app-shell .manga-master-record strong{overflow-wrap:anywhere;font-size:13px}
-.app-shell .manga-master-record>div:first-child span{color:var(--editorial-muted);font-size:11px;overflow-wrap:anywhere}
-.app-shell .manga-master-record-meta{font-size:11px;color:var(--editorial-muted)}
-.app-shell .manga-master-publication{font-size:11px}
 .app-shell .manga-master-show-more{margin-top:15px;min-height:42px;padding:8px 14px}
-@media(max-width:850px){
- .app-shell .manga-master-record{grid-template-columns:minmax(0,1fr) auto}
- .app-shell .manga-master-record-meta{grid-column:1;grid-row:2}
- .app-shell .manga-master-record-open{grid-column:2;grid-row:2}
- .app-shell .manga-master-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
-}
+
 @media(max-width:520px){
  .app-shell .manga-master-page{padding:24px 0 60px}
  .app-shell .manga-master-page-head,.app-shell .manga-master-records-head{flex-direction:column;align-items:stretch}
