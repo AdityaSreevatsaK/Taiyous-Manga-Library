@@ -104,3 +104,5 @@ Record device, OS/browser, tested commit SHA, Cloudflare smoke URL, steps and re
     npx playwright test --config playwright.cross-browser.config.ts
 
 Never remove a failing test or widen a bundle budget just to make CI green. Any budget change needs measured before/after output and a documented reason.
+
+`e2e/scroll-spine.spec.ts` runs in Chromium plus the focused Firefox/WebKit workflow. It checks eight theme tokens on root/nested navigation, persistence, native reader scrolling and picker styling, Chromium gradient/glow/width, Firefox standard colours and forced-colour fallback where supported. Real Safari/iOS visual hover, drag and touch acceptance remains separate from Playwright WebKit.

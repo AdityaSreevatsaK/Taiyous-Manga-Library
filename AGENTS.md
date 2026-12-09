@@ -48,6 +48,7 @@ Before implementation, produce a concise internal plan containing: observed bran
 
 - End-user branding is **Taiyou's Manga Library**, never "Taiyou's Personal Manga Library".
 - Six visible primary shelves, in order: Home, Currently Reading, Trying Out, Available Offline, Finished, All Manga. The legacy To Be Read state/URL remains supported where necessary but is not a primary navigation item. Analytics is inside the bookmarkable Master Controls route and does not require the owner passphrase. Journal is a separate private route, not a seventh primary shelf. Use TML - Page name browser titles, 25 chapters per details page, spaced controls, no redundant saved labels and compact Novel-style searchable Master records.
+- Preserve the CSS-only native glowing scroll spine in `src/scroll-spine.css` across all eight themes, document/reader and nested panels. No scrollbar tracking JavaScript or animation; retain standard-colour and forced-colour fallbacks. Follow Novel PR #157's native styling approach, not its EPUB scroll container.
 - Eight persisted themes: Sepia (default), Paper, Charcoal, Midnight, Ocean, Plum, Night and Sage. Opening the theme menu must not change the current theme.
 - Use the approved transparent Taiyou Sun mark and matching theme-aware favicon/PWA artwork.
 - Catalogue cloud control sits immediately after the brand wordmark and shows a truthful green/red connection dot. Cloud settings remain in the cloud menu; never fake connectivity.
