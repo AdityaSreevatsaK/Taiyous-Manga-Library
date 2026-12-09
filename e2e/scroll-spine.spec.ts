@@ -1,6 +1,18 @@
 import {test,expect,type Page} from '@playwright/test';
+import {readFileSync} from 'node:fs';
 
 const palettes={"sepia":"#94703e","paper":"#5d7688","charcoal":"#a5aeb6","midnight":"#638fd9","ocean":"#387ca0","plum":"#b480b6","night":"#929292","sage":"#527958"};
+// Firefox's headless environment can override native scrollbar widths to none.
+// Compare against an independent native control in the same browser, rather
+// than accepting a hidden application scrollbar unconditionally.
+async function nativeWidth(page:Page,width:'auto'|'thin'){
+ return page.evaluate(value=>{
+  const probe=document.createElement('div');
+  probe.style.cssText='position:fixed;left:-10000px;width:100px;height:100px;overflow:scroll;scrollbar-width:'+value;
+  document.body.append(probe);
+  try{return getComputedStyle(probe).scrollbarWidth;}finally{probe.remove();}
+ },width);
+}
 async function spine(page:Page,selector:string){
  return page.locator(selector).evaluate(el=>{
   const s=getComputedStyle(el),thumb=getComputedStyle(el,'::-webkit-scrollbar-thumb');
@@ -23,7 +35,7 @@ test('all eight palettes follow the active theme on the document and nested navi
     expect(style.standard).toBe('auto');expect(style.pseudoWidth).toBe(selector==='html'?'18px':'10px');
     expect(style.gradient).toContain('linear-gradient');expect(style.glow).toContain('inset');expect(style.radius).toBe('999px');
    }else if(browserName==='firefox'){
-    expect(style.standard).not.toBe('auto');expect(style.width).toBe(selector==='html'?'auto':'thin');
+    expect(style.standard).not.toBe('auto');expect(style.width).toBe(await nativeWidth(page,selector==='html'?'auto':'thin'));
    }
   }
  }
@@ -55,26 +67,31 @@ test('system high-contrast mode restores native unstyled scrollbars',async({page
  await page.emulateMedia({forcedColors:'active'});
  for(const selector of ['html','.manga-nav-links']){
   const style=await spine(page,selector);
-  expect(style.standard).toBe('auto');expect(style.width).toBe('auto');
+  expect(style.standard).toBe('auto');expect(style.width).toBe(await nativeWidth(page,'auto'));
   if(browserName==='chromium')expect(style.gradient).toBe('none');
  }
 });
 
 test('native thumb hover and active rules strengthen the glow without animation',async({page,browserName})=>{
- test.skip(browserName!=='chromium','Chromium exposes the native thumb rule CSSOM');
+ // Verify the authored rules directly, independently of browser CSSOM
+ // serialisation/minification. The all-theme test verifies the actual computed
+ // normal gradient and inset shadow in Chromium.
+ const source=readFileSync('src/scroll-spine.css','utf8');
+ const normal=source.match(/::\-webkit-scrollbar-thumb\s*\{([^}]+)\}/)?.[1];
+ const interaction=source.match(/::\-webkit-scrollbar-thumb:hover\s*,[^{}]*::\-webkit-scrollbar-thumb:active\s*\{([^}]+)\}/)?.[1];
+ expect(normal).toBeDefined();expect(interaction).toBeDefined();
+ expect(normal).toMatch(/box-shadow:\s*inset 0 0 4px 1px/);
+ expect(interaction).toMatch(/box-shadow:\s*inset 0 0 5px 2px/);
+ expect(source).not.toMatch(/(?:animation|transition|scroll-behavior)\s*:/);
+ expect(source).toMatch(/scrollbar-width:thin/);
+ expect(source).toMatch(/html,\.app-shell \.reader-shell:fullscreen\{scrollbar-width:auto\}/);
+ expect(source).toMatch(/@media \(forced-colors:active\)[^}]*scrollbar-width:auto;scrollbar-color:auto/);
  await page.goto('/');
  await expect(page.locator('.app-shell')).toBeVisible();
- const rules=await page.evaluate(()=>{
-  const matches:string[]=[];
-  function walk(list:CSSRuleList){for(const rule of Array.from(list)){
-   if(rule instanceof CSSStyleRule&&rule.selectorText.includes('::-webkit-scrollbar-thumb'))matches.push(rule.cssText);
-   if('cssRules' in rule)walk((rule as CSSGroupingRule).cssRules);
-  }}
-  for(const sheet of Array.from(document.styleSheets)){try{walk(sheet.cssRules);}catch{/* cross-origin sheets are unrelated */}}
-  return matches;
- });
- const normal=rules.find(rule=>rule.includes('linear-gradient')&&rule.includes('box-shadow'));
- const hover=rules.find(rule=>rule.includes('::-webkit-scrollbar-thumb:hover')&&rule.includes('::-webkit-scrollbar-thumb:active'));
- expect(normal).toContain('4px 1px');expect(hover).toContain('5px 2px');
- expect([normal,hover].join(' ')).not.toMatch(/(?:animation|transition)\\s*:/);
+ if(browserName==='chromium'){
+  const style=await spine(page,'html');
+  expect(style.glow).toContain('inset');
+  expect(style.glow).toContain('4px 1px');
+  expect(style.gradient).toContain('linear-gradient');
+ }
 });
