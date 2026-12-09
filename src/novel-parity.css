@@ -121,7 +121,7 @@
   background:var(--editorial-surface);color:var(--editorial-ink);
 }
 .app-shell .manga-nav-links{display:flex;gap:clamp(2px,.65vw,10px);min-width:0;
-  flex:1 1 auto;overflow-x:auto;scrollbar-width:thin;scrollbar-color:var(--editorial-line) transparent}
+  flex:1 1 auto;overflow-x:auto}
 .app-shell .site-nav-link{
   display:flex;align-items:center;gap:5px;flex:0 0 auto;white-space:nowrap;
   min-height:54px;padding:10px clamp(6px,.75vw,13px);

@@ -82,3 +82,7 @@ Lazy-load off-screen covers, deduplicate image requests, use the bounded private
 ## 30 November 2026: Night, Sage and desktop details hero
 
 Night (#000000 canvas) and Sage (muted green) extend the existing six themes without changing stored IDs or defaults. Night changes the reader surround only, never inverts or filters original manga page pixels. The desktop details hero uses Novel's viewport-wide composition with a 24px outer gutter and cover up to 290px wide (2:3); the cards below remain constrained. Mobile retains its responsive layout.
+
+## Glowing native scroll spine
+
+Adapted from Novel Library [PR #157](https://github.com/AdityaSreevatsaK/Taiyous-Novel-Library/pull/157), using Manga's eight distinct palette tracks and thumb/glow colours in `src/scroll-spine.css`. Chromium/WebKit receive rounded static gradients and an inset glow that intensifies on hover/drag; Firefox receives native theme colours. Main document track is 18px, nested tracks 10px, fullscreen reader 12px where supported. Ordinary manga reading scrolls the document, not an EPUB container. All app descendants inherit the palette, including lazy Journal/Master panels. Forced colours restore native controls. Mobile/OS overlay visibility remains browser-controlled. No custom scrolling, animation, extra JS, reader position or data changes. Physical Safari/mobile appearance still requires device acceptance.

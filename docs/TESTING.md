@@ -104,3 +104,9 @@ Record device, OS/browser, tested commit SHA, Cloudflare smoke URL, steps and re
     npx playwright test --config playwright.cross-browser.config.ts
 
 Never remove a failing test or widen a bundle budget just to make CI green. Any budget change needs measured before/after output and a documented reason.
+
+`e2e/scroll-spine.spec.ts` runs in Chromium plus the focused Firefox/WebKit workflow. It checks eight theme tokens on root/nested navigation, persistence, native reader scrolling and picker styling, Chromium gradient/glow/width, Firefox standard colours and forced-colour fallback where supported. Real Safari/iOS visual hover, drag and touch acceptance remains separate from Playwright WebKit.
+
+Scroll-spine CI measured core CSS 165.3 KiB (29.3 KiB gzip), compared with 162.5 KiB (28.8 KiB gzip) on master. Core CSS budget is 166 KiB / 29.5 KiB gzip; JavaScript and lazy Journal budgets are unchanged. Reassess against measured assets, not by bypassing checks.
+
+Headless Firefox may report `scrollbar-width: none` for native controls; compare the application against an independent native-width probe in the same engine, and assert the authored standard/forced-colour declarations separately. The hover/drag test verifies source declarations independently of minifier/CSSOM serialisation; the gradient and either exact authored inset-glow strength are also checked on the rendered Chromium app, because native pseudo-state is browser-controlled. Both resting and interaction strengths are independently mandatory in the stylesheet. Actual native hover/drag paint and physical-device appearance remain manual acceptance items.
