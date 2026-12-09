@@ -2,6 +2,9 @@ import {test,expect,type Page} from '@playwright/test';
 import {readFileSync} from 'node:fs';
 
 const palettes={"sepia":"#94703e","paper":"#5d7688","charcoal":"#a5aeb6","midnight":"#638fd9","ocean":"#387ca0","plum":"#b480b6","night":"#929292","sage":"#527958"};
+const tracks:Record<string,string>={"sepia":"#efe4d1","paper":"#f3f5f5","charcoal":"#23292e","midnight":"#12243a","ocean":"#dcecf6","plum":"#2a2134","night":"#000000","sage":"#dce7d7"};
+// Vite's CSS minifier may serialise equivalent colours with short hex.
+function canonicalHex(value:string){return value.toLowerCase().replace(/^#([0-9a-f])([0-9a-f])([0-9a-f])$/, '#$1$1$2$2$3$3');}
 // Firefox's headless environment can override native scrollbar widths to none.
 // Compare against an independent native control in the same browser, rather
 // than accepting a hidden application scrollbar unconditionally.
@@ -30,7 +33,7 @@ test('all eight palettes follow the active theme on the document and nested navi
   await expect(page.locator('.app-shell')).toHaveClass(new RegExp('theme-'+id));
   for(const selector of ['html','.manga-nav-links']){
    const style=await spine(page,selector);
-   expect(style.colour).toBe(colour);expect(style.track).toMatch(/^#[a-f0-9]{6}$/);
+   expect(canonicalHex(style.colour)).toBe(colour);expect(canonicalHex(style.track)).toBe(tracks[id]);
    if(browserName==='chromium'){
     expect(style.standard).toBe('auto');expect(style.pseudoWidth).toBe(selector==='html'?'18px':'10px');
     expect(style.gradient).toContain('linear-gradient');expect(style.glow).toContain('inset');expect(style.radius).toBe('999px');

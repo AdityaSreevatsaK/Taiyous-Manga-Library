@@ -93,6 +93,9 @@ test('shelf notifications match Novel Library appearance, auto-dismiss and leave
   const toast=page.locator('.collection-change-toast');
   await expect(toast).toContainText('Trying Out');
   await expect(toast).toContainText('Saved to your personal library on this device');
+  // Measure the settled toast position, not an intermediate frame of its
+  // existing entrance animation (starts 7px above the final 66px anchor).
+  await expect.poll(()=>toast.evaluate(el=>getComputedStyle(el).transform)).toBe('none');
   const appearance=await toast.evaluate(el=>{
     const s=getComputedStyle(el),r=el.getBoundingClientRect();
     return {background:s.backgroundColor,color:s.color,borderRadius:s.borderRadius,
