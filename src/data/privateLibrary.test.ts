@@ -15,6 +15,10 @@ describe('browser private catalogue connection',()=>{
    expect(await fetchPrivateLibrary()).toMatchObject({status:'connected'});
    expect(spy.mock.calls.map(x=>x[0])).toEqual(['/api/library','/api/auth/renew','/api/library']);
  });
+ it('does not misreport a temporary renewal failure as a missing sign-in',async()=>{
+   vi.spyOn(globalThis,'fetch').mockResolvedValueOnce(new Response('',{status:401})).mockResolvedValueOnce(new Response('',{status:503}));
+   expect(await fetchPrivateLibrary()).toMatchObject({status:'unavailable',message:expect.stringContaining('Retry the connection')});
+ });
  it('serialises same-tab renewal and sign-out operations',async()=>{
   const order:string[]=[];let release!:()=>void;
   const gate=new Promise<void>(resolve=>{release=resolve;});

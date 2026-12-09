@@ -336,7 +336,8 @@ export default function App({ initialDemo = true }: { initialDemo?: boolean } = 
     const request=new AbortController();controller=request;
     const timer=window.setTimeout(()=>request.abort(),30_000);
     void fetchPrivateLibrary(request.signal).then(async result => {
-      if (!live||cloudSignedOut.current||request.signal.aborted) return;
+      if (!live||cloudSignedOut.current) return;
+      if(request.signal.aborted)throw Error('Startup timed out');
       setCloud(oauthFailure && result.status!=='connected'
         ? {...result,message:'Hugging Face sign-in was not completed (' + oauthFailure.slice(0,40) + '). Please try again.'}
         : result);

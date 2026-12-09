@@ -37,3 +37,13 @@ test('no existing session leaves manual recovery available without redirect or i
  await expect(page.getByRole('link',{name:'Sign in with Hugging Face'})).toHaveAttribute('href','/api/auth/login');
  await expect(page).toHaveURL(/\/$/);
 });
+
+test('sample catalogue remains accessible after anonymous session discovery completes',async({page})=>{
+ await page.route('**/api/library',r=>r.fulfill({status:401,json:{connected:false}}));
+ await page.route('**/api/auth/renew',r=>r.fulfill({status:401,json:{connected:false}}));
+ await page.goto('/');
+ await expect(page.getByRole('heading',{name:/Every panel holds a story/})).toBeVisible();
+ for(const selector of ['.editorial-grand','.editorial-journal','.editorial-shelves','.editorial-all-books','.manga-theme-swatches','.manga-nav-links'])await expect(page.locator(selector)).toBeVisible();
+ await page.locator('.cloud-status-toggle').click();
+ await expect(page.getByText('Sample stories are fictional.',{exact:false})).toBeVisible();
+});
