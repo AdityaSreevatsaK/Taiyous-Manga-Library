@@ -59,3 +59,22 @@ test('system high-contrast mode restores native unstyled scrollbars',async({page
   if(browserName==='chromium')expect(style.gradient).toBe('none');
  }
 });
+
+test('native thumb hover and active rules strengthen the glow without animation',async({page,browserName})=>{
+ test.skip(browserName!=='chromium','Chromium exposes the native thumb rule CSSOM');
+ await page.goto('/');
+ await expect(page.locator('.app-shell')).toBeVisible();
+ const rules=await page.evaluate(()=>{
+  const matches:string[]=[];
+  function walk(list:CSSRuleList){for(const rule of Array.from(list)){
+   if(rule instanceof CSSStyleRule&&rule.selectorText.includes('::-webkit-scrollbar-thumb'))matches.push(rule.cssText);
+   if('cssRules' in rule)walk((rule as CSSGroupingRule).cssRules);
+  }}
+  for(const sheet of Array.from(document.styleSheets)){try{walk(sheet.cssRules);}catch{/* cross-origin sheets are unrelated */}}
+  return matches;
+ });
+ const normal=rules.find(rule=>rule.includes('linear-gradient')&&rule.includes('box-shadow'));
+ const hover=rules.find(rule=>rule.includes('::-webkit-scrollbar-thumb:hover')&&rule.includes('::-webkit-scrollbar-thumb:active'));
+ expect(normal).toContain('4px 1px');expect(hover).toContain('5px 2px');
+ expect([normal,hover].join(' ')).not.toMatch(/(?:animation|transition)\\s*:/);
+});
