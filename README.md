@@ -8,6 +8,7 @@ The existing Novel Library is a visual reference for approved shared chrome and 
 
 ## Current features
 
+- **Native scroll spine:** theme-aware rounded gradient and glow, with native browser fallbacks for the reader and internal panels.
 - **Editorial library:** three-cover featured Home, six visible primary shelves, eight themes (Sepia default), approved Sun branding, cloud status indicator and responsive details pages.
 - **Private catalogue:** dedicated Hugging Face OAuth and same-origin Cloudflare Pages Functions. The app loads the complete validated catalogue in one request, then filters tags, creators, shelves, collections, status and search locally.
 - **Private artwork and reader:** owner-authenticated, revision-pinned cover, chapter manifest and page endpoints with MIME/size/SHA validation. Covers load lazily and use a bounded verified IndexedDB cache.

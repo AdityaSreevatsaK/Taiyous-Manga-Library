@@ -1,0 +1,29 @@
+/* Native scroll spine adapted from Novel Library PR #157.
+   The document is the ordinary manga scroller; fullscreen reader and nested
+   panels scroll natively. Style all app descendants, including lazy panels,
+   without changing overflow, scroll position, touch handling or layout rules. */
+html{--library-scroll-track:#efe4d1;--library-scroll-thumb:#94703e;--library-scroll-hover:#765221;--library-scroll-glow:#d6ac69}
+:is(html:has(.theme-sepia),.app-shell.theme-sepia){--library-scroll-track:#efe4d1;--library-scroll-thumb:#94703e;--library-scroll-hover:#765221;--library-scroll-glow:#d6ac69}
+:is(html:has(.theme-paper),.app-shell.theme-paper){--library-scroll-track:#f3f5f5;--library-scroll-thumb:#5d7688;--library-scroll-hover:#3b596f;--library-scroll-glow:#a9c0df}
+:is(html:has(.theme-charcoal),.app-shell.theme-charcoal){--library-scroll-track:#23292e;--library-scroll-thumb:#a5aeb6;--library-scroll-hover:#d2dae0;--library-scroll-glow:#d6e1e7}
+:is(html:has(.theme-midnight),.app-shell.theme-midnight){--library-scroll-track:#12243a;--library-scroll-thumb:#638fd9;--library-scroll-hover:#a4c6ff;--library-scroll-glow:#99c2ff}
+:is(html:has(.theme-ocean),.app-shell.theme-ocean){--library-scroll-track:#dcecf6;--library-scroll-thumb:#387ca0;--library-scroll-hover:#245f80;--library-scroll-glow:#84c7e9}
+:is(html:has(.theme-plum),.app-shell.theme-plum){--library-scroll-track:#2a2134;--library-scroll-thumb:#b480b6;--library-scroll-hover:#e2b3df;--library-scroll-glow:#f1bdf0}
+:is(html:has(.theme-night),.app-shell.theme-night){--library-scroll-track:#000000;--library-scroll-thumb:#929292;--library-scroll-hover:#c7c7c7;--library-scroll-glow:#e5e5e5}
+:is(html:has(.theme-sage),.app-shell.theme-sage){--library-scroll-track:#dce7d7;--library-scroll-thumb:#527958;--library-scroll-hover:#345c3d;--library-scroll-glow:#a0c99b}
+:where(html,.app-shell,.app-shell *){scrollbar-width:thin;scrollbar-color:var(--library-scroll-thumb) var(--library-scroll-track)}
+html,.app-shell .reader-shell:fullscreen{scrollbar-width:auto}
+/* Non-auto standard properties override WebKit pseudo-elements. */
+@media not (forced-colors:active){
+ @supports selector(::-webkit-scrollbar){
+  :where(html,.app-shell,.app-shell *){scrollbar-width:auto;scrollbar-color:auto}
+  :where(html,.app-shell,.app-shell *)::-webkit-scrollbar{width:10px;height:10px}
+  html::-webkit-scrollbar{width:18px;height:11px}
+  .app-shell .reader-shell:fullscreen::-webkit-scrollbar{width:12px}
+  :where(html,.app-shell,.app-shell *)::-webkit-scrollbar-track,:where(html,.app-shell,.app-shell *)::-webkit-scrollbar-corner{background:var(--library-scroll-track)}
+  :where(html,.app-shell,.app-shell *)::-webkit-scrollbar-thumb{border:2px solid var(--library-scroll-track);border-radius:999px;background:linear-gradient(90deg,var(--library-scroll-thumb),var(--library-scroll-hover) 50%,var(--library-scroll-thumb));background-clip:padding-box;box-shadow:inset 0 0 4px 1px var(--library-scroll-glow)}
+  :where(html,.app-shell,.app-shell *)::-webkit-scrollbar-thumb:horizontal{background-image:linear-gradient(0deg,var(--library-scroll-thumb),var(--library-scroll-hover) 50%,var(--library-scroll-thumb))}
+  :where(html,.app-shell,.app-shell *)::-webkit-scrollbar-thumb:hover,:where(html,.app-shell,.app-shell *)::-webkit-scrollbar-thumb:active{box-shadow:inset 0 0 5px 2px var(--library-scroll-glow)}
+ }
+}
+@media (forced-colors:active){:where(html,.app-shell,.app-shell *){scrollbar-width:auto;scrollbar-color:auto}}

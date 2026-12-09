@@ -44,7 +44,7 @@ test('real per-series duration, reading actions and privacy controls appear in A
 test('Master edits personal records, protects progress reset and locks source metadata',async({page})=>{
  await mockOwner(page);
  await page.goto('/master');
- await expect(page.getByRole('heading',{name:'Master Controls'})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'Master Controls',level:1,exact:true})).toBeVisible();
  await expect(page.getByRole('heading',{name:'Owner controls'})).toBeVisible();
  await expect(page.getByLabel('Independent owner passphrase')).toBeVisible();
  await expect(page.getByRole('table')).toBeVisible();
