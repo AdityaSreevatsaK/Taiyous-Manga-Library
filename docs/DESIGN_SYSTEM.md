@@ -86,3 +86,7 @@ Night (#000000 canvas) and Sage (muted green) extend the existing six themes wit
 ## Glowing native scroll spine
 
 Adapted from Novel Library [PR #157](https://github.com/AdityaSreevatsaK/Taiyous-Novel-Library/pull/157), using Manga's eight distinct palette tracks and thumb/glow colours in `src/scroll-spine.css`. Chromium/WebKit receive rounded static gradients and an inset glow that intensifies on hover/drag; Firefox receives native theme colours. Main document track is 18px, nested tracks 10px, fullscreen reader 12px where supported. Ordinary manga reading scrolls the document, not an EPUB container. All app descendants inherit the palette, including lazy Journal/Master panels. Forced colours restore native controls. Mobile/OS overlay visibility remains browser-controlled. No custom scrolling, animation, extra JS, reader position or data changes. Physical Safari/mobile appearance still requires device acceptance.
+
+## Library startup
+
+Follow Novel's theme-aware centred opening screen: four-point symbol, product name and opening message. Render neither navigation nor sample/private content before the initial owner session/catalogue check resolves (including automatic eligible renewal). No artificial minimum display duration. Existing offline sample access remains available; unsuccessful checks release the gate with ordinary cloud recovery controls. Do not redirect to OAuth automatically or bypass explicit sign-out. A 30-second startup request budget bounds network waits, including direct bookmarked chapter preparation.

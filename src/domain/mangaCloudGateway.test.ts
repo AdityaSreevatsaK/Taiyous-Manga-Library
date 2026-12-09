@@ -1,7 +1,7 @@
 import {afterEach,describe,expect,it,vi} from 'vitest';
 import {onRequest as oauth} from '../../functions/api/auth/[action]';
 import {onRequest as library,parseCloudCatalogue} from '../../functions/api/library';
-import {ORIGIN,REPO,SESSION,configured,sessionCookie,type Env} from '../../functions/_lib/mangaAuth';
+import {ORIGIN,REPO,SESSION,configured,sessionCookie,getSession,MAX_SESSION_SECONDS,type Env} from '../../functions/_lib/mangaAuth';
 import {demoEntries} from '../data/fixtures';
 
 const env:Env={
@@ -75,7 +75,7 @@ describe('private Cloudflare OAuth read-only gateway',()=>{
      if(url.endsWith('/oauth/token')){
        expect(init?.headers).toMatchObject({Authorization:expect.stringMatching(/^Basic /)});
        expect(String(init?.body)).toContain('code_verifier=');
-       return new Response(JSON.stringify({access_token:token,scope:'openid profile read-repos',expires_in:3600}),{status:200});
+       return new Response(JSON.stringify({access_token:token,scope:'openid profile read-repos',expires_in:MAX_SESSION_SECONDS}),{status:200});
      }
      if(url.endsWith('/api/whoami-v2'))return Response.json({name:'AdityaSreevatsaK'});
      if(url.endsWith('/api/datasets/'+REPO))return Response.json({sha,private:true});
@@ -88,6 +88,7 @@ describe('private Cloudflare OAuth read-only gateway',()=>{
    expect(callback.status).toBe(303);
    expect(callback.headers.get('Location')).toBe(ORIGIN+'/');
    const sealed=callback.headers.get('Set-Cookie')!.match(/__Host-taiyou_manga_session=[^;]+/)?.[0];
+   expect(callback.headers.get('Set-Cookie')).toMatch(/Max-Age=259199[89]|Max-Age=2592000/);
    expect(sealed).toBeTruthy();
    expect(sealed).not.toContain(token);
    const status=await oauth({request:req('/api/auth/session',{headers:{Cookie:sealed!}}),env});
@@ -184,6 +185,22 @@ describe('private Cloudflare OAuth read-only gateway',()=>{
 });
 
 describe('bounded OAuth session renewal',()=>{
+ it('retains a provider-authorised 30-day token and remains valid three weeks later',async()=>{
+  const start=Date.now();const clock=vi.spyOn(Date,'now').mockReturnValue(start);
+  const cookie=await sessionCookie({access:token,owner:'AdityaSreevatsaK',expires:start+MAX_SESSION_SECONDS*1000,scope:'read-repos'},env);
+  expect(cookie).toContain('Max-Age=2592000');
+  clock.mockReturnValue(start+21*86400000);
+  expect(await getSession(req('/api/library',{headers:{Cookie:cookie.split(';')[0]!}}),env)).toMatchObject({access:token});
+  clock.mockReturnValue(start+31*86400000);
+  expect(await getSession(req('/api/library',{headers:{Cookie:cookie.split(';')[0]!}}),env)).toBeNull();
+ });
+ it('never extends a short-lived provider token without refresh authorisation',async()=>{
+  const start=Date.now();const clock=vi.spyOn(Date,'now').mockReturnValue(start);
+  const cookie=await sessionCookie({access:token,owner:'AdityaSreevatsaK',expires:start+3600000,scope:'read-repos'},env);
+  expect(cookie).toContain('Max-Age=3600');
+  clock.mockReturnValue(start+3600001);
+  expect(await getSession(req('/api/library',{headers:{Cookie:cookie.split(';')[0]!}}),env)).toBeNull();
+ });
  it('renews a sealed expired session and retains its existing scope',async()=>{
   const cookie=await sessionCookie({access:token,owner:'AdityaSreevatsaK',expires:Date.now()-1000,scope:'openid profile read-repos write-repos',refresh:'synthetic-refresh'},env);
   expect(cookie).toContain('Max-Age=2592000');expect(cookie).not.toContain('synthetic-refresh');

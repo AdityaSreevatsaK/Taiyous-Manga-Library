@@ -121,6 +121,7 @@ export default function App({ initialDemo = true }: { initialDemo?: boolean } = 
   const [chapterLoading, setChapterLoading] = useState<string | null>(null);
   const chapterOpenRequest = useRef(0);
   const cloudSignedOut=useRef(false);
+  const [openingLibrary,setOpeningLibrary]=useState(true);
   const lastAutoCatalogueCheck = useRef(Date.now());
   const [cloud, setCloud] = useState<CloudRead | {status:'checking';message:string}>({
     status:'checking',message:'Checking private library connection…',
@@ -231,7 +232,7 @@ export default function App({ initialDemo = true }: { initialDemo?: boolean } = 
   const tabTitle=screen.kind==='catalogue'?(screen.section==='home'?'Home Page':screen.section==='library'&&advancedOpen?'Advanced Search':labels[screen.section]):
     screen.kind==='master'?(screen.view==='analytics'?'Analytics':'Master Controls'):
     screen.kind==='journal'?'Reading Journal':screen.kind==='not-found'?'Page unavailable':entry?.title??'Manga Library';
-  useEffect(()=>{document.title='TML - '+tabTitle;},[tabTitle]);
+  useEffect(()=>{document.title='TML - '+(openingLibrary?'Opening library':tabTitle);},[tabTitle,openingLibrary]);
   const onShelf = (item: MangaEntry, section: CatalogueSection) => {
     if (section === 'reading') return !!progress[item.id] && personalShelves[item.id] !== 'finished' &&
       personalShelves[item.id] !== 'trying' && personalShelves[item.id] !== 'to-read';
@@ -324,15 +325,19 @@ export default function App({ initialDemo = true }: { initialDemo?: boolean } = 
     .slice(0, 4);
 
   useEffect(() => {
-    const controller = new AbortController();
+    let controller:AbortController|undefined;
     let live = true;
     const oauthFailure = new URL(window.location.href).searchParams.get('oauth_error');
     let running=false,connectedOnce=false;
     const connect=()=>{
     if(!live||running||connectedOnce||cloudSignedOut.current)return;
+    if(!navigator.onLine){setCloud({status:'unavailable',message:'Device offline. Your sample reader remains available.'});setOpeningLibrary(false);return;}
     running=true;
-    void fetchPrivateLibrary(controller.signal).then(result => {
+    const request=new AbortController();controller=request;
+    const timer=window.setTimeout(()=>request.abort(),30_000);
+    void fetchPrivateLibrary(request.signal).then(async result => {
       if (!live||cloudSignedOut.current) return;
+      if(request.signal.aborted)throw Error('Startup timed out');
       setCloud(oauthFailure && result.status!=='connected'
         ? {...result,message:'Hugging Face sign-in was not completed (' + oauthFailure.slice(0,40) + '). Please try again.'}
         : result);
@@ -353,8 +358,8 @@ export default function App({ initialDemo = true }: { initialDemo?: boolean } = 
             setScreen({kind:'not-found'});
           }else{
             setChapterLoading(bookmarked.chapterId);
-            void fetchPrivateChapter(item.id,bookmarked.chapterId,controller.signal).then(loaded=>{
-              if(!live)return;
+            await fetchPrivateChapter(item.id,bookmarked.chapterId,request.signal).then(loaded=>{
+              if(!live||cloudSignedOut.current||request.signal.aborted)return;
               if(bookmarked.pageIndex>=loaded.manifest.pages.length){
                 setScreen({kind:'not-found'});return;
               }
@@ -364,9 +369,9 @@ export default function App({ initialDemo = true }: { initialDemo?: boolean } = 
               setScreen({kind:'reader',id:item.id});
               recordMangaAction({kind:'chapter-opened',mangaId:item.id,chapterId:bookmarked.chapterId});
             }).catch(error=>{
-              if(!live)return;
+              if(!live||cloudSignedOut.current)return;
               setScreen({kind:'details',id:item.id});
-              setNotice(error instanceof Error?error.message:'Unable to open the bookmarked chapter.');
+              setNotice(request.signal.aborted?'Opening this chapter took too long. Please try again.':error instanceof Error?error.message:'Unable to open the bookmarked chapter.');
             }).finally(()=>{if(live)setChapterLoading(null);});
           }
         }else if(bookmarked.kind==='not-found'){
@@ -379,11 +384,11 @@ export default function App({ initialDemo = true }: { initialDemo?: boolean } = 
           setScreen({kind:'catalogue',section:bookmarked.kind});
         }
       }
-    }).catch(() => { if (live&&!cloudSignedOut.current) setCloud({status:'unavailable',message:'Unable to reach private library.'}); }).finally(()=>{running=false;});
+    }).catch(() => { if (live&&!cloudSignedOut.current) setCloud({status:'unavailable',message:'Unable to reach private library. Retry using cloud settings.'}); }).finally(()=>{window.clearTimeout(timer);running=false;if(live)setOpeningLibrary(false);});
     };
     connect();
     window.addEventListener('online',connect);
-    return () => { live=false; controller.abort();window.removeEventListener('online',connect); };
+    return () => { live=false; controller?.abort();window.removeEventListener('online',connect); };
   }, []);
   useEffect(()=>{
     const route=resolveAppRoute(currentBrowserRoute(),catalogue);
@@ -524,8 +529,8 @@ export default function App({ initialDemo = true }: { initialDemo?: boolean } = 
     return () => { window.removeEventListener('online', update); window.removeEventListener('offline', update); };
   }, []);
   useEffect(() => {
-    if (screen.kind === 'reader') readerRef.current?.focus();
-  }, [screen.kind]);
+    if (!openingLibrary&&screen.kind === 'reader') readerRef.current?.focus();
+  }, [screen.kind,openingLibrary]);
   useEffect(() => {
     const syncFullscreen = () => { if (!document.fullscreenElement) setImmersive(false); };
     document.addEventListener('fullscreenchange', syncFullscreen);
@@ -968,6 +973,14 @@ export default function App({ initialDemo = true }: { initialDemo?: boolean } = 
   const tagChanges=entry!==undefined &&
     JSON.stringify(personalTagDraft)!==JSON.stringify(annotations[entry.id]?.tags??[]);
   const progressForEntry = entry ? restoreProgress(entry, manifests, progress[entry.id]) : null;
+
+  if(openingLibrary)return <div className={'app-shell theme-'+preferences.theme}>
+    <main className="library-bootstrap" role="status" aria-live="polite">
+      <span aria-hidden="true" className="library-bootstrap-mark">✦</span>
+      <strong>Taiyou's Manga Library</strong>
+      <span>{cloud.status==='connected'?'Opening your chapter…':'Opening your library…'}</span>
+    </main>
+  </div>;
 
   return <div className={'app-shell theme-' + preferences.theme +
     (immersive && screen.kind === 'reader' ? ' reading-immersive' : '') +
