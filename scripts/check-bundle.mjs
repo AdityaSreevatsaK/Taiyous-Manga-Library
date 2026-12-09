@@ -15,7 +15,10 @@ const budgets = [
   { extension: '.js', limit: 365 * 1024 },
   // Rolling day/month labels add under 0.25 KiB of compressed CSS to the
   // measured 29 KiB baseline. Keep the limit tightly bounded.
-  { extension: '.css', limit: 163 * 1024, gzipLimit: 29.25 * 1024 },
+  // Scroll spine (#88): measured 165.3 KiB CSS / 29.3 KiB gzip,
+  // versus 162.5 / 28.8 KiB on master. Allow only this CSS growth;
+  // all JS and lazy Journal budgets stay unchanged.
+  { extension: '.css', limit: 166 * 1024, gzipLimit: 29.5 * 1024 },
   // Measured db178bd: Journal JS 24.78 kB (gzip 8.11 kB), CSS 1.89 kB
   // (gzip 0.74 kB). Aggregate 382.1/164.1 KiB; separate only the named
   // lazy-loaded route, retaining the prior budgets for every other asset.
