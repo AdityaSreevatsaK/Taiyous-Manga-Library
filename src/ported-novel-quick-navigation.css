@@ -167,7 +167,7 @@
 }
 .app-shell.is-manga-details .manga-details-main .manga-synopsis-card .detail-description{
  max-height:clamp(230px,42dvh,420px);margin:0;overflow-y:auto;
- overscroll-behavior-y:auto;scrollbar-width:thin;
+ overscroll-behavior-y:auto;
  padding-right:9px;white-space:pre-line;overflow-wrap:anywhere;
  color:var(--md-ink);font:16px/1.9 Georgia,"Times New Roman",serif
 }

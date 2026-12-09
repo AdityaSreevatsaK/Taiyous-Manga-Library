@@ -3,7 +3,7 @@ import { defineConfig, devices } from '@playwright/test';
 /** Limited Firefox and WebKit regression suite; full Chromium suite remains mandatory. */
 export default defineConfig({
   testDir: './e2e',
-  testMatch: 'cross-browser.spec.ts',
+  testMatch: ['cross-browser.spec.ts','scroll-spine.spec.ts'],
   timeout: 30000,
   expect: { timeout: 9000 },
   fullyParallel: false,
