@@ -22,6 +22,7 @@ export async function fetchPrivateLibrary(signal?:AbortSignal):Promise<CloudRead
    if(result.status===401){
      const renewed=await withCloudAuthLock(()=>fetch('/api/auth/renew',{...NO_CACHE,method:'POST',headers:{'X-Taiyou-Request':'renew'},signal}));
      if(renewed.ok)result=await fetch('/api/library',{...NO_CACHE,signal});
+     else if(renewed.status!==401)return {status:'unavailable',message:'Session renewal is temporarily unavailable. Retry the connection; do not sign out.'};
    }
    if(result.status===401 || result.status===404)return {status:'disconnected',
      message:'Sign in to load your private manga dataset.'};

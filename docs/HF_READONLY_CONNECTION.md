@@ -26,7 +26,7 @@ https://taiyous-manga-library.pages.dev/api/auth/callback
 
 The ordinary sign-in flow requests openid, profile and read-repos. The optional write sign-in at /api/auth/login-write requests openid, profile, read-repos and write-repos. The owner and exact dataset are checked server-side. The Novel Library's OAuth cookie is not shared with this origin.
 
-Eligible sealed sessions renew via same-origin POST /api/auth/renew without widening scopes. The provider-issued refresh credential may be retained for up to 30 days; access expiry is capped at eight hours. Legacy sessions may need one sign-in. Explicit logout attempts provider revocation and clears session, flow and Master cookies; failure is reported. No implicit Novel SSO.
+Eligible sealed sessions renew via same-origin POST /api/auth/renew without widening scopes. The provider-issued refresh credential may be retained for up to 30 days; access expiry honours the provider lifetime up to 30 days. Legacy sessions may need one sign-in. Explicit logout attempts provider revocation and clears session, flow and Master cookies; failure is reported. No implicit Novel SSO.
 
 The session token is stored in an encrypted, Secure, HttpOnly, origin-bound cookie. Browser JavaScript receives owner/repository/revision metadata only, never the bearer token.
 
@@ -123,3 +123,7 @@ It does not authenticate as the owner. Manual owner acceptance must separately v
 - protected source correction with write scope and revision guard, using a disposable/approved record.
 
 Record the tested commit SHA and actual result. Do not mark owner acceptance complete based only on UI presence or anonymous CI.
+
+Startup mirrors Novel Library: the themed opening screen stays visible during catalogue/session restoration and eligible renewal; no manual sign-in prompt during that check. Missing/revoked sessions still require explicit OAuth, and offline/failed checks release the screen rather than loop. Startup request budget is 30 seconds; no minimum animation delay.
+
+The Manga app has its own confidential OAuth client and cookie, unlike Novel's public-client configuration. Both now honour provider access-token expiry up to 30 days, with a 30-day renewable cookie when a refresh credential is issued. Renewal failure due to service availability is not treated as a missing login; retry without signing out. No scope escalation, credential sharing or token lifetime extension beyond provider validity. A previously discarded/expired token cannot be recovered; one fresh authorisation may be necessary. Actual provider token lifetime and owner browser acceptance remain unverified.

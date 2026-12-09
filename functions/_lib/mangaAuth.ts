@@ -3,6 +3,8 @@ export const REPO='AdityaSreevatsaK/Taiyous-Manga';
 export const CALLBACK=ORIGIN+'/api/auth/callback';
 export const SESSION='__Host-taiyou_manga_session';
 export const FLOW='__Host-taiyou_manga_flow';
+// Honour the provider lifetime, bounded to the same 30-day maximum as Novel.
+export const MAX_SESSION_SECONDS=30*86400;
 const te=new TextEncoder(),td=new TextDecoder();
 export interface Env{HF_REPO_ID?:string;HF_OWNER_USERNAME?:string;HF_CLIENT_ID?:string;HF_CLIENT_SECRET?:string;SESSION_SECRET?:string}
 export interface SessionData{access:string;owner:string;expires:number;scope?:string;refresh?:string}
@@ -40,12 +42,12 @@ export const validRefresh=(value:unknown):value is string=>typeof value==='strin
 export async function sessionCookie(s:SessionData,env:Env){
  const sealed=await seal(s,env,'manga-session:v1');
  if(sealed.length>3700&&s.refresh)return sessionCookie({...s,refresh:undefined},env);
- return cookie(SESSION,sealed,s.refresh?30*86400:Math.min(28800,Math.max(1,(s.expires-Date.now())/1000)));
+ return cookie(SESSION,sealed,s.refresh?MAX_SESSION_SECONDS:Math.min(MAX_SESSION_SECONDS,Math.max(1,(s.expires-Date.now())/1000)));
 }
 export async function readSession(req:Request,env:Env):Promise<SessionData|null>{if(!configured(env))return null;
  const s=await unseal<SessionData>(cv(req,SESSION),env,'manga-session:v1');return s&&typeof s.owner==='string'&&s.owner.toLowerCase()===env.HF_OWNER_USERNAME!.toLowerCase()&&
  typeof s.access==='string'&&s.access.startsWith('hf_')&&s.access.length<4500&&typeof s.expires==='number'&&
- Number.isFinite(s.expires)&&s.expires<=Date.now()+28801000&&s.expires>Date.now()-30*86400000&&(s.refresh===undefined||validRefresh(s.refresh))?s:null;}
+ Number.isFinite(s.expires)&&s.expires<=Date.now()+MAX_SESSION_SECONDS*1000+1000&&s.expires>Date.now()-MAX_SESSION_SECONDS*1000&&(s.refresh===undefined||validRefresh(s.refresh))?s:null;}
 export async function getSession(req:Request,env:Env):Promise<SessionData|null>{
  const s=await readSession(req,env);return s&&s.expires>Date.now()?s:null;
 }

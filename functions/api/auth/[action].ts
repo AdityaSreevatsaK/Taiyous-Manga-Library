@@ -1,4 +1,4 @@
-import {ORIGIN,REPO,CALLBACK,SESSION,FLOW,HEADERS,configured,production,random,challenge,
+import {ORIGIN,REPO,CALLBACK,SESSION,FLOW,HEADERS,MAX_SESSION_SECONDS,configured,production,random,challenge,
  flowCookie,getFlow,sessionCookie,getSession,readSession,validRefresh,clear,redirect,json,privateRepo,accountOwner,
  type Env} from '../../_lib/mangaAuth';
 
@@ -47,7 +47,7 @@ export async function onRequest({request,env}:Context):Promise<Response>{
      const username=await accountOwner(token.access_token,env);
      if(!username)return errorRedirect('wrong_account');
      if(!(await privateRepo(token.access_token)))return errorRedirect('dataset_access');
-     const expires=Date.now()+Math.min(28800,token.expires_in)*1000;
+     const expires=Date.now()+Math.min(MAX_SESSION_SECONDS,token.expires_in)*1000;
      return redirect(ORIGIN+'/',[clear(FLOW),await sessionCookie({access:token.access_token,owner:username,expires,scope:token.scope,...(validRefresh(token.refresh_token)?{refresh:token.refresh_token}:{})},env)]);
    }catch{return errorRedirect('login_failed');}
  }
@@ -72,7 +72,7 @@ export async function onRequest({request,env}:Context):Promise<Response>{
      if(!granted.includes('read-repos')||granted.some(s=>!prior.has(s)))return json({connected:false},401);
      const username=await accountOwner(token.access_token,env);
      if(!username||!await privateRepo(token.access_token))return json({connected:false},401);
-     const next={access:token.access_token,owner:username,expires:Date.now()+Math.min(28800,token.expires_in)*1000,scope:granted.join(' '),refresh:validRefresh(token.refresh_token)?token.refresh_token:previous.refresh};
+     const next={access:token.access_token,owner:username,expires:Date.now()+Math.min(MAX_SESSION_SECONDS,token.expires_in)*1000,scope:granted.join(' '),refresh:validRefresh(token.refresh_token)?token.refresh_token:previous.refresh};
      const result=json({connected:true});result.headers.append('Set-Cookie',await sessionCookie(next,env));return result;
    }catch{return json({connected:false},503);}
  }

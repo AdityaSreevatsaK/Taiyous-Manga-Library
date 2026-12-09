@@ -1,0 +1,49 @@
+import {test,expect} from '@playwright/test';
+const owner='AdityaSreevatsaK',repo='AdityaSreevatsaK/Taiyous-Manga';
+const connected={connected:true,owner,repo,entries:[],revision:'a'.repeat(40)};
+test('themed opening screen hides sign-in and sample UI while existing session restores',async({page})=>{
+ await page.addInitScript(()=>localStorage.setItem('taiyou-manga:reader-preferences',JSON.stringify({schemaVersion:1,mediaKind:'manga',preferences:{direction:null,fit:'page',theme:'night'}})));
+ let release!:()=>void;const wait=new Promise<void>(r=>{release=r});
+ await page.route('**/api/library',async r=>{await wait;await r.fulfill({json:connected});});
+ await page.goto('/');
+ const splash=page.locator('.library-bootstrap');
+ await expect(splash).toBeVisible();await expect(splash).toContainText("Taiyou's Manga Library");
+ await expect(splash).toContainText('Opening your library');
+ await expect(splash).toHaveCSS('background-color','rgb(0, 0, 0)');
+ await expect(page.locator('.site-header')).toHaveCount(0);
+ await expect(page.getByText('Sign in with Hugging Face',{exact:true})).toHaveCount(0);
+ release();
+ await expect(splash).toHaveCount(0);
+ await expect(page.getByRole('heading',{name:'Your manga library awaits'})).toBeVisible();
+ await expect(page.locator('.cloud-status-toggle')).toHaveAttribute('aria-label','Cloud settings, connected');
+ await expect(page).toHaveTitle('TML - Home Page');
+});
+test('eligible expired session renews before showing the library; no forced login',async({page})=>{
+ let reads=0,renewals=0;
+ await page.route('**/api/library',r=>{reads++;return r.fulfill(reads===1?{status:401,json:{connected:false}}:{json:connected})});
+ await page.route('**/api/auth/renew',r=>{renewals++;expect(r.request().method()).toBe('POST');return r.fulfill({json:{connected:true}})});
+ await page.goto('/journal');
+ await expect(page.getByRole('heading',{name:'Manga Reading Journal'})).toBeVisible();
+ await expect(page.locator('.library-bootstrap')).toHaveCount(0);
+ expect(reads).toBe(2);expect(renewals).toBe(1);
+ await expect(page).toHaveURL(/\/journal$/);
+});
+test('no existing session leaves manual recovery available without redirect or indefinite loading',async({page})=>{
+ await page.route('**/api/library',r=>r.fulfill({status:401,json:{connected:false}}));
+ await page.route('**/api/auth/renew',r=>r.fulfill({status:401,json:{connected:false}}));
+ await page.goto('/');
+ await expect(page.locator('.library-bootstrap')).toHaveCount(0);
+ await page.locator('.cloud-status-toggle').click();
+ await expect(page.getByRole('link',{name:'Sign in with Hugging Face'})).toHaveAttribute('href','/api/auth/login');
+ await expect(page).toHaveURL(/\/$/);
+});
+
+test('sample catalogue remains accessible after anonymous session discovery completes',async({page})=>{
+ await page.route('**/api/library',r=>r.fulfill({status:401,json:{connected:false}}));
+ await page.route('**/api/auth/renew',r=>r.fulfill({status:401,json:{connected:false}}));
+ await page.goto('/');
+ await expect(page.getByRole('heading',{name:/Every panel holds a story/})).toBeVisible();
+ for(const selector of ['.editorial-grand','.editorial-journal','.editorial-shelves','.editorial-all-books','.manga-theme-swatches','.manga-nav-links'])await expect(page.locator(selector)).toBeVisible();
+ await page.locator('.cloud-status-toggle').click();
+ await expect(page.getByText('Sample stories are fictional.',{exact:false})).toBeVisible();
+});

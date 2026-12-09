@@ -52,7 +52,7 @@ export function MangaCloudMenu({cloud,online,demo,count,onSample,onPrivate,onLog
           <button type="button" className="secondary"
             onClick={onLogout}>Sign out of Hugging Face</button>
         </>
-          :<a className="primary manga-oauth-link" href="/api/auth/login">Sign in with Hugging Face</a>}
+           :<>{cloud.status==='unavailable'&&<button type="button" className="secondary" onClick={()=>window.location.reload()}>Retry connection</button>}<a className="primary manga-oauth-link" href="/api/auth/login">Sign in with Hugging Face</a></>}
       </div>
       <div className="manga-cloud-divider"/>
       <p className="manga-cloud-overline">VIEWING</p>
