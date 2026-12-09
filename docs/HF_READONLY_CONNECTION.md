@@ -123,3 +123,5 @@ It does not authenticate as the owner. Manual owner acceptance must separately v
 - protected source correction with write scope and revision guard, using a disposable/approved record.
 
 Record the tested commit SHA and actual result. Do not mark owner acceptance complete based only on UI presence or anonymous CI.
+
+Startup mirrors Novel Library: the themed opening screen stays visible during catalogue/session restoration and eligible renewal; no manual sign-in prompt during that check. Missing/revoked sessions still require explicit OAuth, and offline/failed checks release the screen rather than loop. Startup request budget is 30 seconds; no minimum animation delay.

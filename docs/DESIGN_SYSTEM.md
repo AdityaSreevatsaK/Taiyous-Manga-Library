@@ -82,3 +82,7 @@ Lazy-load off-screen covers, deduplicate image requests, use the bounded private
 ## 30 November 2026: Night, Sage and desktop details hero
 
 Night (#000000 canvas) and Sage (muted green) extend the existing six themes without changing stored IDs or defaults. Night changes the reader surround only, never inverts or filters original manga page pixels. The desktop details hero uses Novel's viewport-wide composition with a 24px outer gutter and cover up to 290px wide (2:3); the cards below remain constrained. Mobile retains its responsive layout.
+
+## Library startup
+
+Follow Novel's theme-aware centred opening screen: four-point symbol, product name and opening message. Render neither navigation nor sample/private content before the initial owner session/catalogue check resolves (including automatic eligible renewal). No artificial minimum display duration. Existing offline sample access remains available; unsuccessful checks release the gate with ordinary cloud recovery controls. Do not redirect to OAuth automatically or bypass explicit sign-out. A 30-second startup request budget bounds network waits, including direct bookmarked chapter preparation.
