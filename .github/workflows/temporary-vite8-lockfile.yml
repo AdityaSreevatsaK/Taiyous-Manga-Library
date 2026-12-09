@@ -1,0 +1,29 @@
+name: Temporary Vite 8 lockfile validation
+on:
+  push:
+    branches: [maintenance/vite8-lockfile-preview]
+permissions:
+  contents: read
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Resolve pinned dependencies without lifecycle scripts
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Verify frozen lockfile install without lifecycle scripts
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Export public lockfile as numbered JSON chunks
+        run: |
+          node --input-type=module -e "import fs from 'node:fs'; const raw=fs.readFileSync('package-lock.json','utf8'); let i=0; for(let p=0;p<raw.length;p+=1000) console.log('LOCK_CHUNK '+(i++)+' '+JSON.stringify(raw.slice(p,p+1000))); console.log('LOCK_END '+i)"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: vite8-lockfile
+          path: package-lock.json
+          retention-days: 2
