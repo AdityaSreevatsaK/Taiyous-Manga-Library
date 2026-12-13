@@ -53,3 +53,7 @@ This is a dated evidence snapshot. Documentation-only commits may advance the SH
 5. Other archive-local state does not sync; no private chapter offline downloads, general original-media upload/deletion or automatic metadata enrichment. No automatic overwrite of existing Journal entries.
 
 See MANGA_READING_JOURNAL.md for import/storage contract; SECURITY.md for controls and limitations; TESTING.md for exact evidence and REAL_DEVICE_ACCEPTANCE.md for hardware results. Dated audit reports and PROJECT_HISTORY.md remain historical.
+
+## UI refinement release candidate
+
+The compact eight-theme selector and public Hub footer are implemented in this change; release acceptance remains conditional on the exact PR head and post-merge production checks. Existing theme identifiers, preferences, authentication and private data contracts are unchanged. Cloudflare Git integration remains the publishing mechanism.

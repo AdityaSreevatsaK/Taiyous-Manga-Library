@@ -1011,7 +1011,7 @@ export default function App({ initialDemo = true }: { initialDemo?: boolean } = 
             onSearch={()=>{setAdvancedOpen(true);goCatalogue('library');}}
             onCollection={filterPersonalCollection}/>}
       <div className="manga-details-top-controls">
-        <MangaThemeSwatches value={preferences.theme} compact
+        <MangaThemeSwatches value={preferences.theme}
           onChange={theme=>updatePreferences({...preferences,theme})}/>
       </div>
     </header>:<header className="site-header">
@@ -1788,8 +1788,11 @@ export default function App({ initialDemo = true }: { initialDemo?: boolean } = 
       </div>}
     </main>
     <footer className="site-credit-footer">
-      © {new Date().getFullYear()} Taiyou's Manga Library
-      <span aria-hidden="true">·</span> Created by Taiyou
+      {screen.kind!=='reader'&&<a className="site-hub-link" href="https://taiyous-shared-core.pages.dev/" rel="noreferrer">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 12H5m7 7-7-7 7-7"/></svg>
+        Back to Taiyou Hub
+      </a>}
+      <span className="site-credit-text">© {new Date().getFullYear()} Taiyou's Manga Library <span aria-hidden="true">·</span> Created by Taiyou</span>
     </footer>
     <MangaBackToTop/>
   </div>;

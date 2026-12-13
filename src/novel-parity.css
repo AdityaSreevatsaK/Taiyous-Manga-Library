@@ -54,23 +54,6 @@
 }
 .app-shell .manga-advanced-button:hover,
 .app-shell .manga-advanced-button[aria-expanded=true]{background:var(--editorial-paper);border-color:var(--editorial-accent)}
-.app-shell .manga-theme-swatches{
-  display:flex;gap:2px;align-items:center;padding:3px 4px;
-  border:1px solid var(--editorial-line);border-radius:999px;
-  background:var(--editorial-paper);flex:0 0 auto;
-}
-.app-shell .manga-theme-swatch{
-  display:grid;place-items:center;border:0;border-radius:50%;background:transparent;
-  width:27px;height:27px;padding:2px;flex:0 0 27px;color:var(--swatch-ink);
-}
-.app-shell .manga-theme-swatch:hover{background:var(--editorial-soft)}
-.app-shell .manga-theme-swatch.is-selected{outline:2px solid var(--editorial-accent);outline-offset:0}
-.app-shell .manga-theme-dot{
-  display:grid;place-items:center;width:21px;height:21px;border-radius:50%;
-  background:var(--swatch-bg);color:var(--swatch-ink);
-  border:1px solid #8392a44f;font-size:13px;line-height:1;font-weight:750;
-}
-.app-shell .manga-theme-swatch:focus-visible,
 .app-shell .manga-advanced-button:focus-visible{outline:3px solid var(--editorial-accent);outline-offset:3px}
 /* Same spot as the novel app's cloud icon. No disconnected badge across the header. */
 .app-shell .manga-cloud-menu{position:relative;flex:0 0 auto;color:var(--editorial-ink)}
@@ -162,8 +145,6 @@
   .app-shell .manga-topbar{flex-wrap:wrap;gap:9px;min-height:60px}
   .app-shell .manga-top-actions{flex:1 1 100%;width:100%;margin-left:0;justify-content:space-between}
   .app-shell .manga-global-search{width:auto;flex:1 1 100px;min-width:90px;max-width:none}
-  .app-shell .manga-theme-swatch{width:24px;height:24px;flex-basis:24px}
-  .app-shell .manga-theme-dot{width:19px;height:19px}
   .app-shell .manga-cloud-panel{
     position:fixed;top:70px;left:12px;right:12px;width:auto;max-height:calc(100dvh - 82px)
   }
@@ -185,9 +166,6 @@
   .app-shell .manga-wordmark-text strong{font-size:15px}
   .app-shell .manga-wordmark-text small{font-size:7px}
   .app-shell .manga-advanced-button{width:35px;min-width:35px}
-  .app-shell .manga-theme-swatches{padding:2px}
-  .app-shell .manga-theme-swatch{width:21px;height:21px;flex-basis:21px;padding:1px}
-  .app-shell .manga-theme-dot{width:17px;height:17px;font-size:10px}
 }
 /* Deprecated pre-editorial hero styles removed in favour of the current
    MangaEditorialHome (.editorial-grand) to preserve production CSS budgets. */
@@ -204,19 +182,6 @@
   display:block;width:36px;height:36px;object-fit:contain;filter:none;
 }
 .app-shell .manga-wordmark-text small{letter-spacing:.2em}
-.app-shell .manga-theme-swatches{
-  min-height:37px;box-sizing:border-box;
-  justify-content:flex-end;gap:3px;padding:3px 4px;
-  border-radius:999px;background:var(--editorial-surface);
-}
-.app-shell .manga-theme-swatch{width:28px;height:28px;flex-basis:28px}
-.app-shell .manga-theme-dot{
-  width:21px;height:21px;
-  border:1px solid #8090a644;box-shadow:inset 0 0 0 1px #ffffff18;
-}
-.app-shell .manga-theme-swatch.is-selected{
-  outline:2px solid var(--editorial-accent);outline-offset:0;
-}
 .app-shell .manga-nav-tools{gap:8px}
 .app-shell .manga-nav-tools .header-menu>summary{
   display:flex;align-items:center;justify-content:center;gap:6px;
@@ -315,14 +280,8 @@
 @media(max-width:740px){
   .app-shell .manga-logo-frame{width:34px;height:34px;flex-basis:34px}
   .app-shell .manga-logo-frame .taiyou-brand-mark{width:32px;height:32px}
-  .app-shell .manga-theme-swatches{gap:1px;padding:2px}
-  .app-shell .manga-theme-swatch{width:25px;height:25px;flex-basis:25px}
-  .app-shell .manga-theme-dot{width:19px;height:19px}
 }
 @media(max-width:390px){
-  .app-shell .manga-theme-swatches{gap:0}
-  .app-shell .manga-theme-swatch{width:21px;height:21px;flex-basis:21px;padding:1px}
-  .app-shell .manga-theme-dot{width:17px;height:17px}
 }
 
 /* 21 November: Master's surrounding UI mirrors Novel's analytics-first workspace.
@@ -438,11 +397,5 @@
  .app-shell .toolbar .search-label{grid-column:1}
 }
 
-/* Eight accessible swatches need a separate line on the smallest phones. */
-@media(max-width:400px){
- .app-shell .manga-top-actions{flex-wrap:wrap}
- .app-shell .manga-theme-swatches{margin-left:auto;max-width:100%}
- .app-shell .manga-global-search{flex:1 1 calc(100% - 50px)}
-}
 
 .app-shell .manga-journal-nav-item{display:flex;flex:0 0 auto}

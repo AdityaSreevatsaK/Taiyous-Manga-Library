@@ -677,17 +677,23 @@ test.describe('approved library navigation and personal presentation', () => {
   test('defaults to Sepia and supports eight persisted themes and matching branding', async ({page}) => {
     await page.goto('/');
     const theme=(name:string)=>page.getByRole('button',{name:'Use '+name+' theme'});
+    await page.getByRole('button',{name:/Choose colour theme/}).click();
     await expect(theme('Sepia')).toHaveAttribute('aria-pressed','true');
+    await page.keyboard.press('Escape');
     await expect(page.locator('.wordmark .brand-sun')).toHaveAttribute('src',/sun-light.webp/);
     for (const theme of ['paper','charcoal','midnight','ocean','plum','night','sage','sepia']) {
+      await page.getByRole('button',{name:/Choose colour theme/}).click();
       await page.getByRole('button',{name:'Use '+theme.charAt(0).toUpperCase()+theme.slice(1)+' theme'}).click();
       await expect(page.locator('.app-shell')).toHaveClass(new RegExp('theme-'+theme));
     }
+    await page.getByRole('button',{name:/Choose colour theme/}).click();
     await theme('Charcoal').click();
     await expect(page.locator('.wordmark .brand-sun')).toHaveAttribute('src',/sun-dark.webp/);
     await expect(page.locator('#taiyou-favicon')).toHaveAttribute('href',/favicon-dark.png/);
     await page.reload();
+    await page.getByRole('button',{name:/Choose colour theme/}).click();
     await expect(theme('Charcoal')).toHaveAttribute('aria-pressed','true');
+    await page.keyboard.press('Escape');
     const manifest=await page.request.get('/manifest.webmanifest');
     expect(manifest.ok()).toBe(true);
     expect((await manifest.json()).icons).toHaveLength(2);
@@ -1077,7 +1083,7 @@ test('mock authenticated empty HF dataset replaces sample catalogue with a truth
   await expect(page.getByRole('button',{name:'My library (0)'})).toBeVisible();
   await expect(page.getByRole('heading',{name:'Your manga library awaits'})).toBeVisible();
   await expect(page.locator('.book-card')).toHaveCount(0);
-  await expect(page.getByRole('button',{name:'Use Sepia theme'})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Choose colour theme, currently Sepia'})).toBeVisible();
   await expect(page.locator('.manga-cloud-menu')).toHaveAttribute('open','');
   await page.getByRole('button',{name:'Sign out of Hugging Face'}).click();
   await expect(page.getByRole('button',{name:'My library (0)'})).toBeVisible();
@@ -1111,6 +1117,7 @@ test('Novel editorial home is complete, readable and navigable at split-screen w
 test('editorial theme tokens cover all eight approved app palettes', async ({page}) => {
   await page.goto('/');
   for(const theme of ['sepia','paper','charcoal','midnight','ocean','plum','night','sage']){
+    await page.getByRole('button',{name:/Choose colour theme/}).click();
     await page.getByRole('button',{name:'Use '+theme.charAt(0).toUpperCase()+theme.slice(1)+' theme'}).click();
     await expect(page.locator('.app-shell')).toHaveClass(new RegExp('theme-'+theme));
     const tokens=await page.locator('.app-shell').evaluate(node=>{
@@ -1131,7 +1138,10 @@ test('novel-style masthead keeps logo, real cloud, search, themes and all manga 
     await expect(page.locator('.wordmark .manga-wordmark-text')).toContainText("TAIYOU'S");
     await expect(page.locator('.manga-cloud-menu > summary')).toBeVisible();
     await expect(page.getByRole('searchbox',{name:'Search all manga'})).toBeVisible();
-    await expect(page.locator('.manga-theme-swatch')).toHaveCount(8);
+    await expect(page.getByRole('button',{name:/Choose colour theme/})).toHaveAttribute('aria-expanded','false');
+    await page.getByRole('button',{name:/Choose colour theme/}).click();
+    await expect(page.locator('.manga-theme-menu-choice')).toHaveCount(8);
+    await page.keyboard.press('Escape');
     await expect(page.locator('.mode-bar')).toHaveCount(0);
     await assertNoHorizontalOverflow(page);
   }
@@ -1139,6 +1149,7 @@ test('novel-style masthead keeps logo, real cloud, search, themes and all manga 
   await expect(page.locator('.editorial-journal')).toBeVisible();
   const background=await page.locator('.editorial-grand').evaluate(node=>getComputedStyle(node).backgroundImage);
   expect(background).toContain('linear-gradient');
+  await page.getByRole('button',{name:/Choose colour theme/}).click();
   await page.getByRole('button',{name:'Use Paper theme'}).click();
   await expect(page.locator('.app-shell')).toHaveClass(/theme-paper/);
   await page.getByRole('searchbox',{name:'Search all manga'}).fill('Lantern');
@@ -1330,6 +1341,7 @@ test('Novel Library brand assets and chrome render without the invented logo til
     expect(dot!.height).toBe(6);
     await assertNoHorizontalOverflow(page);
   }
+  await page.getByRole('button',{name:/Choose colour theme/}).click();
   for(const [name,swatch] of [
     ['Sepia','#e9d5b7'],['Paper','#f9f9f7'],['Charcoal','#30343c'],
     ['Midnight','#12213b'],['Ocean','#dcecf6'],['Plum','#332638'],['Night','#000000'],['Sage','#dce7d7']

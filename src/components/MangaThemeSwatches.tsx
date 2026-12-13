@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState,type CSSProperties} from 'react';
+import {useEffect,useId,useRef,useState,type CSSProperties} from 'react';
 import type { ReaderPreferences } from '../domain/localReaderStorage';
 
 type Theme=ReaderPreferences['theme'];
@@ -16,18 +16,22 @@ const options:readonly {id:Theme;label:string;swatch:string;ink:string}[]=[
   {id:'night',label:'Night',swatch:'#000000',ink:'#f0f0f0'},
   {id:'sage',label:'Sage',swatch:'#dce7d7',ink:'#263d30'},
 ];
-export function MangaThemeSwatches({value,onChange,compact=false}:{
-  value:Theme;onChange:(theme:Theme)=>void;compact?:boolean;
+export function MangaThemeSwatches({value,onChange}:{
+  value:Theme;onChange:(theme:Theme)=>void;
 }){
   const [open,setOpen]=useState(false);
   const root=useRef<HTMLDivElement>(null);
+  const trigger=useRef<HTMLButtonElement>(null);
+  const panel=useRef<HTMLDivElement>(null);
+  const panelId=useId();
   useEffect(()=>{
     if(!open)return;
+    panel.current?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus();
     const closeOutside=(event:PointerEvent)=>{
       if(!root.current?.contains(event.target as Node))setOpen(false);
     };
     const closeEscape=(event:KeyboardEvent)=>{
-      if(event.key==='Escape')setOpen(false);
+      if(event.key==='Escape'){event.preventDefault();setOpen(false);trigger.current?.focus();}
     };
     document.addEventListener('pointerdown',closeOutside);
     document.addEventListener('keydown',closeEscape);
@@ -36,27 +40,28 @@ export function MangaThemeSwatches({value,onChange,compact=false}:{
       document.removeEventListener('keydown',closeEscape);
     };
   },[open]);
-  if(compact){
-    const selected=options.find(option=>option.id===value)??options[0]!;
-    return <div className="manga-theme-menu" ref={root}>
-      <button type="button" className="manga-theme-menu-toggle"
+  const selected=options.find(option=>option.id===value)??options[0]!;
+    return <div className="manga-theme-menu" ref={root} onBlur={event=>{
+      if(event.relatedTarget instanceof Node&&!event.currentTarget.contains(event.relatedTarget))setOpen(false);
+    }}>
+      <button ref={trigger} type="button" className="manga-theme-menu-toggle"
         aria-label={'Choose colour theme, currently '+selected.label}
-        aria-haspopup="true" aria-expanded={open}
-        aria-controls="manga-theme-menu-options"
+        aria-expanded={open} aria-controls={open?panelId:undefined}
         onClick={()=>setOpen(wasOpen=>!wasOpen)}>
         <span className="manga-theme-compact-dot" style={{background:selected.swatch}} aria-hidden="true"/>
         <span>{selected.label}</span>
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
           strokeWidth="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
       </button>
-      {open&&<div id="manga-theme-menu-options" className="manga-theme-menu-panel"
+      {open&&<div ref={panel} id={panelId} className="manga-theme-menu-panel"
         role="group" aria-label="Choose reading colour theme">
         <span className="manga-theme-menu-caption">CHOOSE A THEME</span>
         <div className="manga-theme-menu-grid">
           {options.map(option=><button type="button" key={option.id}
             className="manga-theme-menu-choice" aria-pressed={option.id===value}
+            style={{'--swatch-bg':option.swatch,'--swatch-ink':option.ink} as CSSProperties}
             aria-label={'Use '+option.label+' theme'}
-            onClick={()=>{onChange(option.id);setOpen(false);}}>
+            onClick={()=>{onChange(option.id);setOpen(false);trigger.current?.focus();}}>
             <span className="manga-theme-menu-preview"
               style={{background:option.swatch,color:option.ink}} aria-hidden="true">
               {option.id===value?'✓':''}</span>
@@ -65,19 +70,4 @@ export function MangaThemeSwatches({value,onChange,compact=false}:{
         </div>
       </div>}
     </div>;
-  }
-  return <div className="manga-theme-swatches" role="group" aria-label="App theme">
-    {options.map(option=><button type="button" key={option.id}
-      className={'manga-theme-swatch'+(value===option.id?' is-selected':'')}
-      aria-label={'Use '+option.label+' theme'} title={option.label}
-      aria-pressed={value===option.id} onClick={()=>onChange(option.id)}
-      style={{'--swatch-bg':option.swatch,'--swatch-ink':option.ink} as CSSProperties}>
-      <span className="manga-theme-dot" aria-hidden="true">
-        {value===option.id&&<svg width="12" height="12" viewBox="0 0 24 24" fill="none"
-          stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-          <path d="m20 6-11 11-5-5"/>
-        </svg>}
-      </span>
-    </button>)}
-  </div>;
 }
