@@ -57,3 +57,7 @@ See MANGA_READING_JOURNAL.md for import/storage contract; SECURITY.md for contro
 ## UI refinement release candidate
 
 The compact eight-theme selector and public Hub footer are implemented in this change; release acceptance remains conditional on the exact PR head and post-merge production checks. Existing theme identifiers, preferences, authentication and private data contracts are unchanged. Cloudflare Git integration remains the publishing mechanism.
+
+## Cover download concurrency refinement
+
+The browser now limits uncached cover transfers to four simultaneous requests per tab, matching Novel Library. Cache hits and the single bulk catalogue path are unaffected; no API or dataset change. Release acceptance requires the full existing CI and live production smoke.

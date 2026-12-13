@@ -1703,13 +1703,18 @@ test('twenty verified private covers load from IndexedDB on refresh and clear at
   });
   const cloud={connected:true,owner:'AdityaSreevatsaK',
     repo:'AdityaSreevatsaK/Taiyous-Manga',entries:items};
-  let requested=0;
-  await page.route('**/api/library',route=>route.fulfill({
-    status:200,contentType:'application/json',body:JSON.stringify(cloud),
-  }));
-  await page.route('**/api/media/cover?*',route=>{
-    requested++;
-    return route.fulfill({status:200,contentType:'image/webp',body:image});
+  let requested=0,catalogueRequests=0,active=0,peak=0;
+  await page.route('**/api/library',route=>{
+    catalogueRequests++;
+    return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(cloud)});
+  });
+  await page.route('**/api/media/cover?*',async route=>{
+    requested++;active++;peak=Math.max(peak,active);
+    try{
+      // Keep cold responses in flight long enough to observe overlapping requests.
+      await new Promise(resolve=>setTimeout(resolve,60));
+      await route.fulfill({status:200,contentType:'image/webp',body:image});
+    }finally{active--;}
   });
   await page.route('**/api/auth/logout',route=>route.fulfill({
     status:200,contentType:'application/json',body:'{"ok":true}',
@@ -1734,6 +1739,8 @@ test('twenty verified private covers load from IndexedDB on refresh and clear at
     await expect(card.locator('.manga-cover-image')).toHaveJSProperty('naturalWidth',2);
   }
   expect(requested).toBe(20);
+  expect(peak).toBeLessThanOrEqual(4);
+  expect(catalogueRequests).toBe(1);
   await expect.poll(countCached,{timeout:15000}).toBe(20);
   await page.reload();
   await expect(page.locator('.book-card')).toHaveCount(20);
@@ -1743,6 +1750,7 @@ test('twenty verified private covers load from IndexedDB on refresh and clear at
     await expect(card.locator('.manga-cover-image')).toHaveJSProperty('naturalWidth',2);
   }
   expect(requested).toBe(20);
+  expect(catalogueRequests).toBe(2);
   await page.locator('.manga-cloud-menu > summary').click();
   await page.getByRole('button',{name:'Sign out of Hugging Face'}).click();
   await expect.poll(countCached,{timeout:15000}).toBe(0);
