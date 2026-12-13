@@ -43,7 +43,17 @@ test('sample catalogue remains accessible after anonymous session discovery comp
  await page.route('**/api/auth/renew',r=>r.fulfill({status:401,json:{connected:false}}));
  await page.goto('/');
  await expect(page.getByRole('heading',{name:/Every panel holds a story/})).toBeVisible();
- for(const selector of ['.editorial-grand','.editorial-journal','.editorial-shelves','.editorial-all-books','.manga-theme-swatches','.manga-nav-links'])await expect(page.locator(selector)).toBeVisible();
+ for(const selector of ['.editorial-grand','.editorial-journal','.editorial-shelves','.editorial-all-books','.manga-nav-links'])await expect(page.locator(selector)).toBeVisible();
+ const theme=page.getByRole('button',{name:'Choose colour theme, currently Sepia'});
+ await expect(theme).toBeVisible();
+ await expect(theme).toHaveAttribute('aria-expanded','false');
+ await theme.click();
+ const palette=page.getByRole('group',{name:'Choose reading colour theme'});
+ await expect(palette.getByRole('button')).toHaveCount(8);
+ await expect(palette.getByRole('button',{name:'Use Sepia theme'})).toHaveAttribute('aria-pressed','true');
+ await page.keyboard.press('Escape');
+ await expect(palette).toHaveCount(0);
+ await expect(theme).toBeFocused();
  await page.locator('.cloud-status-toggle').click();
  await expect(page.getByText('Sample stories are fictional.',{exact:false})).toBeVisible();
 });
