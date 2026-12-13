@@ -53,6 +53,7 @@ test('closed Lucide cloud and centre status dot match Novel across eight themes 
     const icon=page.locator('.manga-cloud-menu .cloud-status-icon');
     const dot=icon.locator('.cloud-status-dot');
     for(const theme of themes){
+      await page.getByRole('button',{name:/Choose colour theme/}).click();
       await page.getByRole('button',{name:'Use '+theme+' theme'}).click();
       await expect(icon.locator('svg path')).toHaveCount(1);
       await expect(icon.locator('svg path')).toHaveAttribute('d','M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z');
@@ -87,6 +88,7 @@ test('desktop hero fills viewport like Novel while cover keeps its aspect ratio'
 test('Night and Sage persist and Night reading canvas is truly black',async({page})=>{
  await page.goto('/');
  for(const theme of ['Night','Sage','Night']){
+  await page.getByRole('button',{name:/Choose colour theme/}).click();
   await page.getByRole('button',{name:'Use '+theme+' theme'}).click();
   await page.reload();
   await expect(page.locator('.app-shell')).toHaveClass(new RegExp('theme-'+theme.toLowerCase()));
@@ -107,4 +109,36 @@ test('rating controls share a baseline on desktop and wrap safely at split width
   if(width>=1280){for(const b of boxes)expect(Math.abs(b.y-boxes[0]!.y)).toBeLessThanOrEqual(1);}
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBe(true);
  }
+});
+
+test('compact theme palette and hub link preserve navigation across widths',async({page})=>{
+ test.setTimeout(90000);
+ for(const width of [320,390,768,1280]){
+  await page.setViewportSize({width,height:820});
+  for(const route of ['/','/manga/mng_lanternarchive']){
+   await page.goto(route);
+   const trigger=page.getByRole('button',{name:/Choose colour theme/});
+   const panel=page.locator('.manga-theme-menu-panel');
+   await expect(trigger).toHaveAttribute('aria-expanded','false');
+   await expect(panel).toHaveCount(0);
+   await trigger.click();
+   await expect(panel.getByRole('button')).toHaveCount(8);
+   const box=await panel.boundingBox();expect(box).toBeTruthy();
+   expect(box!.x).toBeGreaterThanOrEqual(0);expect(box!.x+box!.width).toBeLessThanOrEqual(width+1);
+   await expect(panel.locator('[aria-pressed=true]')).toBeFocused();
+   await page.keyboard.press('Escape');await expect(trigger).toBeFocused();
+   await trigger.click();await page.locator('main').click({position:{x:5,y:5}});
+   await expect(panel).toHaveCount(0);
+   await trigger.click();await panel.getByRole('button',{name:'Use Sage theme'}).click();
+   await expect(trigger).toBeFocused();await expect(panel).toHaveCount(0);
+   await page.reload();await expect(trigger).toHaveAccessibleName('Choose colour theme, currently Sage');
+   const hub=page.getByRole('link',{name:'Back to Taiyou Hub'});
+   await expect(hub).toHaveAttribute('href','https://taiyous-shared-core.pages.dev/');
+   await expect(hub).toHaveAttribute('rel','noreferrer');await hub.scrollIntoViewIfNeeded();
+   await hub.click({trial:true});
+   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
+  }
+ }
+ await page.goto('/manga/mng_lanternarchive/chapters/ch_lanternopening');
+ await expect(page.getByRole('link',{name:'Back to Taiyou Hub'})).toHaveCount(0);
 });

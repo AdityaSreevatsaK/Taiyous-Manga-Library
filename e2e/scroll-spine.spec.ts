@@ -29,6 +29,7 @@ test('all eight palettes follow the active theme on the document and nested navi
  await page.goto('/');
  for(const [id,colour] of Object.entries(palettes)){
   const name=id[0]!.toUpperCase()+id.slice(1);
+  await page.getByRole('button',{name:/Choose colour theme/}).click();
   await page.getByRole('button',{name:'Use '+name+' theme'}).click();
   await expect(page.locator('.app-shell')).toHaveClass(new RegExp('theme-'+id));
   for(const selector of ['html','.manga-nav-links']){
@@ -48,6 +49,7 @@ test('all eight palettes follow the active theme on the document and nested navi
 test('reader and nested chapter picker retain native scrolling and theme',async({page,browserName})=>{
  await page.setViewportSize({width:390,height:768});
  await page.goto('/');
+ await page.getByRole('button',{name:/Choose colour theme/}).click();
  await page.getByRole('button',{name:'Use Night theme'}).click();
  await page.goto('/manga/mng_lanternarchive/chapters/ch_lanternopening');
  await expect(page.locator('.vertical-page')).toHaveCount(5);

@@ -35,12 +35,15 @@ test('mobile More and eight themes stay accessible at narrow widths', async ({pa
     .getByRole('link',{name:'Analytics'}).click();
   await expect(page).toHaveURL('/master?view=analytics');
   await expect(page.locator('.manga-master-page').getByRole('heading',{name:'Analytics'})).toBeVisible();
-  await expect(page.locator('.manga-theme-swatch')).toHaveCount(8);
+  await page.getByRole('button',{name:/Choose colour theme/}).click();
+  await expect(page.locator('.manga-theme-menu-choice')).toHaveCount(8);
   const theme=page.getByRole('button',{name:'Use Night theme'});
   await theme.click();
   await expect(page.locator('.app-shell')).toHaveClass(/theme-night/);
   await page.reload();
+  await page.getByRole('button',{name:/Choose colour theme/}).click();
   await expect(theme).toHaveAttribute('aria-pressed','true');
+  await page.keyboard.press('Escape');
   await noHorizontalScroll(page);
 });
 test('a whole manga chapter scrolls vertically with original page ratios', async ({page}) => {
