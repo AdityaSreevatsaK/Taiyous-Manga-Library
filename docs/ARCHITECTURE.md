@@ -39,7 +39,7 @@ src/components/useMangaCoverArt.ts waits until artwork is prioritised or near th
 
 - Deduplicates concurrent requests for the same manga/cover digest.
 - Reads a bounded IndexedDB cache first.
-- Requests a missing cover through GET /api/media/cover.
+- Requests a missing cover through GET /api/media/cover, with a shared FIFO limit of four simultaneous cold downloads per tab (matching Novel Library). Memory/IndexedDB hits bypass the queue; stale queued work is discarded on sign-out.
 - Checks the returned MIME type, byte size and SHA-256 against the catalogue descriptor before persistent caching.
 - Keeps a small session hot cache and a bounded IndexedDB cache (maximum 120 covers / 72 MiB).
 - Clears private cover data on sign-out.

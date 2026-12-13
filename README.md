@@ -28,7 +28,7 @@ The optional public sample catalogue includes **Five Chapter Scroll Trial**, an 
 The initial private catalogue request is GET /api/library and returns the complete validated catalogue at an immutable dataset revision. Normal catalogue filtering is performed in memory; the app does not fetch each manga's metadata separately.
 
 Individual media requests are expected:
-- Covers are requested lazily for visible/prioritised manga and cached locally after verification.
+- Covers are requested lazily for visible/prioritised manga, with at most four concurrent cold downloads per tab, and cached locally after verification.
 - A chapter manifest is requested when a chapter is opened.
 - Page bytes are requested for the chapter being read through the authenticated media gateway.
 

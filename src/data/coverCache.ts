@@ -25,6 +25,23 @@ export function canFastReadCanonicalPages(revision:string):boolean{
  return verifiedCanonicalCatalogue&&revision===verifiedCatalogueRevision;
 }
 const inflight=new Map<string,Promise<Blob|null>>();
+// Same four-slot FIFO policy as Novel Library. Only cache misses enter it;
+// hold each slot until the response body has been consumed or rejected.
+const MAX_COVER_DOWNLOADS=4;
+let activeDownloads=0;
+const queuedDownloads:Array<()=>void>=[];
+function limitCoverDownload<T>(operation:()=>Promise<T>):Promise<T>{
+ return new Promise<T>((resolve,reject)=>{
+  const start=()=>{
+   activeDownloads++;
+   void Promise.resolve().then(operation).then(resolve,reject).finally(()=>{
+    activeDownloads--;queuedDownloads.shift()?.();
+   });
+  };
+  if(activeDownloads<MAX_COVER_DOWNLOADS)start();
+  else queuedDownloads.push(start);
+ });
+}
 /** A small session-only LRU avoids IndexedDB round-trips when navigating shelves.
  * The persistent IndexedDB store remains the source across page refreshes. */
 const hotCovers=new Map<string,Blob>();
@@ -146,7 +163,9 @@ export function loadMangaCover(entry:MangaEntry):Promise<Blob|null>{
   const cached=await readLocal(entry,key);
   if(epoch!==generation)return null;
   if(cached){rememberCover(key,cached);return cached;}
-  if(typeof navigator!=='undefined'&&!navigator.onLine)return null;
+  return limitCoverDownload(async()=>{
+  // The session may have ended or the device gone offline while waiting.
+  if(epoch!==generation||(typeof navigator!=='undefined'&&!navigator.onLine))return null;
   // A pinned immutable revision is available after /api/library authenticates the owner.
   // Tell the gateway the already validated descriptor, avoiding extra HF catalogue
   // and revision lookups for cold covers. The gateway still authenticates each GET.
@@ -169,6 +188,7 @@ export function loadMangaCover(entry:MangaEntry):Promise<Blob|null>{
   void persistVerified(entry,key,blob,epoch).catch(()=>{});
   rememberCover(key,blob);
   return epoch===generation?blob:null;
+  });
  })().catch(()=>null);
  inflight.set(key,task);
  void task.finally(()=>{if(inflight.get(key)===task)inflight.delete(key);});
