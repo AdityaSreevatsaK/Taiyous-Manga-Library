@@ -15,6 +15,8 @@ test('home, desktop navigation and transparent brand assets work on both engines
   await expect(page.locator('.manga-nav-links > .site-nav-link')).toHaveCount(6);
   await expect(page.locator('.manga-journal-nav-item').getByRole('link',{name:'Journal'})).toHaveAttribute('href','/journal');
   await expect(page.locator('.wordmark .brand-sun')).toHaveAttribute('src',/sun-light.webp$/);
+  await expect(page.locator('#taiyou-favicon')).toHaveAttribute('type','image/svg+xml');
+  await expect(page.locator('#taiyou-favicon')).toHaveAttribute('href','/branding/favicon-transparent-light.svg');
   await expect(page.locator('.app-shell')).toHaveClass(/theme-sepia/);
   await expect(page.locator('.editorial-journal')).toBeVisible();
   await expect(page.locator('.editorial-all-books')).toBeVisible();
@@ -40,6 +42,7 @@ test('mobile More and eight themes stay accessible at narrow widths', async ({pa
   const theme=page.getByRole('button',{name:'Use Night theme'});
   await theme.click();
   await expect(page.locator('.app-shell')).toHaveClass(/theme-night/);
+  await expect(page.locator('#taiyou-favicon')).toHaveAttribute('href','/branding/favicon-transparent-dark.svg');
   await page.reload();
   await page.getByRole('button',{name:/Choose colour theme/}).click();
   await expect(theme).toHaveAttribute('aria-pressed','true');

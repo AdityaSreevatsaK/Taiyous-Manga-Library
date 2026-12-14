@@ -8,7 +8,7 @@ const STAMP_PATTERN = /\/\* Taiyou offline shell release: ([a-f0-9]{24}) \*\//;
 const VALID_ASSET = /^\/(?:[a-zA-Z0-9_-]+\/)*assets\/[a-zA-Z0-9._-]+\.(?:js|css)$/;
 export const STATIC_SHELL_ASSETS = [
   'branding/sun-dark.webp', 'branding/sun-light.webp',
-  'branding/favicon-dark.png', 'branding/favicon-light.png',
+  'branding/favicon-transparent-dark.svg', 'branding/favicon-transparent-light.svg',
   'branding/taiyou-app-192.png', 'branding/taiyou-app-512.png',
   'manifest.webmanifest',
 ];

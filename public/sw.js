@@ -10,7 +10,7 @@ const SAFE_ASSET = /\.(?:js|css)$/i;
 /** Explicitly public, approved application artwork. Never cache arbitrary private images. */
 const BRAND_SHELL_ASSETS = [
   'branding/sun-dark.webp', 'branding/sun-light.webp',
-  'branding/favicon-dark.png', 'branding/favicon-light.png',
+  'branding/favicon-transparent-dark.svg', 'branding/favicon-transparent-light.svg',
   'branding/taiyou-app-192.png', 'branding/taiyou-app-512.png',
   'manifest.webmanifest',
 ];

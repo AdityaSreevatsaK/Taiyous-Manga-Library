@@ -436,7 +436,7 @@ export default function App({ initialDemo = true, allowDemo = initialDemo }: { i
   useEffect(() => {
     const dark = ['charcoal', 'midnight', 'plum', 'night'].includes(preferences.theme);
     const icon = document.querySelector<HTMLLinkElement>('#taiyou-favicon');
-    if (icon) icon.href = import.meta.env.BASE_URL + 'branding/favicon-' + (dark ? 'dark' : 'light') + '.png';
+    if (icon) icon.href = import.meta.env.BASE_URL + 'branding/favicon-transparent-' + (dark ? 'dark' : 'light') + '.svg';
     const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
     if (meta) meta.content = preferences.theme === 'night' ? '#000000' : preferences.theme === 'sage' ? '#dce7d7' : dark ? '#171b25' : preferences.theme === 'ocean' ? '#e3f1fa' : '#ede1cd';
   }, [preferences.theme]);
