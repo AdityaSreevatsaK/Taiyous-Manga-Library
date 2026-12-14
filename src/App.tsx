@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { entries as realEntries } from './data/catalogue';
 import { fetchPrivateLibrary, withCloudAuthLock, type CloudRead } from './data/privateLibrary';
 import { beginMangaSignIn, restoreMangaSignInRoute, clearMangaSignIn } from './domain/signIn';
@@ -78,6 +78,15 @@ type Screen = { kind: 'catalogue'; section: CatalogueSection } | {kind:'master';
 function currentBrowserRoute(): AppRoute {
   return typeof window === 'undefined' ? { kind: 'home' } :
     parseAppRoute(window.location.pathname, window.location.search, import.meta.env.BASE_URL);
+}
+// Avoid the server-render warning in static markup tests. The browser needs
+// a layout effect so a new details screen starts at its hero before paint.
+const useBrowserLayoutEffect=typeof window==='undefined'?useEffect:useLayoutEffect;
+function syncRouteScrollRestoration(route:AppRoute){
+  // History entries for details always open at the top. Other entries retain
+  // native restoration, including the catalogue when going Back.
+  if('scrollRestoration' in window.history)
+    window.history.scrollRestoration=route.kind==='details'?'manual':'auto';
 }
 /** Keep catalogue filters bookmarkable, but never include private notes or rating data. */
 function readCatalogueQuery() {
@@ -234,6 +243,13 @@ export default function App({ initialDemo = true, allowDemo = initialDemo }: { i
     screen.kind==='master'?(screen.view==='analytics'?'Analytics':'Master Controls'):
     screen.kind==='journal'?'Reading Journal':screen.kind==='not-found'?'Page unavailable':entry?.title??'Manga Library';
   useEffect(()=>{document.title='TML - '+(openingLibrary?'Opening library':tabTitle);},[tabTitle,openingLibrary]);
+  const detailsReady=screen.kind==='details'&&!openingLibrary&&(allowDemo||cloud.status==='connected');
+  useBrowserLayoutEffect(()=>{
+    syncRouteScrollRestoration(currentBrowserRoute());
+    if(detailsReady)window.scrollTo({top:0,left:0,behavior:'instant'});
+    // Depend on the screen identity, not catalogue/cover/progress updates.
+    // The chapter reader owns its own page/offset scrolling.
+  },[screenToastKey,openingLibrary,detailsReady]);
   const onShelf = (item: MangaEntry, section: CatalogueSection) => {
     if (section === 'reading') return !!progress[item.id] && personalShelves[item.id] !== 'finished' &&
       personalShelves[item.id] !== 'trying' && personalShelves[item.id] !== 'to-read';
@@ -503,6 +519,7 @@ export default function App({ initialDemo = true, allowDemo = initialDemo }: { i
 
   useEffect(() => {
     const onBackForward = () => {
+      syncRouteScrollRestoration(currentBrowserRoute());
       if(!allowDemo&&cloud.status!=='connected')return;
       const filters=readCatalogueQuery();
       setQuery(filters.query);setTag(filters.tag);setCollection(filters.collection);
@@ -764,6 +781,7 @@ export default function App({ initialDemo = true, allowDemo = initialDemo }: { i
   function navigateTo(route: Exclude<AppRoute, { kind: 'not-found' }>) {
     const url = routeHref(route, import.meta.env.BASE_URL,catalogue);
     if (window.location.pathname + window.location.search !== url) window.history.pushState(null, '', url);
+    syncRouteScrollRestoration(route);
     applyRoute(route);
   }
   function followLink(event: MouseEvent<HTMLAnchorElement>, action: () => void) {

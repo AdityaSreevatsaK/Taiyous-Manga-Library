@@ -185,3 +185,6 @@ See docs/DATA_CONTRACTS.md, docs/SECURITY.md, docs/DEPLOYMENT.md and docs/PROJEC
 
 ### Private-first entry
 Hosted routes never render the synthetic catalogue. Startup restores an eligible session first; a confirmed missing session triggers one same-tab OAuth attempt, with a manual recovery link after callback errors or an unsuccessful attempt. Temporary errors show retry controls. Explicit sign-out stays signed out. Loopback fixture builds remain available for tests; no hosted URL parameter enables sample mode.
+
+### Series details navigation
+A committed details screen resets document scroll before paint, including after catalogue navigation, reader return, history traversal and direct reload after session restoration. Details history entries use manual browser scroll restoration; other entries retain native restoration. The reset is keyed to screen identity/readiness, never cover downloads or metadata updates. Chapter page and offset navigation remains owned by VerticalReader.
