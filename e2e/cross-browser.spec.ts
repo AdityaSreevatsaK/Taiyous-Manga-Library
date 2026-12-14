@@ -117,7 +117,11 @@ test('shelf notifications match Novel Library appearance, auto-dismiss and leave
   await expect(toast).toHaveCount(0);
 });
 
-test('details open at the top from a scrolled private catalogue, history and reload',async({page})=>{
+// Network-mocked private reloads must not run behind a service worker.
+// Dedicated offline suites continue to exercise real service-worker behaviour.
+test.describe('private details scroll with deterministic API interception',()=>{
+  test.use({serviceWorkers:'block'});
+test('details open at the top from a scrolled private catalogue, history and reload',async({page,context})=>{
   await page.setViewportSize({width:1280,height:720});
   const entries=Array.from({length:32},(_,i)=>({
     kind:'manga',id:'mng_scrolltest'+String(i).padStart(4,'0'),
@@ -128,10 +132,14 @@ test('details open at the top from a scrolled private catalogue, history and rel
       label:'Chapter '+(j+1),sequence:j,pageCount:1
     }))
   }));
-  await page.route('**/api/library',route=>route.fulfill({json:{
-    connected:true,owner:'AdityaSreevatsaK',repo:'AdityaSreevatsaK/Taiyous-Manga',
-    revision:'a'.repeat(40),entries
-  }}));
+  let catalogueReads=0;
+  await context.route('**/api/library',route=>{
+    catalogueReads++;
+    return route.fulfill({json:{
+      connected:true,owner:'AdityaSreevatsaK',repo:'AdityaSreevatsaK/Taiyous-Manga',
+      revision:'a'.repeat(40),entries
+    }});
+  });
   const scroll=()=>page.evaluate(()=>window.scrollY);
   const atTop=async()=>{
     await expect(page.locator('.manga-details-hero')).toBeVisible();
@@ -150,7 +158,9 @@ test('details open at the top from a scrolled private catalogue, history and rel
   await card.click();
   await atTop();
   await scrollDetails();
+  const beforeReload=catalogueReads;
   await page.reload();
+  await expect.poll(()=>catalogueReads).toBeGreaterThan(beforeReload);
   await atTop();
   await scrollDetails();
   await page.goBack();
@@ -158,6 +168,7 @@ test('details open at the top from a scrolled private catalogue, history and rel
   expect(await page.evaluate(()=>history.scrollRestoration)).toBe('auto');
   await page.goForward();
   await atTop();
+});
 });
 
 test('returning from a scrolled chapter opens series details at the top',async({page})=>{
