@@ -24,7 +24,7 @@ export async function fetchPrivateLibrary(signal?:AbortSignal):Promise<CloudRead
      if(renewed.ok)result=await fetch('/api/library',{...NO_CACHE,signal});
      else if(renewed.status!==401)return {status:'unavailable',message:'Session renewal is temporarily unavailable. Retry the connection; do not sign out.'};
    }
-   if(result.status===401 || result.status===404)return {status:'disconnected',
+   if(result.status===401)return {status:'disconnected',
      message:'Sign in to load your private manga dataset.'};
    if(result.status===503)return {status:'unconfigured',
      message:'Cloudflare OAuth settings are missing or incomplete.'};

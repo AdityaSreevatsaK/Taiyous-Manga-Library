@@ -27,6 +27,13 @@ describe('browser private catalogue connection',()=>{
   await Promise.resolve();expect(order).toEqual(['renew']);release();await Promise.all([a,b]);
   expect(order).toEqual(['renew','renew completed','sign out']);
  });
+ it('does not initiate OAuth for missing API routes or upstream errors',async()=>{
+   for(const status of [404,403,502]){
+     const spy=vi.spyOn(globalThis,'fetch').mockResolvedValue(new Response('',{status}));
+     expect(await fetchPrivateLibrary()).toMatchObject({status:'unavailable'});
+     expect(spy).toHaveBeenCalledTimes(1);vi.restoreAllMocks();
+   }
+ });
  it('reports missing runtime configuration without fetching an invented catalogue',async()=>{
    const spy=vi.spyOn(globalThis,'fetch').mockResolvedValue(new Response('',{status:503}));
    expect(await fetchPrivateLibrary()).toMatchObject({status:'unconfigured'});

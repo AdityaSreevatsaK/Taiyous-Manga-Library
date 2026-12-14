@@ -61,3 +61,7 @@ The compact eight-theme selector and public Hub footer are implemented in this c
 ## Cover download concurrency refinement
 
 The browser now limits uncached cover transfers to four simultaneous requests per tab, matching Novel Library. Cache hits and the single bulk catalogue path are unaffected; no API or dataset change. Release acceptance requires the full existing CI and live production smoke.
+
+## Private-first entry refinement
+
+Hosted Manga Library removes sample catalogue navigation and automatically starts ordinary Hugging Face OAuth after confirmed session absence, following Anime Library. Existing sessions renew silently, explicit logout stays signed out, and recovery states never show dummy data. Synthetic fixtures remain available only on loopback for existing tests. Full CI and production verification remain release gates.

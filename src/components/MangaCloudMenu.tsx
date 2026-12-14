@@ -7,8 +7,8 @@ type Cloud = CloudRead | {status:'checking';message:string};
 /** The private storage tools belong beside the brand, not in the reading area.
  * This control never implies connectivity merely because the device is online.
  */
-export function MangaCloudMenu({cloud,online,demo,count,onSample,onPrivate,onLogout,onRefresh,refreshing,children}:{
-  cloud:Cloud;online:boolean;demo:boolean;count:number;
+export function MangaCloudMenu({cloud,online,demo,allowDemo=true,count,onSample,onPrivate,onLogout,onRefresh,refreshing,children}:{
+  cloud:Cloud;online:boolean;demo:boolean;allowDemo?:boolean;count:number;
   onSample:()=>void;onPrivate:()=>void;onLogout:()=>void;onRefresh?:()=>void;refreshing?:boolean;children?:ReactNode;
 }) {
   const connected=cloud.status==='connected';
@@ -54,6 +54,7 @@ export function MangaCloudMenu({cloud,online,demo,count,onSample,onPrivate,onLog
         </>
            :<>{cloud.status==='unavailable'&&<button type="button" className="secondary" onClick={()=>window.location.reload()}>Retry connection</button>}<a className="primary manga-oauth-link" href="/api/auth/login">Sign in with Hugging Face</a></>}
       </div>
+      {allowDemo&&<>
       <div className="manga-cloud-divider"/>
       <p className="manga-cloud-overline">VIEWING</p>
       <div className="manga-source-options">
@@ -63,6 +64,7 @@ export function MangaCloudMenu({cloud,online,demo,count,onSample,onPrivate,onLog
           aria-pressed={demo} onClick={onSample}>Try the sample reader</button>
       </div>
       <p className="manga-source-note">Sample stories are fictional. They are never mixed with your private collection.</p>
+      </>}
       <div className="manga-cloud-divider"/>
       <div className="manga-cloud-backup">{children}</div>
     </div>

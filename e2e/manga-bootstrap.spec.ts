@@ -57,3 +57,48 @@ test('sample catalogue remains accessible after anonymous session discovery comp
  await page.locator('.cloud-status-toggle').click();
  await expect(page.getByText('Sample stories are fictional.',{exact:false})).toBeVisible();
 });
+
+// Use the production gate on the local build without changing the other fixture suites.
+test('private-first startup redirects once and never shows the sample catalogue',async({page})=>{
+ let logins=0;
+ await page.route('**/api/library',r=>r.fulfill({status:401,json:{connected:false}}));
+ await page.route('**/api/auth/renew',r=>r.fulfill({status:401,json:{connected:false}}));
+ await page.route('**/api/auth/login',r=>{logins++;return r.fulfill({contentType:'text/html',body:'<h1>Mock OAuth login</h1>'});});
+ await page.goto('/?private=1');
+ await expect(page).toHaveURL(/\/api\/auth\/login$/);
+ expect(logins).toBe(1);
+ await page.goto('/?private=1');
+ await expect(page.getByRole('link',{name:'Sign in with Hugging Face'})).toBeVisible();
+ await expect(page.locator('.site-header,.editorial-grand')).toHaveCount(0);
+ expect(logins).toBe(1);
+});
+test('private gate handles OAuth callback errors without re-entering sign-in',async({page})=>{
+ let logins=0;
+ await page.route('**/api/library',r=>r.fulfill({status:401,json:{connected:false}}));
+ await page.route('**/api/auth/renew',r=>r.fulfill({status:401,json:{connected:false}}));
+ await page.route('**/api/auth/login',r=>{logins++;return r.fulfill({body:'Unexpected redirect'});});
+ await page.goto('/?private=1&oauth_error=invalid_callback');
+ await expect(page.getByRole('status')).toContainText('Hugging Face sign-in was not completed');
+ await expect(page.getByRole('link',{name:'Sign in with Hugging Face'})).toBeVisible();
+ await expect(page.locator('.editorial-grand')).toHaveCount(0);
+ expect(logins).toBe(0);
+});
+test('private gate keeps temporary failures separate from missing sessions',async({page})=>{
+ await page.route('**/api/library',r=>r.fulfill({status:503,json:{error:'Unavailable'}}));
+ await page.goto('/?private=1');
+ await expect(page.getByRole('button',{name:'Retry connection'})).toBeVisible();
+ await expect(page.locator('.site-header,.editorial-grand')).toHaveCount(0);
+ await expect(page.getByRole('link',{name:'Sign in with Hugging Face'})).toHaveCount(0);
+});
+test('private gate restores a healthy session and signs out without a sample fallback',async({page})=>{
+ await page.route('**/api/library',r=>r.fulfill({json:connected}));
+ await page.route('**/api/auth/logout',r=>r.fulfill({json:{revoked:true}}));
+ await page.goto('/?private=1');
+ await expect(page.getByRole('heading',{name:'Your manga library awaits'})).toBeVisible();
+ await page.locator('.cloud-status-toggle').click();
+ await expect(page.getByRole('button',{name:'Try the sample reader'})).toHaveCount(0);
+ await page.getByRole('button',{name:'Sign out of Hugging Face'}).click();
+ await expect(page.getByRole('link',{name:'Sign in with Hugging Face'})).toBeVisible();
+ await expect(page.locator('.site-header,.editorial-grand')).toHaveCount(0);
+ await expect(page).toHaveURL(/auth=signed-out/);
+});

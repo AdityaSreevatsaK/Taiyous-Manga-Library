@@ -21,7 +21,7 @@ The existing Novel Library is a visual reference for approved shared chrome and 
 - **Backups:** validated version-2 local personal backup and separate version-1 Journal recovery export. Neither contains media or credentials; synopsis overrides are outside both exports.
 - **Offline sample:** explicit opt-in synthetic chapter downloads and a verified offline app shell.
 
-The optional public sample catalogue includes **Five Chapter Scroll Trial**, an original synthetic series with five chapters and 36 generated illustration pages. It is separate from the private catalogue.
+The synthetic **Five Chapter Scroll Trial** fixtures are retained for loopback development and automated tests only. Hosted library routes require an owner session; missing sessions initiate Hugging Face OAuth once, and connection failures show recovery controls instead of sample data.
 
 ## Data loading and privacy
 

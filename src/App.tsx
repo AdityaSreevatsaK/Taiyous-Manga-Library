@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { entries as realEntries } from './data/catalogue';
 import { fetchPrivateLibrary, withCloudAuthLock, type CloudRead } from './data/privateLibrary';
+import { beginMangaSignIn, restoreMangaSignInRoute, clearMangaSignIn } from './domain/signIn';
 import { fetchPrivateChapter, privateResumeChapter } from './data/privateMedia';
 import { demoEntries, demoManifests, fixtureStatement } from './data/fixtures';
 import { verifyOfflineChapter,removeOfflineChapter } from './data/offlineChapters';
@@ -111,7 +112,7 @@ function readAdvancedQuery():AdvancedCriteria {
     offlineState: (['downloaded','not-downloaded'].includes(offline??'') ? offline : 'any') as AdvancedCriteria['offlineState'],
   };
 }
-export default function App({ initialDemo = true }: { initialDemo?: boolean } = {}) {
+export default function App({ initialDemo = true, allowDemo = initialDemo }: { initialDemo?: boolean; allowDemo?: boolean } = {}) {
   const initialRoute = useMemo(()=>resolveAppRoute(currentBrowserRoute(),initialDemo?demoEntries:realEntries), [initialDemo]);
   const initialFilters = useMemo(readCatalogueQuery, []);
   const [demo, setDemo] = useState(initialDemo);
@@ -331,7 +332,8 @@ export default function App({ initialDemo = true }: { initialDemo?: boolean } = 
     let running=false,connectedOnce=false;
     const connect=()=>{
     if(!live||running||connectedOnce||cloudSignedOut.current)return;
-    if(!navigator.onLine){setCloud({status:'unavailable',message:'Device offline. Your sample reader remains available.'});setOpeningLibrary(false);return;}
+    if(!navigator.onLine){setCloud({status:'unavailable',message:allowDemo?'Device offline. Your sample reader remains available.':'Device offline. Reconnect to open your private library.'});setOpeningLibrary(false);return;}
+     if(!allowDemo)setOpeningLibrary(true);
     running=true;
     const request=new AbortController();controller=request;
     const timer=window.setTimeout(()=>request.abort(),30_000);
@@ -348,6 +350,12 @@ export default function App({ initialDemo = true }: { initialDemo?: boolean } = 
         setPersonalShelves(loadShelves(result.entries).shelves);
         setAnnotations(loadAnnotations(result.entries).annotations);
         setProgress(loadAllProgress(result.entries,new Map()).progress);
+        if(!allowDemo&&restoreMangaSignInRoute()){
+          const filters=readCatalogueQuery();setQuery(filters.query);setTag(filters.tag);setCollection(filters.collection);
+          setStatus(filters.status);setSort(filters.sort);
+          const nextAdvanced=readAdvancedQuery();setAdvanced(nextAdvanced);
+          setAdvancedOpen(Object.values(nextAdvanced).some(value=>value!==null&&value!==''&&value!=='any'));
+        }
         const bookmarked=resolveAppRoute(currentBrowserRoute(),result.entries);
         if(bookmarked.kind==='details'){
           const item=result.entries.find(value=>value.id===bookmarked.mangaId);
@@ -384,20 +392,24 @@ export default function App({ initialDemo = true }: { initialDemo?: boolean } = 
           setScreen({kind:'catalogue',section:bookmarked.kind});
         }
       }
-    }).catch(() => { if (live&&!cloudSignedOut.current) setCloud({status:'unavailable',message:'Unable to reach private library. Retry using cloud settings.'}); }).finally(()=>{window.clearTimeout(timer);running=false;if(live)setOpeningLibrary(false);});
+    }).catch(() => { if (live&&!cloudSignedOut.current) setCloud({status:'unavailable',message:'Unable to reach private library. Please retry the connection.'}); }).finally(()=>{window.clearTimeout(timer);running=false;if(live)setOpeningLibrary(false);});
     };
     connect();
     window.addEventListener('online',connect);
     return () => { live=false; controller?.abort();window.removeEventListener('online',connect); };
   }, []);
   useEffect(()=>{
+    if(!allowDemo&&!openingLibrary&&cloud.status==='disconnected'&&!cloudSignedOut.current)beginMangaSignIn(true);
+  },[allowDemo,openingLibrary,cloud.status]);
+  useEffect(()=>{
+    if(!allowDemo&&cloud.status!=='connected')return;
     const route=resolveAppRoute(currentBrowserRoute(),catalogue);
     if(route.kind!=='details'&&route.kind!=='reader'&&route.kind!=='master'&&
       !(route.kind==='library'&&window.location.pathname.endsWith('/to-read')))return;
     const canonical=routeHref(route,import.meta.env.BASE_URL,catalogue);
     if(window.location.pathname+window.location.search!==canonical)
       window.history.replaceState(null,'',canonical);
-  },[catalogue,demo]);
+  },[catalogue,demo,allowDemo,cloud.status]);
   useEffect(() => {
     const media = window.matchMedia?.('(max-width: 740px)');
     if (!media) return;
@@ -491,6 +503,7 @@ export default function App({ initialDemo = true }: { initialDemo?: boolean } = 
 
   useEffect(() => {
     const onBackForward = () => {
+      if(!allowDemo&&cloud.status!=='connected')return;
       const filters=readCatalogueQuery();
       setQuery(filters.query);setTag(filters.tag);setCollection(filters.collection);
       setStatus(filters.status);setSort(filters.sort);
@@ -502,8 +515,9 @@ export default function App({ initialDemo = true }: { initialDemo?: boolean } = 
     };
     window.addEventListener('popstate', onBackForward);
     return () => window.removeEventListener('popstate', onBackForward);
-  }, [screen, demo]);
+  }, [screen, demo,allowDemo,cloud.status]);
   useEffect(() => {
+    if(!allowDemo&&cloud.status!=='connected')return;
     if(screen.kind!=='catalogue'||screen.section!=='library')return;
     const params=new URLSearchParams();
     if(query)params.set('q',query);
@@ -521,7 +535,7 @@ export default function App({ initialDemo = true }: { initialDemo?: boolean } = 
     const url=routeHref({kind:'library'},import.meta.env.BASE_URL,catalogue)+(suffix?'?'+suffix:'');
     if(window.location.pathname+window.location.search!==url)
       window.history.replaceState(null,'',url);
-  }, [screen,query,tag,collection,status,sort,advanced]);
+  }, [screen,query,tag,collection,status,sort,advanced,allowDemo,cloud.status]);
   useEffect(() => {
     const update = () => setOnline(navigator.onLine);
     window.addEventListener('online', update);
@@ -776,11 +790,18 @@ export default function App({ initialDemo = true }: { initialDemo?: boolean } = 
       if(!coversCleared)setStorageNotice('Signed out, but this browser could not clear its locally saved cover images. Clear this site\'s storage on a shared device.');
       setRemoteEntries([]);
       setPrivateManifests(new Map());setPrivateRevision('');
-      changeDemo(true);
+      if(allowDemo)changeDemo(true);
+      else{
+        ++chapterOpenRequest.current;setChapterLoading(null);exitImmersive();setDemo(false);setLocation(null);
+        clearMangaSignIn();
+        const signedOut=new URL(window.location.href);signedOut.searchParams.set('auth','signed-out');
+        window.history.replaceState(null,'',signedOut.pathname+signedOut.search);
+      }
       if(logoutStatus?.revoked===false)setStorageNotice('Signed out locally, but Hugging Face session revocation could not be confirmed. Revoke the Manga application in Hugging Face settings if this device is shared or compromised.');
     } catch {setStorageNotice('Could not sign out. Check your connection and try again.');}
   }
   function changeDemo(value: boolean) {
+    if(!allowDemo)return;
     ++chapterOpenRequest.current;setChapterLoading(null);
     exitImmersive();
     setDemo(value); setLocation(null); setNotice(''); goCatalogue('home');
@@ -914,7 +935,11 @@ export default function App({ initialDemo = true }: { initialDemo?: boolean } = 
         document.hidden)return;
       lastAutoCatalogueCheck.current=Date.now();running=true;
       void fetchPrivateLibrary().then(result=>{
-        if(!active||result.status!=='connected')return;
+        if(!active||cloudSignedOut.current)return;
+        if(result.status!=='connected'){
+          if(!allowDemo&&result.status==='disconnected')setCloud(result);
+          return;
+        }
         setRemoteEntries(previous=>{
           const next=[...result.entries];
           return JSON.stringify(previous)===JSON.stringify(next)?previous:next;
@@ -936,7 +961,10 @@ export default function App({ initialDemo = true }: { initialDemo?: boolean } = 
     setRefreshingMetadata(true);
     try{
       const result=await fetchPrivateLibrary();
-      if(result.status!=='connected')throw new Error(result.message);
+      if(result.status!=='connected'){
+        if(!allowDemo&&result.status==='disconnected')setCloud(result);
+        throw new Error(result.message);
+      }
       setRemoteEntries([...result.entries]);
       setCloud(result);
       lastAutoCatalogueCheck.current=Date.now();
@@ -982,6 +1010,19 @@ export default function App({ initialDemo = true }: { initialDemo?: boolean } = 
     </main>
   </div>;
 
+  if(!allowDemo&&cloud.status!=='connected')return <div className={'app-shell theme-'+preferences.theme}>
+    <main className="library-bootstrap" aria-labelledby="private-library-title">
+      <span aria-hidden="true" className="library-bootstrap-mark">✦</span>
+      <strong id="private-library-title">Taiyou's Manga Library</strong>
+      <span role="status">{cloud.message}</span>
+      {storageNotice&&<span role="status">{storageNotice}</span>}
+      {cloud.status==='disconnected'?<a className="primary manga-oauth-link" href="/api/auth/login" onClick={event=>{
+        if(event.button===0&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey){event.preventDefault();beginMangaSignIn(false);}
+      }}>Sign in with Hugging Face</a>:<button type="button" className="secondary" onClick={()=>window.location.reload()}>Retry connection</button>}
+      <a className="secondary" href="https://taiyous-shared-core.pages.dev/" rel="noreferrer">Back to Taiyou Hub</a>
+    </main>
+  </div>;
+
   return <div className={'app-shell theme-' + preferences.theme +
     (immersive && screen.kind === 'reader' ? ' reading-immersive' : '') +
     (screen.kind==='details'?' is-manga-details':'')}>
@@ -1021,7 +1062,7 @@ export default function App({ initialDemo = true }: { initialDemo?: boolean } = 
           <span className="manga-logo-frame"><MangaBrandMark theme={preferences.theme} size={36}/></span>
           <span className="manga-wordmark-text"><strong>TAIYOU'S</strong><small>MANGA LIBRARY</small></span>
         </a>
-        <MangaCloudMenu cloud={cloud} online={online} demo={demo} count={remoteEntries.length}
+        <MangaCloudMenu cloud={cloud} online={online} demo={demo} allowDemo={allowDemo} count={remoteEntries.length}
           onSample={()=>changeDemo(true)} onPrivate={()=>changeDemo(false)}
           onLogout={()=>{void disconnectCloud();}}
           onRefresh={()=>{void refreshPrivateCatalogue();}} refreshing={refreshingMetadata}>
