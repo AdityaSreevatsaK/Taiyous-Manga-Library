@@ -182,3 +182,6 @@ A read-only legacy catalogue fallback remains for older Controller layouts. If t
 - A verified physical iOS/Android acceptance record or real low-memory 300–1,000-page benchmark unless separately recorded.
 
 See docs/DATA_CONTRACTS.md, docs/SECURITY.md, docs/DEPLOYMENT.md and docs/PROJECT_STATUS.md for related contracts and acceptance.
+
+### Private-first entry
+Hosted routes never render the synthetic catalogue. Startup restores an eligible session first; a confirmed missing session triggers one same-tab OAuth attempt, with a manual recovery link after callback errors or an unsuccessful attempt. Temporary errors show retry controls. Explicit sign-out stays signed out. Loopback fixture builds remain available for tests; no hosted URL parameter enables sample mode.
