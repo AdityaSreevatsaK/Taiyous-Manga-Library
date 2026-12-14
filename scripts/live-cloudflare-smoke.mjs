@@ -64,6 +64,17 @@ async function main() {
     }
   });
 
+  await check('Transparent theme-aware browser favicons deployed', async () => {
+    const home=await (await get('/')).text();
+    if(!home.includes('href="/branding/favicon-transparent-light.svg"'))throw new Error('Default favicon is not the transparent SVG');
+    for(const variant of ['light','dark']){
+      const response=await get('/branding/favicon-transparent-'+variant+'.svg');
+      if(!response.headers.get('Content-Type')?.includes('image/svg+xml'))throw new Error('Incorrect favicon MIME type');
+      const svg=await response.text();
+      if(!svg.includes('viewBox="0 0 64 64"')||/<rect\b|<image\b|<script\b/i.test(svg))throw new Error('Unexpected favicon content');
+    }
+  });
+
   await check('Offline service worker matches current application release', async () => {
     const worker = await (await get('/sw.js')).text();
     if (!worker.includes('addEventListener') || worker.trimStart().startsWith('<')) {

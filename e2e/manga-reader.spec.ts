@@ -681,19 +681,32 @@ test.describe('approved library navigation and personal presentation', () => {
     await expect(theme('Sepia')).toHaveAttribute('aria-pressed','true');
     await page.keyboard.press('Escape');
     await expect(page.locator('.wordmark .brand-sun')).toHaveAttribute('src',/sun-light.webp/);
+    await expect(page.locator('#taiyou-favicon')).toHaveAttribute('type','image/svg+xml');
+    await expect(page.locator('#taiyou-favicon')).toHaveAttribute('href','/branding/favicon-transparent-light.svg');
     for (const theme of ['paper','charcoal','midnight','ocean','plum','night','sage','sepia']) {
       await page.getByRole('button',{name:/Choose colour theme/}).click();
       await page.getByRole('button',{name:'Use '+theme.charAt(0).toUpperCase()+theme.slice(1)+' theme'}).click();
       await expect(page.locator('.app-shell')).toHaveClass(new RegExp('theme-'+theme));
+      const variant=['charcoal','midnight','plum','night'].includes(theme)?'dark':'light';
+      await expect(page.locator('#taiyou-favicon')).toHaveAttribute('href','/branding/favicon-transparent-'+variant+'.svg');
     }
     await page.getByRole('button',{name:/Choose colour theme/}).click();
     await theme('Charcoal').click();
     await expect(page.locator('.wordmark .brand-sun')).toHaveAttribute('src',/sun-dark.webp/);
-    await expect(page.locator('#taiyou-favicon')).toHaveAttribute('href',/favicon-dark.png/);
+    await expect(page.locator('#taiyou-favicon')).toHaveAttribute('href',/favicon-transparent-dark\.svg$/);
     await page.reload();
     await page.getByRole('button',{name:/Choose colour theme/}).click();
     await expect(theme('Charcoal')).toHaveAttribute('aria-pressed','true');
     await page.keyboard.press('Escape');
+    await expect(page.locator('#taiyou-favicon')).toHaveAttribute('href','/branding/favicon-transparent-dark.svg');
+    for(const variant of ['light','dark']){
+      const asset=await page.request.get('/branding/favicon-transparent-'+variant+'.svg');
+      expect(asset.ok()).toBe(true);
+      expect(asset.headers()['content-type']).toContain('image/svg+xml');
+      const svg=await asset.text();
+      expect(svg).toContain('viewBox="0 0 64 64"');
+      expect(svg).not.toMatch(/<rect\b|<image\b|<script\b/i);
+    }
     const manifest=await page.request.get('/manifest.webmanifest');
     expect(manifest.ok()).toBe(true);
     expect((await manifest.json()).icons).toHaveLength(2);
@@ -761,7 +774,9 @@ test('approved brand assets survive an offline cold launch', async ({page,contex
     const names=await caches.keys();
     for (const name of names.filter(name=>name.startsWith('taiyou-manga-shell-v1-'))) {
       const cache=await caches.open(name);
-      if (await cache.match('/branding/sun-light.webp')) return true;
+      if (await cache.match('/branding/sun-light.webp')&&
+          await cache.match('/branding/favicon-transparent-light.svg')&&
+          await cache.match('/branding/favicon-transparent-dark.svg')) return true;
     }
     return false;
   });

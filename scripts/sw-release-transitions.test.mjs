@@ -111,7 +111,7 @@ test('failed pre-cache preserves verified offline fallback, without leftover sta
   const w1=worker(cache,old);
   await w1.lifecycle('install');await w1.lifecycle('activate');
   const [original]=await readNames(cache);
-  const changed=server('version-two');changed.failPath='favicon-light.png';
+  const changed=server('version-two');changed.failPath='favicon-transparent-light.svg';
   const w2=worker(cache,changed);
   await assert.rejects(w2.lifecycle('install'),/Precache fetch failed/);
   assert.deepEqual(await readNames(cache),[original]);
