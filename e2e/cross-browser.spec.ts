@@ -116,3 +116,57 @@ test('shelf notifications match Novel Library appearance, auto-dismiss and leave
   await expect(page).toHaveURL('/');
   await expect(toast).toHaveCount(0);
 });
+
+test('details open at the top from a scrolled private catalogue, history and reload',async({page})=>{
+  await page.setViewportSize({width:1280,height:720});
+  const entries=Array.from({length:32},(_,i)=>({
+    kind:'manga',id:'mng_scrolltest'+String(i).padStart(4,'0'),
+    title:'Scroll fixture '+String(i).padStart(2,'0'),aliases:[],creators:[],tags:[],
+    publicationStatus:'completed',direction:'vertical',
+    chapters:Array.from({length:30},(_,j)=>({
+      id:'ch_scroll'+String(i).padStart(4,'0')+String(j).padStart(4,'0'),
+      label:'Chapter '+(j+1),sequence:j,pageCount:1
+    }))
+  }));
+  await page.route('**/api/library',route=>route.fulfill({json:{
+    connected:true,owner:'AdityaSreevatsaK',repo:'AdityaSreevatsaK/Taiyous-Manga',
+    revision:'a'.repeat(40),entries
+  }}));
+  const scroll=()=>page.evaluate(()=>window.scrollY);
+  const atTop=async()=>{
+    await expect(page.locator('.manga-details-hero')).toBeVisible();
+    await page.evaluate(()=>new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+    await expect.poll(scroll).toBe(0);
+    expect(await page.evaluate(()=>history.scrollRestoration)).toBe('manual');
+  };
+  const scrollDetails=async()=>{
+    await page.locator('.manga-tags-card').scrollIntoViewIfNeeded();
+    await expect.poll(scroll).toBeGreaterThan(300);
+  };
+  await page.goto('/library');
+  const card=page.getByRole('link',{name:'View Scroll fixture 31',exact:true});
+  await card.scrollIntoViewIfNeeded();
+  await expect.poll(scroll).toBeGreaterThan(600);
+  await card.click();
+  await atTop();
+  await scrollDetails();
+  await page.reload();
+  await atTop();
+  await scrollDetails();
+  await page.goBack();
+  await expect(page.locator('.book-card')).toHaveCount(32);
+  expect(await page.evaluate(()=>history.scrollRestoration)).toBe('auto');
+  await page.goForward();
+  await atTop();
+});
+
+test('returning from a scrolled chapter opens series details at the top',async({page})=>{
+  await page.goto('/manga/mng_lanternarchive/chapters/ch_lanternopening');
+  await page.locator('.vertical-page').nth(3).evaluate(el=>el.scrollIntoView({block:'start'}));
+  await expect(page.locator('.page-navigation')).toContainText('Page 4 of 5');
+  await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBeGreaterThan(500);
+  // Trigger the real same-tab details link without Playwright pre-scrolling it.
+  await page.getByRole('link',{name:/Series details/}).evaluate((el:HTMLElement)=>el.click());
+  await expect(page.locator('.manga-details-hero')).toBeVisible();
+  await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBe(0);
+});
