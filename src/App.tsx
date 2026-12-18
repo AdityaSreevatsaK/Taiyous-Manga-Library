@@ -1107,7 +1107,7 @@ export default function App({ initialDemo = true, allowDemo = initialDemo }: { i
           <button type="button" className="manga-advanced-button" aria-label="Advanced search"
             title="Advanced search" aria-expanded={advancedOpen&&selectedSection==='library'}
             onClick={()=>{setAdvancedOpen(value=>!value);goCatalogue('library');}}>
-            <SearchIcon size={17}/>
+            <SearchIcon size={16}/><span>Advanced search</span>
           </button>
           <MangaThemeSwatches value={preferences.theme}
             onChange={theme=>updatePreferences({...preferences,theme})}/>
