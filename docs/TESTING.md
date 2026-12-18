@@ -124,3 +124,7 @@ Details scroll regression: cross-browser.spec.ts exercises a deeply scrolled syn
 WebKit's failed private scroll reload trace showed the service-worker-controlled request bypassing the Playwright page route and receiving the local preview HTML fallback rather than synthetic JSON. Scope service-worker blocking and context-level API interception to the private scroll test, and explicitly assert a new catalogue mock hit on reload. Scroll, history and reader-return assertions remain intact; dedicated offline suites still use real service workers.
 
 Browser-tab branding uses the Novel Library's approved transparent SVG sun variants. The browser suite checks the SVG MIME type, all eight theme mappings, persisted theme on reload, no rectangular background, and both variants in the verified offline shell. Existing installed-app PNG icons are unchanged. The shell-release failure test targets the active transparent favicon.
+
+Advanced search masthead parity follows Novel Library's labelled desktop control and icon-only layout at widths up to 1100px, with existing Manga theme tokens. Browser regression checks label visibility, spacing, typography, contrast across eight themes, header geometry, and keyboard activation without changing filters or routes.
+
+Advanced-search computed-style assertions account for CSS flex-item blockification: an inline-flex child of the flex masthead computes to flex. Keep the original layout, contrast, spacing, typography and interaction checks.

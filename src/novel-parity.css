@@ -48,11 +48,12 @@
 .app-shell .manga-global-search input:focus-visible{outline:0}
 .app-shell .manga-global-search:focus-within{outline:2px solid var(--editorial-accent);outline-offset:2px}
 .app-shell .manga-advanced-button{
-  display:grid;place-items:center;min-width:41px;min-height:40px;padding:8px;
-  background:var(--editorial-soft);border:1px solid var(--editorial-line);
-  color:var(--editorial-ink);border-radius:8px;flex:0 0 auto;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  min-height:38px;padding:9px 12px;background:var(--editorial-soft);
+  border:1px solid var(--editorial-line);color:var(--editorial-ink);
+  border-radius:10px;flex:0 0 auto;font-size:12px;font-weight:650;white-space:nowrap;
 }
-.app-shell .manga-advanced-button:hover,
+.app-shell .manga-advanced-button:hover{background:var(--editorial-paper)}
 .app-shell .manga-advanced-button[aria-expanded=true]{background:var(--editorial-paper);border-color:var(--editorial-accent)}
 .app-shell .manga-advanced-button:focus-visible{outline:3px solid var(--editorial-accent);outline-offset:3px}
 /* Same spot as the novel app's cloud icon. No disconnected badge across the header. */
@@ -135,6 +136,7 @@
 .app-shell .nav-more{z-index:80}
 .app-shell .nav-more>summary{min-height:49px;border-radius:6px}
 .app-shell .nav-more-menu{z-index:90}
+@media(max-width:1100px){.app-shell .manga-advanced-button span{display:none}}
 @media(max-width:900px){
   .app-shell .manga-wordmark-text small{letter-spacing:.1em}
   .app-shell .manga-topbar{gap:10px}
@@ -165,7 +167,7 @@
   .app-shell .manga-nav-tools{grid-row:2;justify-content:flex-end;width:100%;min-width:0;padding:2px 0;position:relative;z-index:2;margin:0}
   .app-shell .manga-wordmark-text strong{font-size:15px}
   .app-shell .manga-wordmark-text small{font-size:7px}
-  .app-shell .manga-advanced-button{width:35px;min-width:35px}
+  .app-shell .manga-advanced-button{min-width:40px;min-height:40px;padding:8px}
 }
 /* Deprecated pre-editorial hero styles removed in favour of the current
    MangaEditorialHome (.editorial-grand) to preserve production CSS budgets. */
