@@ -167,7 +167,9 @@ test('Advanced search launch matches Novel desktop label and compact responsive 
       return {display:s.display,gap:s.gap,radius:s.borderTopLeftRadius,
         font:s.fontSize,weight:s.fontWeight,padding:s.padding,contrast:(Math.max(a,b)+0.05)/(Math.min(a,b)+0.05)};
     });
-    expect(style).toMatchObject({display:'inline-flex',gap:'8px',radius:'10px',font:'12px',weight:'650',padding:'9px 12px'});
+    // Flex items are blockified by CSS layout: inline-flex computes to flex
+    // in this flex masthead. Check the effective layout, not the source token.
+    expect(style).toMatchObject({display:'flex',gap:'8px',radius:'10px',font:'12px',weight:'650',padding:'9px 12px'});
     expect(style.contrast).toBeGreaterThanOrEqual(4.5);
   }
   for(const width of [320,390,768,1100,1101,1280,1920]){
