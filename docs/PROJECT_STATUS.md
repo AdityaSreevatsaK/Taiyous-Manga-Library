@@ -1,67 +1,45 @@
 # Project status: Taiyou's Manga Library
 
-**Snapshot date:** 6 December 2026  
-**Repository:** [AdityaSreevatsaK/Taiyous-Manga-Library](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library)  
-**Production:** [taiyous-manga-library.pages.dev](https://taiyous-manga-library.pages.dev/)  
-**Default branch:** master  
-**Verified implementation baseline:** `4139f718f48cc228147d7a200e2483fc029e40ac` (merged PR #83)
+**Snapshot:** 20 December 2026 (remote evidence; local working tree unavailable).  
+**Implementation baseline:** [`6d84267d0efff6ca38c52f22c7f2974a49d045f0`](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/commit/6d84267d0efff6ca38c52f22c7f2974a49d045f0), merged PR #95, 18 December 2026.  
+**Production:** https://taiyous-manga-library.pages.dev/ | **Default branch:** master.
 
-This is a dated evidence snapshot. Documentation-only commits may advance the SHA without changing the implementation. Recheck current source, PRs, checks and deployed assets before acting (AGENTS.md).
+This is a dated observation, not a release authority. Recheck current source, open PRs, CI, deployment and manual acceptance before work. Implemented means code exists; verified requires named tests; deployed requires matching live evidence; owner acceptance is separate.
 
-## Release and repository state
+## Release evidence
 
-- Public source repository; no permission to publish private manga, credentials or personal records.
-- All six checks passed for the implementation baseline, including Cloudflare Pages and live deployed smoke:
-- [Quality, private HF acceptance and Chromium](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/47664061810)
-- [Firefox/WebKit](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/47664061784)
-- [Live Cloudflare smoke](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/47664061713)
-- #73/#79 D1 foundation superseded by #80 private HF JSON; #81/#82 guided spreadsheet import and conflict comparison; #83 Master parity, automatic eligible session renewal and security hardening.
-- #75 and #76 dependency updates merged; #77 TypeScript 7 update remains open and previously failed compatibility checks. No other open PR at inspection. Review exact current results before merging it.
-- Branch protection, repository About settings and security alerts cannot be verified through the available connector. No account-level changes made.
+All six checks on the implementation baseline succeeded. No open PRs at inspection; issues #69 and #70 remain open.
+- [Quality, synthetic HF acceptance and Chromium](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/50284182138): 216 unit tests in 42 files; 134 Chromium tests; offline release tests and bundle budgets passed.
+- [Firefox/WebKit](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/50284182318): 23 tests passed.
+- [Live Cloudflare smoke](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/50284182171): passed; Cloudflare Pages check also succeeded.
 
-## Implemented features and boundaries
+Core JS 362.5/365 KiB; CSS 163.7/166 KiB (gzip 28.9/29.5 KiB); lazy Journal JS 51.7/52.5 KiB (gzip 16.8/18), CSS 2.6/2.8 KiB (gzip 0.9/1). These are measured aggregate build budgets, not page transfer sizes.
 
-| Area | State at verified baseline |
+Locked stack: React/React DOM 18.3.1, TypeScript 7.0.2, Vite 8.4.2, plugin-react 6.3.1, Vitest 5.1.2, Playwright 1.66.0; Node >=22.12, CI Node 22. Cloudflare Pages Git integration publishes master; Actions validates, not publishes. No D1 required.
+
+## Current capabilities
+
+| Area | State and boundary |
 |---|---|
-| Library shell | Editorial three-cover Home, six primary shelves, separate Journal, eight themes (Sepia, Paper, Charcoal, Midnight, Ocean, Plum, Night, Sage), Sun brand and cloud indicator |
-| Routes/details | TML - Page name tabs, stable slugs/IDs, 25 chapters per page, spaced navigation, aligned ratings, no redundant saved-status text |
-| Private catalogue | One validated, owner-authenticated immutable catalogue snapshot; local filtering; 90-second browse refresh with 60-second minimum, paused while reading |
-| Private media | Authenticated pinned cover/manifest/page requests; ID-derived paths, MIME/size/SHA checks, lazy verified cover cache; fresh permission before cached server cover delivery |
-| Reader | Continuous vertical whole chapter; preloads bytes at concurrency 3, retains nearby three-page source window and refetches evicted pages; physical hardware metrics unverified |
-| Archive personal data | Device-local progress, shelves, ratings, notes, tags, favourites, chapter completion, collections and prospective opt-out analytics; validated local v2 backup |
-| Journal | Independent owner-only CRUD, stable revisions/tombstones, reading status separate from publication, optional archive linkage and local preference comparison |
-| Spreadsheet import | Guided XLSX/CSV; recognised legacy mapping, all visible worksheets, blank reading status = Plan to Read, solid yellow title = favourite, grouped duplicates and explicit review; additions only, idempotent batches |
-| Cloud persistence | Fixed-path private HF JSON Journal and synopsis; parent-guarded commits, exact immutable read-back, consistent Journal backup and non-overwriting recovery; no D1 required |
-| Synopsis | Shared Details/Master editor; preserve existing local overrides until explicitly reviewed; reload only for recovery; demo stays local |
-| Master | Compact unlock, searchable table and 25-record batches; independent passphrase, 10-minute grant and explicit write scope for narrow source metadata corrections |
-| OAuth | Dedicated owner OAuth with state/PKCE, sealed HttpOnly cookies; eligible renewal without broader scope; explicit sign-out attempts provider revocation and clears Master grant |
-| Security | No-store private API, explicit credential redirect controls, bounded bodies, CORP, hashed offline CSP, per-isolate authentication limits, anonymous/forged/wrong-owner regression tests |
-| Offline | Synthetic explicit sample downloads and two verified app-shell releases; private chapter pages online-only; cached covers not encrypted |
+| Catalogue and shell | Deployed; six primary shelves, independent Journal/Master, three contained hero covers, local search/advanced filters, tags, collections; one full immutable catalogue request per load/refresh, 90s browse check and 60s minimum; no per-title metadata N+1 |
+| Shared chrome | Deployed #88–89, #94–95: eight persisted themes, compact explicit picker, CSS-only native glowing scroll spine, transparent light/dark SVG tab favicons, Hub footer outside reader, labelled Advanced search above 1100px and compact icon otherwise |
+| Entry/authentication | Deployed #87/#92: themed opening screen, silent eligible renewal, one automatic HF login attempt after confirmed missing session; callback errors/offline show recovery; explicit logout stays signed out. Hosted sample catalogue/switch removed; loopback fixtures retained |
+| Details | Deployed #93: new details screens and reload start at top; manual details history restoration; other routes retain native restoration; 25 chapters per page, stable links, TML titles |
+| Cover delivery | Deployed #90: lazy, verified and deduplicated; bounded IndexedDB/hot cache; four concurrent cold downloads per tab; stale queued work discarded after logout |
+| Reader | Deployed; whole-chapter continuous vertical flow; chapter-only Previous/Next; immutable page identity and offset; verifies all chapter bytes at concurrency 3, retains three nearby page sources, refetches distant evictions. Physical memory not established |
+| Archive personal data | Implemented/automated verified: device-local progress, preferences, ratings, notes, tags, favourites, completion, shelves, nested collections and prospective opt-out usage analytics; v2 local backup |
+| Journal and synopsis | Implemented/deployed; owner-only fixed-path private HF JSON, revision guards and immutable read-back; independent reading history, guided multi-sheet XLSX/CSV, grouped duplicate review, idempotent additions, non-overwriting backup/recovery; real owner cross-device writes unverified |
+| Master | Implemented/deployed; passphrase-free device analytics; separate protected title/creator/publication-status correction, write scope, 10-minute grant and revision guard. Actual owner correction unverified |
+| Security | Automated verified; owner OAuth/state/PKCE, sealed cookies, no-store gateway, redirect/size/MIME/SHA checks, fresh permission before server cached-cover delivery, hashed offline CSP, isolate-local limits. Not a penetration test |
+| Offline | Verified two-release public app-shell rollback; local synthetic chapter download tests. Hosted private chapter reading remains online-only; cached covers are not encrypted or a private offline reader |
+| Superseded | Historical GitHub Pages preview, D1 Journal foundation (#80), hosted demo fallback (#92), always-visible theme swatches (#89), square PNG browser favicon (#94). Keep migration evidence; installed PWA icons unchanged |
 
-## Ownership and configuration
+## Boundaries and priorities
 
-- Private dataset: AdityaSreevatsaK/Taiyous-Manga. Storage Controller owns original-media ingestion, backup, migration and deletion. This app owns narrow authorised metadata corrections and private personal JSON APIs, not general dataset operations.
-- Production: Cloudflare Pages, Node 22 build, React 18/TypeScript 5.9/Vite. Dedicated OAuth callback /api/auth/callback; existing runtime settings in DEPLOYMENT.md. No new database, binding or migration for a fresh HF setup.
-- Novel Library is a visual and architectural pattern reference, not a runtime dependency or shared SSO. Never reuse its credentials or cookies.
+- Storage Controller owns original-media ingestion, canonical manifests, backups, migrations and deletion. Retriever owns authorised acquisition/package handoff. Library owns read gateway, UI and narrow authorised metadata/personal writes, not general dataset operations. Novel/Anime are pattern references, not runtime dependencies; Hub is navigation only.
+- P0 [#69](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/issues/69): record owner production OAuth, private catalogue/cover/manifest/page access, renewal/logout, cache clearing and secret isolation. Journal/synopsis cross-device persistence and protected corrections need authorised disposable records; no real imports or writes authorised by this snapshot.
+- P1 [#70](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/issues/70): physical Android/iOS 300/500/1000-page memory, network, rotation and resume evidence using synthetic authorised assets. Automated source-window bounds do not prove peak hardware memory.
+- Account-only controls (MFA, distributed WAF/rate limits, GitHub branch protection/alerts, independent backups and Cloudflare dashboard configuration) are not independently verified. No changes to them.
+- Planned/not implemented: automatic sync of other archive-local fields, private chapter offline downloads, general media upload/deletion/migration, automatic enrichment or shared SSO. Keep strict no unnecessary paid infrastructure.
 
-## Remaining acceptance and operational risks
-
-1. Record genuine production owner login, renewal, revocation and two-device Journal/synopsis write/read-back. Actual owner spreadsheet import has not been verified by these development sessions; do not import real records without explicit authority.
-2. Verify owner-protected source metadata edits using approved disposable data; confirm immutable lineage and backup read-back.
-3. Verify Cloudflare distributed rate limits/WAF, HF/GitHub MFA, secret/dependency alerts, branch protection and independent private backups with owner/account access. Isolate-local rate limiting is not distributed protection; stateless cookie replay remains possible until expiry/revocation.
-4. Complete physical iOS/Android and low-memory 300–1,000-page benchmarks.
-5. Other archive-local state does not sync; no private chapter offline downloads, general original-media upload/deletion or automatic metadata enrichment. No automatic overwrite of existing Journal entries.
-
-See MANGA_READING_JOURNAL.md for import/storage contract; SECURITY.md for controls and limitations; TESTING.md for exact evidence and REAL_DEVICE_ACCEPTANCE.md for hardware results. Dated audit reports and PROJECT_HISTORY.md remain historical.
-
-## UI refinement release candidate
-
-The compact eight-theme selector and public Hub footer are implemented in this change; release acceptance remains conditional on the exact PR head and post-merge production checks. Existing theme identifiers, preferences, authentication and private data contracts are unchanged. Cloudflare Git integration remains the publishing mechanism.
-
-## Cover download concurrency refinement
-
-The browser now limits uncached cover transfers to four simultaneous requests per tab, matching Novel Library. Cache hits and the single bulk catalogue path are unaffected; no API or dataset change. Release acceptance requires the full existing CI and live production smoke.
-
-## Private-first entry refinement
-
-Hosted Manga Library removes sample catalogue navigation and automatically starts ordinary Hugging Face OAuth after confirmed session absence, following Anime Library. Existing sessions renew silently, explicit logout stays signed out, and recovery states never show dummy data. Synthetic fixtures remain available only on loopback for existing tests. Full CI and production verification remain release gates.
+For details use [architecture](ARCHITECTURE.md), [history](PROJECT_HISTORY.md), [roadmap](ROADMAP.md), [testing](TESTING.md), [deployment](DEPLOYMENT.md), [security](SECURITY.md) and [manual acceptance](REAL_DEVICE_ACCEPTANCE.md). Historical audits remain dated provenance, not current instructions.

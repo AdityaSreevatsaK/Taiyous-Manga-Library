@@ -23,11 +23,15 @@
 | Independent Journal and cloud synopsis | Implemented, deployed | #73, #79–82; HF JSON replaces D1 in #80 |
 | Guided spreadsheet import and grouped comparisons | Implemented, deployed | #81–82 |
 | Eight themes, 25 chapters, TML titles and Master parity | Implemented, deployed | #74, #78–79, #81, #83 |
-| Eligible session renewal and security hardening | Implemented, deployed; live owner acceptance pending | #83 |
+| Eligible session renewal and security hardening | Implemented, deployed; live owner acceptance pending | #83, #87, #92 |
+| Native scroll spine, compact themes and Hub return | Deployed | #88–89 |
+| Four-slot cold cover queue | Deployed, synthetic verified | #90 |
+| Hosted private-first entry, details top reset, transparent favicon and labelled search | Deployed | #92–95 |
+| TypeScript 7 / Vite 8 / Playwright 1.66 | Deployed, CI verified | #77, #86, #91 |
 
 ## P0: verify the live private-owner path
 
-**State: partially implemented / owner-authenticated acceptance must be recorded.**
+**State: implemented and deployed; owner-authenticated acceptance unverified (#69).**
 
 - Verify the production Cloudflare Pages Functions runtime has the expected HF repository/owner/client settings and server-only secrets. Never print secret values.
 - Verify the dedicated OAuth callback, read-only and write login, eligible renewal and provider revocation on intentional sign-out with the owner account.

@@ -27,7 +27,7 @@ Runs actual Journal/synopsis handlers against a synthetic HF provider, testing p
 
 ### Cross-browser workflow
 
-.github/workflows/cross-browser.yml builds the production app and runs e2e/cross-browser.spec.ts in Firefox and WebKit. This is a focused reader/navigation smoke suite, not a full parity suite in every browser.
+.github/workflows/cross-browser.yml builds the production app and runs e2e/cross-browser.spec.ts in Firefox and WebKit. This is a focused reader/navigation smoke suite, not a full parity suite in every browser. On PRs it is path-filtered to source, public, E2E, package and workflow/config changes; docs-only changes may not trigger it. Master pushes run it. Do not report an untriggered check as passed.
 
 ### Live Cloudflare smoke
 
@@ -43,15 +43,9 @@ Runs actual Journal/synopsis handlers against a synthetic HF provider, testing p
 
 This workflow verifies the public deployment and anonymous security boundary. It does not sign in as the owner or read private manga.
 
-## Latest verified implementation baseline
+## Verified baseline and release evidence
 
-6 December 2026, PR #83 merge SHA `4139f718f48cc228147d7a200e2483fc029e40ac`: all six checks passed.
-
-- [Quality, HF acceptance and Chromium](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/47664061810)
-- [Firefox and WebKit](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/47664061784)
-- [Live Cloudflare smoke](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/47664061713)
-
-Recheck exact current GitHub Actions state. This evidence does not establish real owner-authenticated cloud writes, revocation or physical-device acceptance.
+See [PROJECT_STATUS.md](PROJECT_STATUS.md) for the single dated baseline, test counts, bundle measurements and exact run links. Automated synthetic and anonymous live checks do not establish real owner or physical-device acceptance.
 
 ## Important test suites
 

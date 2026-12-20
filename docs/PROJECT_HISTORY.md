@@ -26,7 +26,7 @@ Core domain requirements established at the start:
 - The approved Taiyou Sun mark is transparent and theme-aware. Matching favicon and PWA artwork are used.
 - The compact cloud control sits directly after the wordmark, with a truthful green/red status dot. Connection settings live in its popover rather than consuming the page header.
 - Use a full-width two-row header and responsive navigation, with no persistent sidebar.
-- Six themes are supported: Sepia (default), Paper, Charcoal, Midnight, Ocean and Plum. Theme choice persists and opening the picker must not mutate it.
+- Originally six themes were supported: Sepia (default), Paper, Charcoal, Midnight, Ocean and Plum; #78 later added Night and Sage. Theme choice persists and opening the picker must not mutate it.
 - Footer is centred and says "© [year] Taiyou's Manga Library · Created by Taiyou".
 
 ### Shelves and personal state
@@ -116,6 +116,17 @@ PR #63 brought the Analytics landing view into close visual parity with Novel Li
 - #81 introduced TML tab titles and guided multi-worksheet import; #82 grouped duplicate versions and separated ambiguous statuses.
 - #74/#78 extended themes/details presentation. #75/#76 upgraded dependencies after CI; #83 aligned Master Controls, removed redundant status labels, spaced controls, implemented eligible session renewal and hardened security.
 - #83 hardened credential redirects, body bounds, sign-out revocation, permission checks before cached cover responses, offline CSP and isolate-local authentication limits. All six post-merge checks passed for 4139f71 on 6 December 2026. Owner-authenticated acceptance and account-level protections remain separate.
+
+## 6–18 December: production refinements and lessons
+
+- #77 upgraded TypeScript to 7.0.2; #86 upgraded Vite and React plugin after test compatibility fixes; #91 updated Vite to 8.4.2 and Playwright to 1.66.0. Treat lockfile and exact CI as authority, not prior dependency plans.
+- #87 introduced theme-aware startup/renewal; #88 native CSS glowing scroll spine; #89 compact eight-theme disclosure and Hub footer. The initial #89 CI missed an obsolete startup swatch selector: audit all E2E references when replacing UI.
+- #90 matched Novel's four-slot cold cover limit. Blob URLs represent local rendering, not individual metadata fetches. Inspect actual API traffic and transferred bytes; keep bulk catalogue/filter architecture.
+- #92 removed hosted dummy/sample navigation in favour of private-first sign-in, with one-shot redirect and explicit recovery. The local fixture path is for testing only; avoid automatic loops on provider errors/logout.
+- #93 corrected inherited details scroll position independently of reader resume. WebKit reload test failed when the service worker bypassed the synthetic API interception; isolate the mock context, not production offline behaviour.
+- #94 adopted transparent SVG tab favicons, preserving installed app artwork; include changed assets in offline shell fingerprint/cache.
+- #95 matched Novel's labelled desktop search launcher, compact at <=1100px. The first computed-style test incorrectly expected inline-flex rather than the blockified flex display; test actual effective CSS/layout, not authored token serialisation.
+- #95 merged at 6d84267d0efff6ca38c52f22c7f2974a49d045f0; see PROJECT_STATUS.md for verified evidence. Remaining real-owner and physical-device acceptance are separate.
 
 ## Current versus historical source of truth
 
