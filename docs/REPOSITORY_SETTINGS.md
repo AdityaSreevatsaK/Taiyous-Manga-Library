@@ -9,7 +9,7 @@
 
 ## Current GitHub state snapshot
 
-6 December 2026: GitHub confirms public visibility, default branch master and not archived. Implementation baseline `4139f718f48cc228147d7a200e2483fc029e40ac` (#83) passed all six checks. Only open PR at inspection: #77, TypeScript 7 upgrade with earlier compatibility failures (not merged). See PROJECT_STATUS.md.
+20 December 2026: current master and merged PR #95 have six successful checks; no open PRs at inspection. See PROJECT_STATUS.md for exact baseline and evidence. The TypeScript upgrade #77 is merged, not pending.
 
 Repository description, applied homepage/topics, branch protection and security alert settings are not available through the connected metadata interface. Do not claim they were changed. Always refresh current state.
 

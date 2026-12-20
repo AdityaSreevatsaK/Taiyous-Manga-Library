@@ -19,7 +19,7 @@ The self-contained offline document inlines trusted first-party production JS/CS
 
 ## 2. Synthetic sample chapter downloads
 
-The synthetic sample reader supports explicit per-chapter downloads. These are not private manga files.
+The loopback synthetic sample reader supports explicit per-chapter downloads for development and automated acceptance. Hosted private-first entry no longer exposes sample navigation. These are not private manga files.
 
 - User initiates each download; no whole-series or automatic download.
 - Pages are fetched/generated sequentially with bounded memory and a 75 MiB per-chapter byte budget.
@@ -48,6 +48,6 @@ Verified private covers may be stored in a bounded IndexedDB cache for repeat di
 
 ## Verification
 
-CI tests the production build, synthetic opt-in downloads, cancellation, corruption recovery, offline shell, cold offline launch, service-worker fingerprint and two-release rollback. Physical Android/iOS storage eviction and OS background behaviour remain manual acceptance.
+CI tests the production build on loopback, synthetic opt-in downloads, cancellation, corruption recovery, offline shell, cold offline launch, service-worker fingerprint and two-release rollback. A cached public shell does not grant hosted offline private access. Physical Android/iOS storage eviction and OS background behaviour remain manual acceptance.
 
 See docs/SERVICE_WORKER_RELEASES.md and docs/REAL_DEVICE_ACCEPTANCE.md.

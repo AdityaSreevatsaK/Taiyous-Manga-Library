@@ -21,7 +21,7 @@ Historical reports and AI summaries are not authoritative current state. Read do
 
 ## Development and validation
 
-Use Node.js 22+ and the committed lockfile:
+Use Node.js 22.12+ and the committed lockfile:
 
     npm ci
     npm run typecheck
@@ -71,3 +71,5 @@ Routine non-destructive PRs may be merged and deployed after required checks pas
 ## Reporting
 
 Keep the final report concise. State what changed, PR/commit, tests and deployment evidence, plus remaining unverified gaps. Never hide a failed check or claim completion from a plan alone.
+
+For material project changes, reconcile the relevant Engineering Control Centre records through its own reviewed workflow (AGENTS.md). Report the coordination PR or blocker alongside source and deployment evidence.

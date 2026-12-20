@@ -2,9 +2,9 @@
 
 ## Current environment
 
-- Runtime: Node.js 22 or newer.
+- Runtime: Node.js 22.12 or newer (CI Node 22).
 - Package manager: npm with committed package-lock.json.
-- App: React 18, TypeScript strict mode, Vite.
+- App: React 18, TypeScript strict mode, Vite; consult package-lock.json and PROJECT_STATUS.md for current versions.
 - Tests: Vitest and Playwright.
 - Hosting: Cloudflare Pages, master branch, output directory dist.
 - Server routes: Cloudflare Pages Functions under functions/api.
@@ -102,3 +102,5 @@ Do not clear localStorage, private cover cache, synthetic offline chapter cache 
 - Check no HF tokens/private URLs leak into browser requests or public assets.
 - Check responsive layouts, keyboard focus and error/offline states.
 - Review Dependabot changes one at a time with full CI, especially major React/Vite updates.
+
+For material changes, reconcile the Engineering Control Centre records through its scoped PR and checks; see AGENTS.md. Existing CI uses read-only permissions, cancellation of superseded runs and failure-only diagnostics retained seven days. Avoid redundant runs and preserve existing release and rollback evidence.

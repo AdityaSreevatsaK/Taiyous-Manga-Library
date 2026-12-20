@@ -9,12 +9,12 @@ Do not revert to the early navy/teal scaffold palette or approximate already-app
 ## Brand and shared chrome
 
 - Product name: Taiyou's Manga Library.
-- Use the approved transparent Taiyou Sun mark, theme-aware favicon and PWA icons.
+- Use the approved transparent Taiyou Sun mark and light/dark SVG tab favicons; installed PWA icons remain unchanged.
 - Full-width two-row header; no persistent sidebar.
 - The cloud status control is immediately after the brand wordmark, with a green/red status dot. The icon and dot are a real interactive connection control, not decoration.
-- Search, theme swatches and utility controls retain their approved positions and accessible names.
+- Search, compact theme disclosure and utility controls retain their positions and accessible names. Advanced search follows Novel: 16px search icon, 12px/650 label, 8px gap, 9px 12px padding and 10px radius; label hidden at <=1100px. Use Manga semantic colours and visible focus.
 - Six visible primary shelves: Home, Currently Reading, Trying Out, Available Offline, Finished, All Manga. Journal is a separate route, not a primary shelf. Analytics is inside Master Controls; legacy To Be Read state is preserved without a primary tab.
-- Centred footer: © [year] Taiyou's Manga Library · Created by Taiyou.
+- Centred footer: © [year] Taiyou's Manga Library · Created by Taiyou, with Back to Taiyou Hub outside immersive reader.
 
 ## Themes and colour
 
@@ -89,4 +89,6 @@ Adapted from Novel Library [PR #157](https://github.com/AdityaSreevatsaK/Taiyous
 
 ## Library startup
 
-Follow Novel's theme-aware centred opening screen: four-point symbol, product name and opening message. Render neither navigation nor sample/private content before the initial owner session/catalogue check resolves (including automatic eligible renewal). No artificial minimum display duration. Existing offline sample access remains available; unsuccessful checks release the gate with ordinary cloud recovery controls. Do not redirect to OAuth automatically or bypass explicit sign-out. A 30-second startup request budget bounds network waits, including direct bookmarked chapter preparation.
+Follow Novel's theme-aware centred opening screen: four-point symbol, product name and opening message. Render neither navigation nor sample/private content before the initial owner session/catalogue check resolves (including automatic eligible renewal). No artificial minimum display duration. Hosted entry restores the owner session or automatically starts OAuth once after confirmed absence. Errors/offline/blocked storage show recovery, and explicit sign-out stays signed out. No hosted sample catalogue or switch; local synthetic fixtures remain for tests. A 30-second startup request budget bounds network waits, including direct bookmarked chapter preparation.
+
+Details navigation resets document scroll before paint, on screen identity/readiness rather than cover or metadata changes. Reader resume remains independent. See ARCHITECTURE.md.

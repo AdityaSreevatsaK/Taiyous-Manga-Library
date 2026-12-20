@@ -9,7 +9,7 @@ This document describes the deployed architecture. Earlier scaffold-only descrip
 
 The Manga Library is an independently deployed React application with same-origin Cloudflare Pages Functions. Private manga catalogue and media are stored in the private Hugging Face dataset managed by the separate Manga Storage Controller.
 
-- Browser application: React 18, TypeScript, Vite.
+- Browser application: React 18, TypeScript 7, Vite 8 (exact locked versions and release evidence in PROJECT_STATUS.md).
 - Hosting and server boundary: Cloudflare Pages and Pages Functions.
 - Private source: AdityaSreevatsaK/Taiyous-Manga.
 - Private access: a dedicated Hugging Face OAuth client and encrypted HttpOnly session cookie for this origin.
@@ -154,7 +154,7 @@ A read-only legacy catalogue fallback remains for older Controller layouts. If t
 
 ### Build and test
 
-- package.json / package-lock.json: Node 22 package manifest and locked dependencies.
+- package.json / package-lock.json: Node >=22.12 package manifest and locked dependencies.
 - vite.config.ts: Vite and Vitest.
 - playwright.config.ts: Chromium E2E, optionally against production preview.
 - playwright.cross-browser.config.ts: Firefox/WebKit smoke.

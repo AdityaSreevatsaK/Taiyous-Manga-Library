@@ -8,6 +8,7 @@ The existing Novel Library is a visual reference for approved shared chrome and 
 
 ## Current features
 
+- **Shared controls:** compact eight-theme picker, transparent tab favicon, Back to Taiyou Hub footer and responsive labelled Advanced search.
 - **Native scroll spine:** theme-aware rounded gradient and glow, with native browser fallbacks for the reader and internal panels.
 - **Editorial library:** three-cover featured Home, six visible primary shelves, eight themes (Sepia default), approved Sun branding with transparent theme-aware browser-tab favicons, cloud status indicator and responsive details pages.
 - **Private catalogue:** dedicated Hugging Face OAuth and same-origin Cloudflare Pages Functions. The app loads the complete validated catalogue in one request, then filters tags, creators, shelves, collections, status and search locally.
@@ -19,7 +20,7 @@ The existing Novel Library is a visual reference for approved shared chrome and 
 - **Master Controls:** password-free device-only Analytics plus a protected Library management workspace. Compact searchable table and independent owner unlock. Narrow source corrections (title, creators and publication status) require an independent owner passphrase, Hugging Face write scope and revision-safe server validation.
 - **Analytics:** prospective, opt-out device-only active/reading/offline time, per-manga duration and activity journal. The 14-day paired chart has rolling date labels every three days.
 - **Backups:** validated version-2 local personal backup and separate version-1 Journal recovery export. Neither contains media or credentials; synopsis overrides are outside both exports.
-- **Offline sample:** explicit opt-in synthetic chapter downloads and a verified offline app shell.
+- **Offline:** verified public app shell; explicit synthetic chapter downloads in loopback tests/development only.
 
 The synthetic **Five Chapter Scroll Trial** fixtures are retained for loopback development and automated tests only. Hosted library routes require an owner session; missing sessions initiate Hugging Face OAuth once, and connection failures show recovery controls instead of sample data.
 
@@ -47,7 +48,7 @@ Journal records and personal synopsis overrides use private Hugging Face JSON, s
 
 ## Quick start
 
-Requirements: Node.js 22+, npm and Git.
+Requirements: Node.js 22.12 or newer, npm and Git.
 
     git clone https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library.git
     cd Taiyous-Manga-Library

@@ -5,11 +5,11 @@
 **Production branch:** master  
 **Build:** npm ci && npm run build  
 **Output:** dist  
-**Runtime:** Node.js 22
+**Runtime:** Node.js 22 (minimum 22.12)
 
 ## Deployment model
 
-Cloudflare Pages Git integration deploys master. The application is a Vite React SPA; the functions/ directory provides same-origin private API routes. GitHub Pages is not the production host.
+Cloudflare Pages Git integration is the authoritative publisher of master. GitHub Actions validates and verifies deployment; do not disable Git integration or add a second deployment mechanism. The application is a Vite React SPA; the functions/ directory provides same-origin private API routes. GitHub Pages is not the production host.
 
 The public build contains application code, approved brand assets and synthetic demonstration data. Private catalogue metadata and original manga media are fetched through owner-authenticated Pages Functions. No private HF token, private dataset file, original manga page or owner passphrase belongs in dist or Git.
 
@@ -74,3 +74,5 @@ Recheck current master before reporting deployment. Actual owner renewal, revoca
 ## Rollback
 
 Revert the code change or redeploy the previous verified Cloudflare Pages build. The service worker keeps two complete verified shell releases. Do not clear user localStorage, private cover IndexedDB, synthetic chapter CacheStorage or private HF data as a generic rollback step. Dataset recovery is the Storage Controller's responsibility and requires its own verified backup/revision procedure.
+
+Hosted builds retain synthetic test assets but never render the sample catalogue or switch. The session gate and private API checks are independent; anonymous live smoke is not owner login acceptance. See PROJECT_STATUS.md for current evidence.

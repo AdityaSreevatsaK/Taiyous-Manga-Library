@@ -22,7 +22,7 @@ This is a current-session entry point, not a static claim that the code has not 
 - Private dataset: AdityaSreevatsaK/Taiyous-Manga. The Storage Controller owns uploads, backups, migration and media deletion.
 - Manga uses a dedicated owner Hugging Face OAuth client and encrypted HttpOnly session. Do not reuse Novel Library auth/cookies. Eligible sessions renew automatically without widening scopes; explicit logout attempts revocation. Preserve credential redirect isolation, bounded requests, permission-checked cover cache and offline CSP.
 - Initial/private catalogue load is one full GET /api/library snapshot. Search, tags, creators, shelves, collections and sorting are local. Avoid per-manga metadata N+1 calls.
-- Covers are lazy per-asset requests with verified bounded IndexedDB cache. Chapter manifests/pages load only for the chapter being read, through the authenticated gateway.
+- Covers are lazy per-asset requests with verified bounded IndexedDB cache and a four-slot cold-download queue; cached hits bypass it. Chapter manifests/pages load only for the chapter being read, through the authenticated gateway.
 - Private media is online-only. Only synthetic sample chapters support explicit offline downloads.
 - Whole chapter is one continuous vertical reader; Previous/Next move between chapters only.
 - Personal progress, preferences, shelves, annotations, tags, favourites, collections and analytics remain browser-local. Manual JSON backup is the transfer path for these fields. Independent Journal and personal synopsis use private HF JSON with revision checks, not D1. Read docs/MANGA_READING_JOURNAL.md before changes.
@@ -48,3 +48,5 @@ No private data in GitHub, CI, screenshots, logs or public assets. No arbitrary 
 - docs/TESTING.md / docs/REAL_DEVICE_ACCEPTANCE.md: automated and manual verification.
 
 Historical snapshots (18–20 November reports) are preserved for provenance. They are not current instructions.
+
+Hosted sign-in is private-first; do not restore a dummy catalogue fallback. Details reset to top independently of saved reader positions. After material changes, reconcile the Engineering Control Centre passport/contract records as required by AGENTS.md. Re-read current evidence rather than copying this handover.

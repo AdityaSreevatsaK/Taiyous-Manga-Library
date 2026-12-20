@@ -43,21 +43,23 @@ Before implementation, produce a concise internal plan containing: observed bran
 - Private chapter pages are online-only. Verified private covers may be cached locally for display; this is not private chapter offline reading. The synthetic sample has a separate explicit offline chapter-download flow. Never claim private media is encrypted.
 - Owner source-metadata corrections are limited to the protected Master flow. They require the authenticated owner, a separate short-lived owner grant, Hugging Face write scope and revision-safe server validation. The Storage Controller remains responsible for media uploads, deletion and migrations.
 - Keep the app usable without Shared Core or the parent Hub. Do not introduce runtime coupling merely to reuse UI.
+- Hosted entry is private-first: restore/renew eligible owner sessions, auto-start OAuth once for confirmed absence, and stop on explicit logout, callback errors or unavailable storage. Temporary errors show recovery; never expose sample catalogue navigation in hosted mode. Loopback synthetic fixtures remain for tests.
+- Cold private cover downloads share a four-slot FIFO per tab; cached hits bypass it, stale queued work stops after logout. Details screens start at the top on navigation/reload; reader page/offset restoration is independent.
 
 ## Approved user-experience contract
 
 - End-user branding is **Taiyou's Manga Library**, never "Taiyou's Personal Manga Library".
 - Six visible primary shelves, in order: Home, Currently Reading, Trying Out, Available Offline, Finished, All Manga. The legacy To Be Read state/URL remains supported where necessary but is not a primary navigation item. Analytics is inside the bookmarkable Master Controls route and does not require the owner passphrase. Journal is a separate private route, not a seventh primary shelf. Use TML - Page name browser titles, 25 chapters per details page, spaced controls, no redundant saved labels and compact Novel-style searchable Master records.
 - Preserve the CSS-only native glowing scroll spine in `src/scroll-spine.css` across all eight themes, document/reader and nested panels. No scrollbar tracking JavaScript or animation; retain standard-colour and forced-colour fallbacks. Follow Novel PR #157's native styling approach, not its EPUB scroll container.
-- Eight persisted themes: Sepia (default), Paper, Charcoal, Midnight, Ocean, Plum, Night and Sage. Opening the theme menu must not change the current theme.
-- Use the approved transparent Taiyou Sun mark and matching theme-aware favicon/PWA artwork.
+- Eight persisted themes: Sepia (default), Paper, Charcoal, Midnight, Ocean, Plum, Night and Sage. Compact explicit picker, accessible keyboard/focus dismissal; opening it must not change the theme. Advanced search is labelled above 1100px and icon-only at narrower widths.
+- Use the approved transparent Taiyou Sun mark and light/dark transparent SVG tab favicons; preserve installed PWA icons.
 - Catalogue cloud control sits immediately after the brand wordmark and shows a truthful green/red connection dot. Cloud settings remain in the cloud menu; never fake connectivity.
 - Home is a curated editorial page with three distinct, fully contained manga covers, a selected centre item and hover/focus-driven details/actions. Keep cover artwork inside its intended frame at desktop, split-screen and mobile widths.
 - Match the current Novel Library reference for approved shared chrome, details-card hierarchy, genuine Lucide icon paths, notification palette/placement, Master layout and analytics composition. Inspect the current Novel source before parity work; reuse design and architecture principles, not its EPUB reader, credentials, cookies or runtime storage dependencies. Manga independently implements private HF personal persistence and eligible session renewal.
 - Publication ribbons (Story Complete, Updating, On Hiatus, Dropped) are source publication state, not personal reading completion. Only an explicit personal action marks a manga Finished.
 - The Manga reader is a continuous whole-chapter vertical image reader. Do not replace it with page-by-page Novel controls.
 - Use accessible, dismissible in-app notices; no browser-native alert/confirm prompts or decorative non-functional controls.
-- Footer: centred © [year] Taiyou's Manga Library · Created by Taiyou.
+- Footer: centred © [year] Taiyou's Manga Library · Created by Taiyou; Back to Taiyou Hub on non-reader screens only.
 - Analytics: device-only, opt-out, prospective actual activity estimates. The rolling 14-day chart has paired active-app/reading bars and dynamically spaced day/month labels every three days, including the current date. Never reconstruct or fabricate historical reading time.
 
 ## Security, privacy and data safety
@@ -107,6 +109,8 @@ Consult docs/PROJECT_STATUS.md and docs/ROADMAP.md for the current snapshot. Kno
 - Dated audit reports and old handovers are explicitly historical. Do not append another conflicting "current status" section to an obsolete document.
 - When a feature, API, schema, workflow, dependency, deployment or decision changes, update its owning doc in the same PR.
 - Keep the current status concise; move rationale and chronology to the history/ADR documents.
+- After material changes, reconcile the relevant Engineering Control Centre project passport, dependency/contract pointers and curated registry fields via its own scoped PR and CI. Read its current coordination/security instructions before acting; report exact source and coordination evidence or an access blocker. Do not copy private coordination records into public source. Routine generated status updates are not material changes.
+- Before publication, inspect exact outgoing diff, relevant history, destination/visibility, CI logs/artefacts exposure and upstream obligations. Record exact candidate and checks; escalate material risk, not routine reviewed non-sensitive maintenance.
 
 ## Stop conditions
 
