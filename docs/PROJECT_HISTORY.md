@@ -49,7 +49,7 @@ The details page uses the Novel Library's compact details header, section hierar
 
 The repository began as a TypeScript/React/Vite scaffold with typed manga identity and validation. Early work established the synthetic catalogue, generated illustration fixtures, reader navigation and responsive test foundation. The first milestone was deliberately public-source-safe: no real manga binaries, no private credentials and no unreviewed storage connection.
 
-The continuous reader, readable browser routes, per-manga local progress, reader preferences, synthetic offline chapter downloads and release reliability were added through the early PR sequence. Private chapters currently queue all page bytes at concurrency 3 and retain their page sources until the chapter closes; the visible image window is bounded, but total source memory still scales with chapter size. This remains a measured hardware-acceptance item, not a proven 1,000-page memory cap. Service-worker release fingerprinting and two-release verified shell retention were introduced after identifying that unchanged service-worker bytes could leave an old offline app installed after the live site changed.
+The continuous reader, readable browser routes, per-manga local progress, reader preferences, synthetic offline chapter downloads and release reliability were added through the early PR sequence. An earlier private reader retained all downloaded page sources until chapter close. The current reader queues all page bytes at concurrency 3 for verification, retains only the nearby three-page source window and refetches evicted pages on demand. Total transfer and peak decode memory still need measurement. This remains a measured hardware-acceptance item, not a proven 1,000-page memory cap. Service-worker release fingerprinting and two-release verified shell retention were introduced after identifying that unchanged service-worker bytes could leave an old offline app installed after the live site changed.
 
 ### 19 November: local library features and private read design
 
@@ -127,6 +127,11 @@ PR #63 brought the Analytics landing view into close visual parity with Novel Li
 - #94 adopted transparent SVG tab favicons, preserving installed app artwork; include changed assets in offline shell fingerprint/cache.
 - #95 matched Novel's labelled desktop search launcher, compact at <=1100px. The first computed-style test incorrectly expected inline-flex rather than the blockified flex display; test actual effective CSS/layout, not authored token serialisation.
 - #95 merged at 6d84267d0efff6ca38c52f22c7f2974a49d045f0; see PROJECT_STATUS.md for verified evidence. Remaining real-owner and physical-device acceptance are separate.
+
+## 20–21 December: documentation and CI operations
+
+- #96 reconciled project history, status, roadmap and dynamic agent instructions. All master checks passed; central project records were synchronised.
+- #98 removed duplicate Playwright HTML diagnostics while retaining raw traces/screenshots and seven-day retention. Explicitly disabled implicit npm caching and checkout credential persistence; kept independent release verification, browser coverage and synthetic persistence. All six master checks passed. Inventory found only one failure artefact, but deletion and cache administration were unavailable. Preserve evidence rather than claiming unmeasured storage savings; see OPERATIONS.md.
 
 ## Current versus historical source of truth
 

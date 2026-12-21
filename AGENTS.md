@@ -20,6 +20,8 @@ Do not modify the Novel Library, Manga Retriever, Shared Core/Hub, Anime or Movi
 4. **Read the current documentation entry points.** Start with README.md, this file, docs/PROJECT_STATUS.md, docs/ARCHITECTURE.md, docs/DATA_CONTRACTS.md and docs/SECURITY.md. Then read the task-specific docs and relevant ADRs. Dated reports and handovers are historical evidence, not mandatory current instructions; read them only when their history is relevant.
 5. **Classify every material claim.** Use these labels in plans, docs and reports:
    - **Implemented:** present in the current target branch, with source/test evidence.
+   - **Verified:** a named check passed for an exact commit and environment; specify automated, live anonymous, owner-authenticated or physical-device scope.
+   - **Deployed:** production publisher and matching live release check confirm the target build; do not infer from a merge alone.
    - **Partially implemented:** some code exists, but a required integration, configuration, acceptance test or user-visible path is missing.
    - **Planned:** agreed direction without implementation.
    - **Deprecated:** deliberately no longer used; preserve compatibility only where required.
@@ -34,13 +36,13 @@ Before implementation, produce a concise internal plan containing: observed bran
 
 ## Current architecture guardrails
 
-- React 18 + TypeScript strict mode + Vite; Cloudflare Pages hosts the app and same-origin Pages Functions. Node.js 22 is the repository baseline.
+- React 18 + TypeScript strict mode + Vite; Cloudflare Pages hosts the app and same-origin Pages Functions. Node.js 22.12 or newer is required (CI and Cloudflare use Node 22).
 - Private catalogue metadata is read in one owner-authenticated GET /api/library request. The browser filters the in-memory catalogue locally. Do not introduce one metadata request per manga for ordinary catalogue, shelf, tag, collection or search views.
 - Manga-specific requests are appropriate for chapter manifests and actual image assets. Private covers are loaded lazily, deduplicated and cached in a bounded IndexedDB store; private page requests are authenticated and revision/checksum validated. Never expose Hugging Face bearer tokens or private dataset URLs to browser code.
 - The canonical private catalogue is data/library.json in the private HF dataset. Its schema and paths are described in docs/HF_READONLY_CONNECTION.md and the Controller contract. Legacy catalogue reads are compatibility-only and must remain fail-closed.
 - Private personal progress, shelves, ratings, notes, tags, favourites, chapter-completion markers, nested collections and usage analytics remain device-local. Manual JSON backups are private user files. Independent Journal records and personal synopsis use private HF JSON at fixed paths with owner checks, explicit write scope, parent-revision guards and immutable read-back. Do not conflate Journal status/rating with archive-local fields. No D1 dependency; preserve previous local synopsis until explicit review. See docs/MANGA_READING_JOURNAL.md.
 - The reader displays a whole chapter in one continuous vertical flow. Previous/Next navigate chapters, not individual pages. Preserve immutable manga/chapter/page IDs and zero-based internal page indexes.
-- Private chapter pages are online-only. Verified private covers may be cached locally for display; this is not private chapter offline reading. The synthetic sample has a separate explicit offline chapter-download flow. Never claim private media is encrypted.
+- Private chapter pages are online-only. Verified private covers may be cached locally for display; this is not private chapter offline reading. The loopback-only synthetic sample has a separate explicit offline chapter-download flow. Never claim private media is encrypted.
 - Owner source-metadata corrections are limited to the protected Master flow. They require the authenticated owner, a separate short-lived owner grant, Hugging Face write scope and revision-safe server validation. The Storage Controller remains responsible for media uploads, deletion and migrations.
 - Keep the app usable without Shared Core or the parent Hub. Do not introduce runtime coupling merely to reuse UI.
 - Hosted entry is private-first: restore/renew eligible owner sessions, auto-start OAuth once for confirmed absence, and stop on explicit logout, callback errors or unavailable storage. Temporary errors show recovery; never expose sample catalogue navigation in hosted mode. Loopback synthetic fixtures remain for tests.
@@ -91,7 +93,7 @@ Before implementation, produce a concise internal plan containing: observed bran
 2. Implement the smallest coherent change and add unit, component, API or browser tests at the appropriate layer.
 3. Update the authoritative docs and docs/PROJECT_STATUS.md when implementation status changes.
 4. Run npm ci, npm run typecheck, npm test, npm run build, and the relevant production-browser checks. Use E2E_PRODUCTION=1 npm run test:e2e for the Chromium suite against the production build; run npx playwright test --config playwright.cross-browser.config.ts for Firefox/WebKit.
-5. Inspect the final diff and ensure no unrelated or private files are included. Open a PR with exact scope, evidence, risk and rollback.
+5. Inspect the final diff and ensure no unrelated or private files are included. For documentation reviews, compare the last documented baseline with the current tree and reconcile stale statements in their owning documents rather than rewriting verified unchanged material. Open a PR with exact scope, evidence, risk and rollback.
 6. The owner has authorised routine non-destructive PR merges and subsequent Cloudflare deployment without another approval after required checks pass. Merge only the exact green PR head SHA. Never merge on a partial, stale or cancelled run.
 7. After merge, verify the Live Cloudflare smoke workflow for the merged master SHA. Distinguish merged, deployed and owner-authenticated acceptance.
 8. Report what changed, exact PR/commit/run links, what was verified, what remains unverified and any follow-up gaps.

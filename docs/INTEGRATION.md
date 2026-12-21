@@ -39,7 +39,7 @@ Before parity work, inspect the current Novel source and cite exact current comp
 
 ## Shared Core and Hub
 
-Shared Core remains an experimental candidate. No runtime package is currently imported. VITE_HUB_URL is reserved optional public configuration; its presence in .env.example does not prove a live Hub integration.
+Shared Core remains an experimental candidate. No runtime package is currently imported. The non-reader footer links directly to the deployed Taiyou Hub at https://taiyous-shared-core.pages.dev/. This is navigation, not shared authentication or a runtime dependency. VITE_HUB_URL remains reserved optional configuration; do not infer a runtime package integration.
 
 Adopt a pinned Shared Core contract only when a second consumer and measured benefit exist, with backwards-compatible types, runtime validation, tests and rollback. Never use a mutable sibling-repository import, submodule, floating Git URL or runtime CDN package.
 

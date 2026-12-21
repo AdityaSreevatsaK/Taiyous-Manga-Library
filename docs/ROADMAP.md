@@ -19,7 +19,6 @@
 | Master Controls, local usage journal and protected source metadata corrections | Implemented in code | PRs #56–#62 and current functions/api/master.ts |
 | Novel-style analytics dashboard | Implemented | PR #63 |
 | Dynamic three-day calendar labels on rolling analytics chart | Implemented | PR #64; current analyticsChartDates.ts and regression tests |
-
 | Independent Journal and cloud synopsis | Implemented, deployed | #73, #79–82; HF JSON replaces D1 in #80 |
 | Guided spreadsheet import and grouped comparisons | Implemented, deployed | #81–82 |
 | Eight themes, 25 chapters, TML titles and Master parity | Implemented, deployed | #74, #78–79, #81, #83 |
@@ -28,6 +27,7 @@
 | Four-slot cold cover queue | Deployed, synthetic verified | #90 |
 | Hosted private-first entry, details top reset, transparent favicon and labelled search | Deployed | #92–95 |
 | TypeScript 7 / Vite 8 / Playwright 1.66 | Deployed, CI verified | #77, #86, #91 |
+| Dynamic project-state documentation and Actions housekeeping | Merged, CI and deployment verified | #96, #98; PROJECT_STATUS.md |
 
 ## P0: verify the live private-owner path
 
@@ -45,7 +45,7 @@
 
 **State: planned/manual.**
 
-- Test Android Chrome and iOS Safari on physical devices using the original synthetic Five Chapter Scroll Trial.
+- Test Android Chrome and iOS Safari on physical devices using a loopback synthetic fixture build or an explicitly authorised disposable test dataset. Hosted production does not expose the synthetic catalogue.
 - Verify whole-chapter scrolling, chapter-only previous/next, touch targets, focus/keyboard, rotation, safe areas, resume after backgrounding and theme contrast.
 - Run authorised disposable 300-, 500- and 1,000-page image sets on a low-memory phone.
 - Measure initial load, total downloaded bytes, retained page-source memory, scroll jank, peak memory where available, decoded-image count, orientation changes and recovery after storage eviction.
@@ -78,6 +78,7 @@ These need a separate design review and explicit owner approval before implement
 - Maintain measured JS/CSS bundle budgets.
 - Keep the service-worker fingerprint and two-release rollback tests.
 - Re-check Cloudflare live smoke after every master merge.
+- Maintain Actions housekeeping under AGENTS.md and OPERATIONS.md; distinguish inaccessible cache settings from an empty cache inventory.
 - Keep current documentation in sync with code; archive dated status snapshots rather than appending contradictory current statements.
 
 ## Explicit non-goals

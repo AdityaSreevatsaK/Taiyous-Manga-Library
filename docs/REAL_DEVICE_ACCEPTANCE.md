@@ -15,7 +15,7 @@
 | Network state | |
 | Steps, result and evidence | |
 
-Use the original synthetic Five Chapter Scroll Trial for public reader tests. Never upload private licensed manga to public CI or screenshots.
+Use the original synthetic Five Chapter Scroll Trial in a loopback development/test build, or authorised disposable data in a separate approved environment. Hosted production has no sample navigation; do not enable it for acceptance. Never upload private licensed manga to public CI or screenshots.
 
 ## Production shell and deployment
 
@@ -25,7 +25,9 @@ Use the original synthetic Five Chapter Scroll Trial for public reader tests. Ne
 - [ ] Check the six visible primary shelves: Home, Currently Reading, Trying Out, Available Offline, Finished and All Manga.
 - [ ] Check Master Controls and Analytics routes, including /master?view=analytics, and the independent /journal route.
 - [ ] Verify TML tab titles, 25 chapter rows, spaced controls, grouped import review and responsive Master table.
-- [ ] Confirm theme-specific Sun mark, favicon and PWA artwork across all eight themes.
+- [ ] Confirm theme-specific Sun mark and transparent browser-tab favicon across all eight themes; installed PWA icons are unchanged.
+- [ ] Confirm compact theme disclosure, responsive Advanced search, Hub footer outside the reader and new details routes opening at the top.
+- [ ] In a signed-out browser, confirm automatic one-shot HF sign-in; verify callback failure/offline recovery and explicit logout without a dummy catalogue.
 - [ ] Confirm public shell contains only synthetic demo data and no private manga assets or credentials.
 
 ## Reader and UI
@@ -48,7 +50,7 @@ Use the original synthetic Five Chapter Scroll Trial for public reader tests. Ne
 - [ ] Confirm invalid/stale local records are preserved and unrelated records remain unchanged.
 - [ ] Check usage analytics opt-out, per-manga reading time, action history, JSON export and typed-confirmation clearing.
 - [ ] Confirm clearing analytics does not clear reading progress or annotations.
-- [ ] Download a synthetic chapter, cold-start offline and verify checksum-backed reading.
+- [ ] In the local synthetic fixture environment only, download a synthetic chapter, cold-start offline and verify checksum-backed reading.
 - [ ] Remove the synthetic offline copy and confirm progress and other copies remain.
 
 ## Owner-authenticated private dataset checks
