@@ -27,9 +27,12 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: '22'
+          package-manager-cache: false
       - name: Install locked dependencies
         run: npm ci --no-audit --no-fund
       - name: Install pinned Firefox and WebKit browser engines
@@ -43,8 +46,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: manga-cross-browser-failures
-          path: |
-            playwright-report/
-            test-results/cross-browser/
+          # Raw Playwright results already contain retained traces and screenshots.
+          path: test-results/cross-browser/
           if-no-files-found: ignore
           retention-days: 7

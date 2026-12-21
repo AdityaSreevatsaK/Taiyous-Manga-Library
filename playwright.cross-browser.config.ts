@@ -8,7 +8,8 @@ export default defineConfig({
   expect: { timeout: 9000 },
   fullyParallel: false,
   retries: process.env.CI ? 1 : 0,
-  reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
+  // Keep one diagnostic representation: console output plus raw failure files.
+  reporter: 'list',
   outputDir: 'test-results/cross-browser',
   projects: [
     { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
