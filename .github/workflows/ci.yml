@@ -20,9 +20,12 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: '22'
+          package-manager-cache: false
       - name: Install locked dependencies
         run: npm ci --no-audit --no-fund
       - run: npm run typecheck
@@ -43,9 +46,12 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: '22'
+          package-manager-cache: false
       - run: npm ci --no-audit --no-fund
       - name: Test real handlers with isolated provider simulation
         run: npx vitest run functions/_lib/personalStore.test.ts
@@ -57,9 +63,12 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: '22'
+          package-manager-cache: false
       - name: Install locked dependencies
         run: npm ci --no-audit --no-fund
       - name: Install pinned Playwright headless Chromium only
@@ -73,9 +82,8 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: manga-browser-failures
-          path: |
-            playwright-report/
-            test-results/
+          # Raw Playwright results already contain retained traces and screenshots.
+          path: test-results/
           if-no-files-found: ignore
           retention-days: 7
 

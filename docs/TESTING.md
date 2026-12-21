@@ -19,7 +19,7 @@ Browser job runs after quality:
 - Installs pinned headless Chromium.
 - Builds the production app.
 - Runs E2E_PRODUCTION=1 npm run test:e2e against Vite preview.
-- Retains Playwright traces/screenshots on failure.
+- Retains one copy of raw Playwright failure results (traces/screenshots/error context) for seven days; list reporter logs provide test summaries. No duplicate HTML report or routine success upload.
 
 ### Private HF persistence job
 
@@ -122,3 +122,5 @@ Browser-tab branding uses the Novel Library's approved transparent SVG sun varia
 Advanced search masthead parity follows Novel Library's labelled desktop control and icon-only layout at widths up to 1100px, with existing Manga theme tokens. Browser regression checks label visibility, spacing, typography, contrast across eight themes, header geometry, and keyboard activation without changing filters or routes.
 
 Advanced-search computed-style assertions account for CSS flex-item blockification: an inline-flex child of the flex masthead computes to flex. Keep the original layout, contrast, spacing, typography and interaction checks.
+
+CI package-manager caching is explicitly disabled, checkout credentials are not persisted, and existing per-PR/ref cancellation is retained. See [Actions housekeeping](OPERATIONS.md#actions-storage-and-housekeeping) for measured inventory and deletion limitations. To inspect an extracted trace locally, use `npx playwright show-trace path/to/trace.zip`. No changes to test scope, retry policy, assertion semantics or deployment verification.

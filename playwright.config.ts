@@ -7,7 +7,8 @@ export default defineConfig({
   expect: { timeout: 7000 },
   fullyParallel: true,
   retries: process.env.CI ? 1 : 0,
-  reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
+  // Keep one diagnostic representation: console output plus raw failure files.
+  reporter: 'list',
   outputDir: 'test-results',
   use: {
     ...devices['Desktop Chrome'],

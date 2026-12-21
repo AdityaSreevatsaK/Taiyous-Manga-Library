@@ -103,4 +103,28 @@ Do not clear localStorage, private cover cache, synthetic offline chapter cache 
 - Check responsive layouts, keyboard focus and error/offline states.
 - Review Dependabot changes one at a time with full CI, especially major React/Vite updates.
 
-For material changes, reconcile the Engineering Control Centre records through its scoped PR and checks; see AGENTS.md. Existing CI uses read-only permissions, cancellation of superseded runs and failure-only diagnostics retained seven days. Avoid redundant runs and preserve existing release and rollback evidence.
+For material changes, reconcile the Engineering Control Centre records through its scoped PR and checks; see AGENTS.md.
+
+## Actions storage and housekeeping
+
+Current policy: no routine artefacts, one-day retention if routine output is genuinely needed, seven days for necessary failure/deployment diagnostics, longer only with documented necessity. Chromium and Firefox/WebKit upload raw failure results only; the duplicate HTML report is not generated. List reporter logs, raw traces, screenshots and error context remain available. Setup-node automatic package-manager caching is explicitly disabled; checkout credentials are not persisted. No scheduled cleaner or new permissions.
+
+Existing per-PR/ref cancellation, three required application workflows, separate synthetic provider job and master-only automatic live verification remain. Dependabot runs weekly. Do not share build artefacts just to eliminate independent builds; live smoke intentionally rebuilds the exact master to verify published asset identity.
+
+### Inventory checkpoint (21 December 2026, before housekeeping PR)
+
+| Workflow history | Runs | Disposition |
+|---|---:|---|
+| Verify Manga Library | 529 | Active; preserve quality, synthetic persistence and Chromium |
+| Cross-browser Manga Reader Smoke | 405 | Active; preserve Firefox/WebKit |
+| Live Cloudflare smoke | 74 | Active; preserve deployment evidence |
+| Dependabot Updates | 22 | Managed dependency checks; retain |
+| One-time dependency lockfile bootstrap | 4 | File already absent from master; retain historical provenance |
+| Temporary Vite 8 lockfile validation | 1 | File already absent from master; retain historical provenance |
+| Total | 1035 | All 11 inventory pages inspected; all completed |
+
+The obsolete workflow records still report active metadata, but their files are not on master; no new source removal is needed. Do not delete release or initial dependency bootstrap history just to reduce run count. Of the historical runs, 311 were cancelled; they represent past execution, not necessarily stored artefacts. Do not claim their deletion would reclaim measured bytes.
+
+One listed artefact: `manga-browser-failures`, ID 17220617958, 6,074,477 bytes, from resolved #95 run [50282680462](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/50282680462), expires 25 December 2026. The regression is fixed and its lesson recorded in PROJECT_HISTORY.md; the archive can expire naturally or be deleted via authorised owner Actions access. No deletion executed and zero bytes reclaimed in this snapshot. Cache inventory, repository-wide retention and branch-protection reads are unavailable through the connected interface; no claims about their values. No account-level changes.
+
+For future housekeeping: enumerate all pages and check each exact resource against active PRs, latest verified release, unresolved incidents and audit/recovery dependencies; record allowlisted IDs, reason and size before deleting, then re-list and compare. If delete/list access is unavailable, report the blocker and use the owner-authorised UI/CLI for that exact resource rather than adding a privileged cleanup workflow. The application service worker, private cover cache and HF data are outside Actions storage. See AGENTS.md.
