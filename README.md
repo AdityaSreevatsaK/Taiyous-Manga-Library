@@ -2,7 +2,7 @@
 
 **Live application:** https://taiyous-manga-library.pages.dev/
 
-Taiyou's Manga Library is an independent personal manga catalogue and image-based reader. It supports a continuous vertical chapter reader, chapter/page progress, personal organisation, a private owner-authenticated manga catalogue and an explicit offline demonstration flow for synthetic sample chapters.
+Taiyou's Manga Library is an independent personal manga catalogue and image-based reader. It supports a continuous vertical chapter reader, chapter/page progress, personal organisation, a private owner-authenticated manga catalogue and an explicit offline demonstration flow for loopback synthetic sample chapters.
 
 The existing Novel Library is a visual reference for approved shared chrome and interaction patterns. This application has its own manga domain, OAuth client, private dataset gateway and reader. It does not depend on the Novel Library or Shared Core at runtime.
 
@@ -39,7 +39,7 @@ Journal records and personal synopsis overrides use private Hugging Face JSON, s
 
 ## Current limitations
 
-- Private chapter pages are online-only. The synthetic sample reader has explicit offline chapter downloads; verified private cover caching is not private chapter offline support.
+- Private chapter pages are online-only. The loopback synthetic sample reader has explicit offline chapter downloads; verified private cover caching is not private chapter offline support.
 - Cloud Journal and personal synopsis are implemented; synchronisation of other archived-manga personal fields is not. Owner-authenticated cross-device acceptance remains unverified.
 - No in-app original-media upload, bulk migration or permanent deletion. Use the separate Storage Controller.
 - Owner-authenticated private media and protected metadata correction require real production OAuth/secret configuration and separate owner acceptance; anonymous CI does not prove these paths.

@@ -1,17 +1,22 @@
 # Project status: Taiyou's Manga Library
 
-**Snapshot:** 20 December 2026 (remote evidence; local working tree unavailable).  
-**Implementation baseline:** [`6d84267d0efff6ca38c52f22c7f2974a49d045f0`](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/commit/6d84267d0efff6ca38c52f22c7f2974a49d045f0), merged PR #95, 18 December 2026.  
+**Snapshot:** 21 December 2026 (remote evidence; local working tree unavailable).  
+**Latest observed master:** [`d34bf811f69dc15ad507c53e508426c84332c68e`](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/commit/d34bf811f69dc15ad507c53e508426c84332c68e), merged PR #98 (CI/operations only).  
+**Application implementation baseline:** [`6d84267d0efff6ca38c52f22c7f2974a49d045f0`](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/commit/6d84267d0efff6ca38c52f22c7f2974a49d045f0), merged PR #95, 18 December 2026.  
 **Production:** https://taiyous-manga-library.pages.dev/ | **Default branch:** master.
 
 This is a dated observation, not a release authority. Recheck current source, open PRs, CI, deployment and manual acceptance before work. Implemented means code exists; verified requires named tests; deployed requires matching live evidence; owner acceptance is separate.
 
 ## Release evidence
 
-All six checks on the implementation baseline succeeded. No open PRs at inspection; issues #69 and #70 remain open.
+All six checks on the application implementation baseline succeeded. The source comparison from #95 to #98 contains only documentation, workflows and Playwright reporting configuration; application runtime code and dependency lockfile are unchanged. Issues #69 and #70 remain open. Dependabot #97 proposes TypeScript 7.1.2, Vite 8.4.4 and Playwright 1.66.1; these are not the merged stack at this checkpoint.
 - [Quality, synthetic HF acceptance and Chromium](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/50284182138): 216 unit tests in 42 files; 134 Chromium tests; offline release tests and bundle budgets passed.
 - [Firefox/WebKit](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/50284182318): 23 tests passed.
 - [Live Cloudflare smoke](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/50284182171): passed; Cloudflare Pages check also succeeded.
+
+Subsequent release evidence:
+- [#96 documentation reconciliation](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/pull/96): merged, [quality/Chromium](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/50612027895), [Firefox/WebKit](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/50612027947) and [live smoke](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/50612027901) passed.
+- [#98 Actions housekeeping](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/pull/98): four PR checks passed; merged at `d34bf811f69dc15ad507c53e508426c84332c68e`. All six master checks passed: [quality/persistence/Chromium](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/50868110475), [Firefox/WebKit](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/50868110481), [live smoke](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/50868110541) and Cloudflare Pages deployment.
 
 Core JS 362.5/365 KiB; CSS 163.7/166 KiB (gzip 28.9/29.5 KiB); lazy Journal JS 51.7/52.5 KiB (gzip 16.8/18), CSS 2.6/2.8 KiB (gzip 0.9/1). These are measured aggregate build budgets, not page transfer sizes.
 
@@ -32,6 +37,7 @@ Locked stack: React/React DOM 18.3.1, TypeScript 7.0.2, Vite 8.4.2, plugin-react
 | Master | Implemented/deployed; passphrase-free device analytics; separate protected title/creator/publication-status correction, write scope, 10-minute grant and revision guard. Actual owner correction unverified |
 | Security | Automated verified; owner OAuth/state/PKCE, sealed cookies, no-store gateway, redirect/size/MIME/SHA checks, fresh permission before server cached-cover delivery, hashed offline CSP, isolate-local limits. Not a penetration test |
 | Offline | Verified two-release public app-shell rollback; local synthetic chapter download tests. Hosted private chapter reading remains online-only; cached covers are not encrypted or a private offline reader |
+| CI operations | Merged and verified #98; duplicate HTML reports removed, raw failure diagnostics retained seven days, routine uploads avoided (one-day policy if necessary), automatic npm caching and checkout credential persistence disabled. See OPERATIONS.md for the measured 1,035-run inventory and deletion/cache-access blockers; zero bytes reclaimed at that checkpoint |
 | Superseded | Historical GitHub Pages preview, D1 Journal foundation (#80), hosted demo fallback (#92), always-visible theme swatches (#89), square PNG browser favicon (#94). Keep migration evidence; installed PWA icons unchanged |
 
 ## Boundaries and priorities

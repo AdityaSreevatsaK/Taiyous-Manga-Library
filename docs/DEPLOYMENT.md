@@ -62,14 +62,9 @@ Journal and personal synopsis use separate private JSON paths and require write-
 
 The automated live smoke is anonymous. It cannot prove the owner's OAuth login, actual private media rendering, the production owner secret or a real HF metadata commit. For those, follow docs/HF_READONLY_CONNECTION.md and record a genuine acceptance result.
 
-## Current verified release evidence
+## Current release evidence
 
-6 December 2026, implementation baseline `4139f718f48cc228147d7a200e2483fc029e40ac` (PR #83): all six checks passed.
-- [Quality, private HF acceptance and Chromium](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/47664061810)
-- [Firefox/WebKit](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/47664061784)
-- [Live Cloudflare smoke](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/47664061713)
-
-Recheck current master before reporting deployment. Actual owner renewal, revocation, Journal/synopsis writes and physical-device acceptance remain separate.
+Use [PROJECT_STATUS.md](PROJECT_STATUS.md) for the single dated release baseline and exact CI/deployment links. Inspect the latest master SHA and matching Cloudflare smoke on each release. Actual owner renewal, revocation, Journal/synopsis writes and physical-device acceptance remain separate. See [OPERATIONS.md](OPERATIONS.md#actions-storage-and-housekeeping) for CI retention and housekeeping policy.
 
 ## Rollback
 

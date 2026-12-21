@@ -9,7 +9,7 @@
 
 ## Current GitHub state snapshot
 
-20 December 2026: current master and merged PR #95 have six successful checks; no open PRs at inspection. See PROJECT_STATUS.md for exact baseline and evidence. The TypeScript upgrade #77 is merged, not pending.
+21 December 2026: #96 and #98 merged; latest observed master and release evidence are recorded in PROJECT_STATUS.md. #97 is an open dependency proposal at inspection; TypeScript #77 is already merged. Account-level branch protection and retention remain unverified; see OPERATIONS.md.
 
 Repository description, applied homepage/topics, branch protection and security alert settings are not available through the connected metadata interface. Do not claim they were changed. Always refresh current state.
 
