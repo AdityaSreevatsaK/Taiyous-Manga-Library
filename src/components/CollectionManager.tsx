@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
-import { collectionBreadcrumb, countCollectionDescendants, createCollection,
-  deleteCollectionTree, moveCollection, renameCollection,
-  type CollectionState } from '../domain/personalCollections';
+import { countCollectionDescendants, createCollection, deleteCollectionTree, moveCollection,
+  renameCollection } from '../domain/collectionEditing';
+import { collectionBreadcrumb, type CollectionState } from '../domain/personalCollections';
 
 interface Props {
   state: CollectionState;

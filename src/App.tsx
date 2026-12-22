@@ -9,7 +9,6 @@ import { fetchPrivateChapter, privateResumeChapter } from './data/privateMedia';
 import { demoEntries, demoManifests, fixtureStatement } from './data/fixtures';
 import { verifyOfflineChapter,removeOfflineChapter } from './data/offlineChapters';
 import { OfflineChapterControl } from './components/OfflineChapterControl';
-import { CollectionManager } from './components/CollectionManager';
 import { LocalBackupControl } from './components/LocalBackupControl';
 import { MangaCloudMenu } from './components/MangaCloudMenu';
 import { MangaBrandMark } from './components/MangaBrandMark';
@@ -1237,8 +1236,8 @@ export default function App({ initialDemo = true, allowDemo = initialDemo }: { i
         onSetShelf={changeShelf}
         onResetProgress={resetMangaProgress}
         onRemoveOffline={removeVerifiedOffline}
-        collectionManager={<CollectionManager state={collections}
-          onCommit={commitCollections} onFilter={filterPersonalCollection}/>}
+        collections={collections} onCommitCollections={commitCollections}
+        onFilterCollection={filterPersonalCollection}
         onRefresh={refreshPrivateCatalogue}
         backHref={routeHref({kind:'library'},import.meta.env.BASE_URL,catalogue)}
         onBack={event=>followLink(event,()=>goCatalogue('library'))}

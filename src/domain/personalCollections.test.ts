@@ -1,6 +1,7 @@
 import { describe,expect,it } from 'vitest';
-import { cleanCollectionName, collectionBreadcrumb, countCollectionDescendants, createCollection,
-  deleteCollectionTree, emptyCollections, loadCollections, moveCollection, renameCollection,
+import { countCollectionDescendants, createCollection, deleteCollectionTree, moveCollection,
+  renameCollection } from './collectionEditing';
+import { cleanCollectionName, collectionBreadcrumb, emptyCollections, loadCollections,
   saveCollections, setCollectionMembership, validateCollections } from './personalCollections';
 function memory():Storage {
   const data=new Map<string,string>();

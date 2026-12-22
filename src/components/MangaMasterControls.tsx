@@ -1,8 +1,10 @@
-import {Fragment,useEffect,useMemo,useState,type FormEvent,type MouseEvent,type ReactNode} from 'react';
+import {Fragment,useEffect,useMemo,useState,type FormEvent,type MouseEvent} from 'react';
 import type {MangaEntry,MangaProgress} from '../domain/types';
 import type {PersonalAnnotation,AnnotationPatch} from '../domain/personalAnnotations';
 import type {PersonalShelf,ShelfSelection} from '../domain/personalShelves';
 import {LockKeyholeIcon,SearchIcon,ShieldCheckIcon} from './SharedLibraryIcons';
+import type {CollectionState} from '../domain/personalCollections';
+import {CollectionManager} from './CollectionManager';
 import {MangaMasterRecordEditor} from './MangaMasterRecordEditor';
 import {getMangaMasterStatus,lockMangaMaster,saveMangaPublication,unlockMangaMaster,
   type MangaMasterStatus,type MangaMetadataPatch} from '../data/masterGateway';
@@ -22,7 +24,9 @@ interface Props {
   onRemoveOffline:()=>Promise<{removed:number;kept:number}>;
   offlineChapterIds:ReadonlySet<string>;
   analytics:ReturnType<typeof computeLocalReadingAnalytics>;
-  collectionManager?:ReactNode;
+  collections:CollectionState;
+  onCommitCollections:(next:CollectionState,message:string)=>boolean;
+  onFilterCollection:(collectionId:string)=>void;
   view:'overview'|'analytics';
   overviewHref:string;analyticsHref:string;
   onView:(event:MouseEvent<HTMLAnchorElement>,view:'overview'|'analytics')=>void;
@@ -41,7 +45,8 @@ const privateDataset='https://huggingface.co/datasets/AdityaSreevatsaK/Taiyous-M
  * deletion remains exclusively the responsibility of the Storage Controller. */
 export function MangaMasterControls({connected,checking,owner,refreshing,entries,revision,
   annotations,progress,personalShelves,onSaveAnnotation,onSetShelf,onResetProgress,onRemoveOffline,
-  offlineChapterIds,analytics,collectionManager,view,overviewHref,analyticsHref,onView,
+  offlineChapterIds,analytics,collections,onCommitCollections,onFilterCollection,
+  view,overviewHref,analyticsHref,onView,
   onReading,onOpenAnalyticsDetails,analyticsDetailHref,onRefresh,backHref,onBack,hrefFor,onOpenDetails}:Props){
   const [search,setSearch]=useState('');
   const [limit,setLimit]=useState(25);
@@ -202,6 +207,7 @@ export function MangaMasterControls({connected,checking,owner,refreshing,entries
         {results.length>limit&&<button type="button" className="manga-master-show-more" onClick={()=>setLimit(current=>current+25)}>Load more</button>}</div>
       </section>
     </>}
-    {view==='overview'&&collectionManager&&<section className="manga-master-panel manga-master-collections" aria-label="Personal collection management"><h2>Personal collections</h2>{collectionManager}</section>}
+    {view==='overview'&&<section className="manga-master-panel manga-master-collections" aria-label="Personal collection management"><h2>Personal collections</h2>
+      <CollectionManager state={collections} onCommit={onCommitCollections} onFilter={onFilterCollection}/></section>}
   </section>;
 }
