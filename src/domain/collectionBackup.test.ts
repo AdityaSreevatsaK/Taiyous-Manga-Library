@@ -1,5 +1,6 @@
 import { describe,expect,it } from 'vitest';
-import { createCollection,emptyCollections,loadCollections,saveCollections,
+import { createCollection } from './collectionEditing';
+import { emptyCollections,loadCollections,saveCollections,
   setCollectionMembership } from './personalCollections';
 import { importCollectionMerge,planCollectionMerge } from './collectionBackup';
 function fake():Storage {

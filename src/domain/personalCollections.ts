@@ -1,7 +1,7 @@
 import { browserStorage } from './localReaderStorage';
 
 const KEY = 'taiyou-manga:personal-collections:v1';
-const ID = /^[A-Za-z0-9_-]{1,128}$/;
+export const COLLECTION_ID = /^[A-Za-z0-9_-]{1,128}$/;
 export const MAX_COLLECTIONS = 500;
 export interface UserCollection {
   id: string;
@@ -35,15 +35,15 @@ export function validateCollections(value:unknown):CollectionState {
   const ids=new Set<string>();
   const items:UserCollection[]=[];
   for(const record of value.items) {
-    if(!object(record)||typeof record.id!=='string'||!ID.test(record.id)||ids.has(record.id)||
+    if(!object(record)||typeof record.id!=='string'||!COLLECTION_ID.test(record.id)||ids.has(record.id)||
        typeof record.name!=='string'||!(record.parentId===null||
-         (typeof record.parentId==='string'&&ID.test(record.parentId)))||
+         (typeof record.parentId==='string'&&COLLECTION_ID.test(record.parentId)))||
        !Array.isArray(record.mangaIds)||record.mangaIds.length>2000)
       throw Error('Invalid or duplicate personal collection.');
     const name=cleanCollectionName(record.name);
     const mangaIds=new Set<string>();
     for(const mangaId of record.mangaIds) {
-      if(typeof mangaId!=='string'||!ID.test(mangaId)||mangaIds.has(mangaId))
+      if(typeof mangaId!=='string'||!COLLECTION_ID.test(mangaId)||mangaIds.has(mangaId))
         throw Error('Invalid or duplicate manga in collection.');
       mangaIds.add(mangaId);
     }
@@ -89,46 +89,17 @@ export function saveCollections(value:CollectionState,expectedRevision:number,
   try {store.setItem(KEY,JSON.stringify(next));return {status:'ok',value:next};}
   catch {return {status:'unavailable'};}
 }
-function withItems(state:CollectionState,items:UserCollection[]):CollectionState {
+export function withItems(state:CollectionState,items:UserCollection[]):CollectionState {
   return validateCollections({...state,items});
 }
-function requireCollection(state:CollectionState,id:string):UserCollection {
+export function requireCollection(state:CollectionState,id:string):UserCollection {
   const found=state.items.find(item=>item.id===id);
   if(!found) throw Error('Collection not found.');
   return found;
 }
-export function createCollection(state:CollectionState,id:string,name:string,
-  parentId:string|null=null):CollectionState {
-  if(!ID.test(id)||state.items.some(item=>item.id===id)) throw Error('Collection ID already exists or is invalid.');
-  if(parentId!==null) requireCollection(state,parentId);
-  return withItems(state,[...state.items,{id,name:cleanCollectionName(name),parentId,mangaIds:[]}]);
-}
-export function renameCollection(state:CollectionState,id:string,name:string):CollectionState {
-  requireCollection(state,id);
-  return withItems(state,state.items.map(item=>item.id===id?
-    {...item,name:cleanCollectionName(name)}:item));
-}
-export function moveCollection(state:CollectionState,id:string,parentId:string|null):CollectionState {
-  requireCollection(state,id);
-  if(parentId!==null) requireCollection(state,parentId);
-  return withItems(state,state.items.map(item=>item.id===id?{...item,parentId}:item));
-}
-/** Explicitly confirmed removal of a collection subtree, never manga or their progress. */
-export function deleteCollectionTree(state:CollectionState,id:string):CollectionState {
-  requireCollection(state,id);
-  const removed=new Set<string>([id]);
-  let changed=true;
-  while(changed) {
-    changed=false;
-    for(const item of state.items) if(item.parentId && removed.has(item.parentId) && !removed.has(item.id)) {
-      removed.add(item.id);changed=true;
-    }
-  }
-  return withItems(state,state.items.filter(item=>!removed.has(item.id)));
-}
 export function setCollectionMembership(state:CollectionState,id:string,mangaId:string,add:boolean):CollectionState {
   requireCollection(state,id);
-  if(!ID.test(mangaId)) throw Error('Invalid manga ID.');
+  if(!COLLECTION_ID.test(mangaId)) throw Error('Invalid manga ID.');
   return withItems(state,state.items.map(item=>item.id===id?{
     ...item, mangaIds:add?
       [...new Set([...item.mangaIds,mangaId])]:
@@ -146,14 +117,4 @@ export function collectionBreadcrumb(state:CollectionState,id:string):string {
     current=current.parentId?state.items.find(item=>item.id===current!.parentId):undefined;
   }
   return names.join(' / ');
-}
-export function countCollectionDescendants(state:CollectionState,id:string):number {
-  return state.items.filter(item=>{
-    let parent=item.parentId;
-    while(parent) {
-      if(parent===id)return true;
-      parent=state.items.find(ancestor=>ancestor.id===parent)?.parentId??null;
-    }
-    return false;
-  }).length;
 }
