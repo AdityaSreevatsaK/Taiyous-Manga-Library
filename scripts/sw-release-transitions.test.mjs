@@ -33,14 +33,15 @@ function makeCaches() {
 }
 function server(version='one') {
   return {
-    version,offline:false,failPath:'',
+    version,offline:false,failPath:'',endTag:'</script>',inline:'',
     async fetch(input) {
       if(this.offline)throw Error('Network unavailable');
       const url=new URL(typeof input==='string'?input:input.url);
       if(this.failPath&&url.pathname.endsWith(this.failPath))return new Response('error',{status:503});
       if(url.pathname==='/'){
         return new Response('<html><head><link rel="stylesheet" href="/assets/style-'+this.version+'.css"></head>'+
-          '<body><script type="module" src="/assets/main-'+this.version+'.js"></script></body></html>',{
+          '<body>'+(this.inline&&'<script>'+this.inline+this.endTag)+
+          '<script type="module" src="/assets/main-'+this.version+'.js">'+this.endTag+'</body></html>',{
           status:200,headers:{'content-type':'text/html'}});
       }
       if(url.pathname.endsWith('.js'))return new Response('document.body.dataset.version="'+this.version+'";',{status:200});
@@ -138,6 +139,23 @@ test('two verified releases survive, including same-millisecond installs and rol
   const rollback=await third.request('/reading','navigate');
   assert.match(await rollback.text(),/two/);
   assert.deepEqual(await readNames(cache),[names[1]]);
+});
+
+test('offline CSP hashes exactly the executed script text for every valid end tag',async()=>{
+  const sha256=async text=>"'sha256-"+Buffer.from(
+    await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text))).toString('base64')+"'";
+  // "</scripts>" does not end a script, so it must stay inside the hashed text.
+  const inline='window.sample="</scripts>";';
+  const expected=[await sha256(inline),await sha256('document.body.dataset.version="one";')];
+  for(const endTag of ['</script>','</SCRIPT >','</script\n>','</script/>','</script foo="bar">']){
+    const network=server('one'),w=worker(makeCaches(),network);
+    Object.assign(network,{endTag,inline});
+    await w.lifecycle('install');
+    network.offline=true;
+    const fallback=await w.request('/library','navigate');
+    const hashes=fallback.headers.get('Content-Security-Policy').match(/'sha256-[^']+'/g);
+    assert.deepEqual(hashes,expected,JSON.stringify(endTag));
+  }
 });
 
 test('service worker never intercepts private API or OAuth navigation',()=>{

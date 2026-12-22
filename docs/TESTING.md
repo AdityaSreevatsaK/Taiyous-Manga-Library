@@ -101,7 +101,20 @@ Never remove a failing test or widen a bundle budget just to make CI green. Any 
 
 `e2e/scroll-spine.spec.ts` runs in Chromium plus the focused Firefox/WebKit workflow. It checks eight theme tokens on root/nested navigation, persistence, native reader scrolling and picker styling, Chromium gradient/glow/width, Firefox standard colours and forced-colour fallback where supported. Real Safari/iOS visual hover, drag and touch acceptance remains separate from Playwright WebKit.
 
-Scroll-spine CI measured core CSS 165.3 KiB (29.3 KiB gzip), compared with 162.5 KiB (28.8 KiB gzip) on master. Core CSS budget is 166 KiB / 29.5 KiB gzip; JavaScript and lazy Journal budgets are unchanged. Reassess against measured assets, not by bypassing checks.
+### Bundle budgets
+
+scripts/check-bundle.mjs gives the lazy Journal and Master Controls routes their own budgets. Everything else, including any new or renamed chunk, counts as Core, which is what the home route loads. A group with no matching files fails the check.
+
+Until 22 December 2026 Core also included the lazy Master chunk. Its limits were divided, not raised: Core plus Master still totals 365 KiB JS, 166 KiB CSS and 29.5 KiB CSS gzip. The split creates no new headroom. Sizes are from the [master CI run](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/51133993035) for `1339b5f`:
+
+| Budget | Before: measured / limit | Core now: measured / limit | Master now: measured / limit |
+|---|---|---|---|
+| JS | 364.5 / 365 KiB | 334.6 / 335 KiB | 29.9 / 30 KiB |
+| JS gzip | no limit | no limit | 8.3 / 8.4 KiB |
+| CSS | 163.7 / 166 KiB | 149.6 / 151.6 KiB | 14.1 / 14.4 KiB |
+| CSS gzip | 28.9 / 29.5 KiB | 26.3 / 26.8 KiB | 2.6 / 2.7 KiB |
+
+Journal limits are unchanged: JS 52.5 KiB (18 KiB gzip) and CSS 2.8 KiB (1 KiB gzip). When code moves between Core and Master, move the allowance with it and keep the combined limit. Reassess against measured assets, not by bypassing checks.
 
 Headless Firefox may report `scrollbar-width: none` for native controls; compare the application against an independent native-width probe in the same engine, and assert the authored standard/forced-colour declarations separately. The hover/drag test verifies source declarations independently of minifier/CSSOM serialisation; the gradient and either exact authored inset-glow strength are also checked on the rendered Chromium app, because native pseudo-state is browser-controlled. Both resting and interaction strengths are independently mandatory in the stylesheet. Actual native hover/drag paint and physical-device appearance remain manual acceptance items.
 

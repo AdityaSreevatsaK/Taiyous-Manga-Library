@@ -40,7 +40,9 @@ async function activeShell() {
 // first-party inline module generated from the trusted release bundle.
 async function secureOfflineDocument(html) {
   const hashes=[];
-  for(const match of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)){
+  // HTML ends a script at "</script" followed by whitespace, "/" or ">", and
+  // ignores anything else before the closing ">". "</scripts>" is script text.
+  for(const match of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script(?:[\t\n\f\r \/][^>]*)?>/gi)){
     const text=match[1].replace(/\r\n?/g,'\n');
     if(!text.trim())continue;
     const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text)));
@@ -88,7 +90,7 @@ async function installShell() {
     let scripts = 0;
     let styles = 0;
     const offlineHtml = html
-      .replace(/<script\b[^>]*\bsrc=["']([^"']+\.js)["'][^>]*>\s*<\/script>/gi, (tag, path) => {
+      .replace(/<script\b[^>]*\bsrc=["']([^"']+\.js)["'][^>]*>\s*<\/script(?:[\t\n\f\r \/][^>]*)?>/gi, (tag, path) => {
         const js = source.get(scoped(path));
         if (!js) return tag;
         scripts++;
