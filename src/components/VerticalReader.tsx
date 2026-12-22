@@ -4,7 +4,9 @@ import { resolvePrivatePage } from '../data/privateMedia';
 import { preloadChapterPages,discardDistantPageSources,shouldPublishChapterProgress } from '../data/chapterPreloader';
 import { anchoredPageIndex, pagePrefetchWindow } from '../domain/pageViewport';
 import type { ChapterManifest } from '../domain/types';
+import {SESSION_EXPIRED,SessionExpiredError} from '../data/sessionFetch';
 import {BookOpenIcon} from './SharedLibraryIcons';
+import {SignInAgain} from './SignInAgain';
 
 /**
  * Continuous chapter scrolling with stable image aspect ratios.
@@ -47,6 +49,7 @@ export function VerticalReader({ manifest, privateMangaId, privateRevision, fit 
   const [sources, setSources] = useState<Record<number, string>>({});
   const [errors, setErrors] = useState<Record<number, boolean>>({});
   const [retry, setRetry] = useState(0);
+  const [expired, setExpired] = useState(false);
 
   function publishPreload(done=false) {
     setPreload({
@@ -73,11 +76,13 @@ export function VerticalReader({ manifest, privateMangaId, privateRevision, fit 
       else source.release();
       privateFailed.current.delete(index);
       privateReady.current.add(index);
+      setExpired(false);
       setErrors(previous=>{const next={...previous};delete next[index];return next;});
       setSources(Object.fromEntries([...images.current].map(([i,item])=>[i,item.src])));
       publishPreload(preload.done);
-    }catch{
+    }catch(error){
       if(!controller.signal.aborted){
+        if(error instanceof SessionExpiredError)setExpired(true);
         privateFailed.current.add(index);
         privateReady.current.delete(index);
         setErrors(previous=>({...previous,[index]:true}));
@@ -145,7 +150,7 @@ export function VerticalReader({ manifest, privateMangaId, privateRevision, fit 
     images.current.clear();
     privateReady.current.clear();privateFailed.current.clear();retrying.current.clear();
     loaded.current.clear();lastReported.current=-1;
-    setSources({});setErrors({});setRetryingPages(new Set());
+    setSources({});setErrors({});setExpired(false);setRetryingPages(new Set());
     setPreload({ready:0,failed:0,attempted:0,done:false});
     // Queue every page immediately. No scroll event is required to start,
     // and a failed page does not stop the remaining downloads.
@@ -174,7 +179,8 @@ export function VerticalReader({ manifest, privateMangaId, privateRevision, fit 
           privateReady.current.size+privateFailed.current.size,manifest.pages.length))
           publishPreload();
       },
-      index=>{
+      (index,error)=>{
+        if(error instanceof SessionExpiredError)setExpired(true);
         if(!images.current.has(index)){
           privateFailed.current.add(index);
           privateReady.current.delete(index);
@@ -308,6 +314,7 @@ export function VerticalReader({ manifest, privateMangaId, privateRevision, fit 
             :'All pages were verified. Distant pages are loaded again as you read to save memory.'
           : 'Pages are checked in reading order; nearby pages remain available as you scroll.'}
       </p>
+      {expired&&<p className="chapter-preload-note" role="alert">{SESSION_EXPIRED} Your place is saved on this device. <SignInAgain/></p>}
     </section>}
     <div ref={root} className={"vertical-reader reader-fit-" + fit}
       aria-label="Complete manga chapter, continuous vertical scroll">

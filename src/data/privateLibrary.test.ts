@@ -1,7 +1,8 @@
 import {afterEach,describe,expect,it,vi} from 'vitest';
 import {fetchPrivateLibrary,withCloudAuthLock} from '../data/privateLibrary';
+import {resetSessionRenewalForTests} from '../data/sessionFetch';
 import {demoEntries} from '../data/fixtures';
-afterEach(()=>vi.restoreAllMocks());
+afterEach(()=>{resetSessionRenewalForTests();vi.restoreAllMocks();});
 const owner='AdityaSreevatsaK',repo='AdityaSreevatsaK/Taiyous-Manga';
 describe('browser private catalogue connection',()=>{
  it('does not assume a cloud session exists',async()=>{

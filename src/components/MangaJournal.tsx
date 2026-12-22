@@ -6,6 +6,8 @@ import type {PersonalAnnotation} from '../domain/personalAnnotations';
 import {archiveCandidates,annotationComparison} from '../domain/journalReconciliation';
 import './manga-journal.css';
 import JournalCsvImport from './JournalCsvImport';
+import {SignInAgain} from './SignInAgain';
+import {holdDraft} from '../domain/unsavedDrafts';
 const JournalBackup=lazy(()=>import('./JournalBackup'));
 type Props={archiveEntries?:readonly MangaEntry[];localAnnotations?:Readonly<Record<string,PersonalAnnotation>>;hrefFor:(id:string)=>string};
 type Draft={record?:JournalRecord;fields:JournalFields};
@@ -32,6 +34,9 @@ export default function MangaJournal({archiveEntries,localAnnotations,hrefFor}:P
    .finally(()=>{if(!controller.signal.aborted)setLoading(false);});
   return ()=>controller.abort();
  },[deleted,refresh]);
+ useEffect(()=>{
+  if(draft&&JSON.stringify(draft.fields)!==JSON.stringify(draft.record?journalFields(draft.record):{...empty(),title:''}))return holdDraft('Journal entry',draft.fields);
+ },[draft]);
  const archiveIds=useMemo(()=>new Set(archiveEntries?.map(x=>x.id)),[archiveEntries]);
  const isArchived=(r:JournalRecord)=>!!r.libraryMangaId&&archiveIds.has(r.libraryMangaId);
  const matches=draft&&archiveEntries?archiveCandidates(draft.fields,archiveEntries,records,draft.record?.id):[];
@@ -45,7 +50,7 @@ export default function MangaJournal({archiveEntries,localAnnotations,hrefFor}:P
  async function save(event:FormEvent){
   event.preventDefault();if(!draft||busy)return;setBusy(true);setError('');
   try{const fields=parseJournalFields(draft.fields);await saveJournal(fields,draft.record);setDraft(null);setRefresh(n=>n+1);}
-  catch(e){if(e instanceof JournalError&&e.status===401){setRecords([]);setDraft(null);setUnauthorised(true);}setError(e instanceof Error?e.message:'Save failed');}
+  catch(e){if(e instanceof JournalError&&e.status===401){setRecords([]);setUnauthorised(true);}setError(e instanceof Error?e.message:'Save failed');}
   finally{setBusy(false);}
  }
  async function remove(record:JournalRecord){
@@ -65,9 +70,9 @@ export default function MangaJournal({archiveEntries,localAnnotations,hrefFor}:P
   <p>Your reading history, independent of the manga archived in your Library.</p>
   {loading&&<p role="status">Loading private Journal…</p>}
   {error&&<p role="alert">{error}</p>}{error.includes('Reconnect Hugging Face')&&<a className="secondary" href="/api/auth/login-write">Reconnect with write access</a>}
-  {unauthorised&&<a className="secondary" href="/api/auth/login">Sign in with Hugging Face</a>}
+  {unauthorised&&<SignInAgain keepPage={!!draft}/>}{unauthorised&&draft&&<p role="status">Your entry is still below. Sign in using the new tab, then save it here.</p>}
   <div className="journal-actions">
-   <button className="secondary" disabled={loading||busy||importBusy} onClick={()=>{setDraft(null);setConfirm(null);setRefresh(n=>n+1);}}>Refresh</button>
+   <button className="secondary" disabled={loading||busy||importBusy} onClick={()=>{if(!unauthorised)setDraft(null);setConfirm(null);setRefresh(n=>n+1);}}>Refresh</button>
    <button className="secondary" disabled={busy||loading||unauthorised||importBusy} onClick={()=>{setDraft(null);setConfirm(null);setDeleted(v=>!v);}}>{deleted?'Active entries':'Recently removed'}</button>
    <button className="primary" disabled={busy||loading||!!error||deleted||importBusy} onClick={()=>setDraft({fields:{...empty(),title:''}})}>Add manga</button>
    <button className="secondary" disabled={busy||loading||!!error||deleted||importBusy} onClick={()=>setShowImport(v=>!v)}>{showImport?'Close import':'Import spreadsheet'}</button>

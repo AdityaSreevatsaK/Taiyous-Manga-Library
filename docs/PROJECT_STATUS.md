@@ -40,6 +40,8 @@ Locked stack: React/React DOM 18.3.1, TypeScript 7.0.2, Vite 8.4.2, plugin-react
 | CI operations | Merged and verified #98; duplicate HTML reports removed, raw failure diagnostics retained seven days, routine uploads avoided (one-day policy if necessary), automatic npm caching and checkout credential persistence disabled. See OPERATIONS.md for the measured 1,035-run inventory and deletion/cache-access blockers; zero bytes reclaimed at that checkpoint |
 | Superseded | Historical GitHub Pages preview, D1 Journal foundation (#80), hosted demo fallback (#92), always-visible theme swatches (#89), square PNG browser favicon (#94). Keep migration evidence; installed PWA icons unchanged |
 
+Implemented, not yet verified or deployed: session recovery and sign-out across tabs, retained Journal/synopsis drafts, and refetching chapter manifests after a library revision change. See [architecture](ARCHITECTURE.md#session-expiry-and-sign-out-across-tabs).
+
 ## Boundaries and priorities
 
 - Storage Controller owns original-media ingestion, canonical manifests, backups, migrations and deletion. Retriever owns authorised acquisition/package handoff. Library owns read gateway, UI and narrow authorised metadata/personal writes, not general dataset operations. Novel/Anime are pattern references, not runtime dependencies; Hub is navigation only.

@@ -3,6 +3,8 @@ import type {MangaEntry} from '../domain/types';
 import {SYNOPSIS_LIMIT as LIMIT,validateSynopsis,type SynopsisState} from '../domain/personalSynopsis';
 import {cloudSynopsis} from '../data/personalSynopsis';
 import {PencilIcon} from './SharedLibraryIcons';
+import {SignInAgain} from './SignInAgain';
+import {holdDraft} from '../domain/unsavedDrafts';
 const KEY='taiyou-manga:personal-synopsis:v1:';
 function readLocal(id:string):string|null{
  try{const v=localStorage.getItem(KEY+id);return v===null?null:validateSynopsis(v);}catch{return null;}
@@ -23,6 +25,8 @@ export function MangaSynopsisCard({entry,demo=false}:{entry:MangaEntry;demo?:boo
  },[entry.id,demo,refresh]);
  const override=demo?local:state===null?local:state.synopsis;
  const current=override??entry.synopsis??'';
+ const unsaved=!demo&&editing&&draft.trim()!==current.trim();
+ useEffect(()=>{if(unsaved)return holdDraft('Synopsis for '+entry.title,draft);},[unsaved,draft,entry.title]);
  const deviceDiff=!demo&&local!==null&&state!==null&&local!==state.synopsis;
  function clearMatchingLocal(expected:string|null){
   if(expected===null)return;
@@ -66,6 +70,7 @@ export function MangaSynopsisCard({entry,demo=false}:{entry:MangaEntry;demo?:boo
   {!demo&&local!==null&&state===null&&<p className="manga-synopsis-hint">Showing your existing device copy until cloud storage is available.</p>}
   {!demo&&needsReload&&<button type="button" className="secondary manga-synopsis-reload" disabled={busy} onClick={()=>setRefresh(n=>n+1)}>Reload cloud synopsis</button>}
   {message.includes('Reconnect Hugging Face')&&<a className="secondary" href="/api/auth/login-write">Reconnect with write access</a>}
+  {message.startsWith('Sign in')&&<SignInAgain/>}
   {message&&<p className="manga-synopsis-message" role={!demo&&!state?"alert":"status"}>{message}</p>}
  </section>;
 }

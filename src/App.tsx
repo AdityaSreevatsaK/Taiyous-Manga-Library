@@ -1,7 +1,10 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { entries as realEntries } from './data/catalogue';
 import { fetchPrivateLibrary, withCloudAuthLock, type CloudRead } from './data/privateLibrary';
+import { SESSION_EXPIRED } from './data/sessionFetch';
+import { openSignOutChannel } from './data/signOutChannel';
 import { beginMangaSignIn, restoreMangaSignInRoute, clearMangaSignIn } from './domain/signIn';
+import { unsavedDrafts, type UnsavedDraft } from './domain/unsavedDrafts';
 import { fetchPrivateChapter, privateResumeChapter } from './data/privateMedia';
 import { demoEntries, demoManifests, fixtureStatement } from './data/fixtures';
 import { verifyOfflineChapter,removeOfflineChapter } from './data/offlineChapters';
@@ -28,7 +31,8 @@ import MangaEditorialHome from './components/MangaEditorialHome';
 import {MangaHomeCover} from './components/MangaHomeCover';
 import type {HomeBook,HomeCollection} from './domain/mangaHomeCuration';
 import { MangaSynopsisCard } from './components/MangaSynopsisCard';
-import {clearMangaCoverCache} from './data/coverCache';
+import { SignInAgain } from './components/SignInAgain';
+import {clearMangaCoverCache,isCurrentCatalogueRevision} from './data/coverCache';
 import {ratingLabel,ratingSummary,ratingToneClass} from './domain/ratings';
 import { CATALOGUE_SECTIONS, PRIMARY_NAV_SECTIONS, parseAppRoute, resolveAppRoute, routeHref, type AppRoute, type CatalogueSection } from './domain/routes';
 import { loadShelves, saveShelf, type PersonalShelf, type ShelfSelection } from './domain/personalShelves';
@@ -131,6 +135,9 @@ export default function App({ initialDemo = true, allowDemo = initialDemo }: { i
   const [chapterLoading, setChapterLoading] = useState<string | null>(null);
   const chapterOpenRequest = useRef(0);
   const cloudSignedOut=useRef(false);
+  const signedOutElsewhere=useRef(()=>{});
+  const signOutChannel=useRef<ReturnType<typeof openSignOutChannel>|null>(null);
+  const [recoveredDrafts,setRecoveredDrafts]=useState<UnsavedDraft[]>([]);
   const [openingLibrary,setOpeningLibrary]=useState(true);
   const lastAutoCatalogueCheck = useRef(Date.now());
   const [cloud, setCloud] = useState<CloudRead | {status:'checking';message:string}>({
@@ -415,6 +422,10 @@ export default function App({ initialDemo = true, allowDemo = initialDemo }: { i
     return () => { live=false; controller?.abort();window.removeEventListener('online',connect); };
   }, []);
   useEffect(()=>{
+    const channel=signOutChannel.current=openSignOutChannel(()=>signedOutElsewhere.current());
+    return ()=>channel.close();
+  },[]);
+  useEffect(()=>{
     if(!allowDemo&&!openingLibrary&&cloud.status==='disconnected'&&!cloudSignedOut.current)beginMangaSignIn(true);
   },[allowDemo,openingLibrary,cloud.status]);
   useEffect(()=>{
@@ -619,6 +630,11 @@ export default function App({ initialDemo = true, allowDemo = initialDemo }: { i
       setStorageNotice('Reader settings could not be saved. Changes are only active in this session.');
     else setStorageNotice('');
   }
+  /** The server refuses pages from a superseded revision, so once the library
+   * has moved on, cached manifests are dropped and fetched again. */
+  function cachedPrivateManifest(chapterId:string){
+    return isCurrentCatalogueRevision(privateRevision)?privateManifests.get(chapterId):undefined;
+  }
   async function openChapter(item: MangaEntry, chapterId?: string, resume = false) {
     if (demo) {
       const target = resume ? restoreProgress(item,manifests,progress[item.id]) :
@@ -640,7 +656,7 @@ export default function App({ initialDemo = true, allowDemo = initialDemo }: { i
     setChapterLoading(selected);
     setNotice('');
     try{
-      const existing=privateManifests.get(selected);
+      const existing=cachedPrivateManifest(selected);
       const loaded=existing && privateRevision ?
         {manifest:existing,revision:privateRevision} :
         await fetchPrivateChapter(item.id,selected);
@@ -748,7 +764,7 @@ export default function App({ initialDemo = true, allowDemo = initialDemo }: { i
       setScreen({ kind: 'details', id: item.id });
       return;
     }
-    const verified = manifests.get(route.chapterId);
+    const verified = demo?manifests.get(route.chapterId):cachedPrivateManifest(route.chapterId);
     if(!demo&&!verified&&item.chapters.some(chapter=>chapter.id===route.chapterId)){
       const operation=++chapterOpenRequest.current;
       setChapterLoading(route.chapterId);
@@ -757,7 +773,8 @@ export default function App({ initialDemo = true, allowDemo = initialDemo }: { i
         if(route.pageIndex>=loaded.manifest.pages.length){
           setScreen({kind:'not-found'});return;
         }
-        setPrivateManifests(previous=>new Map(previous).set(route.chapterId,loaded.manifest));
+        setPrivateManifests(previous=>new Map(privateRevision===loaded.revision?previous:new Map<string,ChapterManifest>())
+          .set(route.chapterId,loaded.manifest));
         setPrivateRevision(loaded.revision);
         setLocation({chapterId:route.chapterId,pageIndex:route.pageIndex});
         setScreen({kind:'reader',id:item.id});
@@ -794,6 +811,32 @@ export default function App({ initialDemo = true, allowDemo = initialDemo }: { i
   function goCatalogue(section: CatalogueSection = 'library') {
     navigateTo({ kind: section });
   }
+  /** Clear private content from this tab, keeping only text the user has not saved. */
+  function showSignedOut(message:string){
+    setRecoveredDrafts(unsavedDrafts());
+    setCloud({status:'disconnected',message});
+    setRemoteEntries([]);
+    setPrivateManifests(new Map());setPrivateRevision('');
+    if(allowDemo)changeDemo(true);
+    else{
+      ++chapterOpenRequest.current;setChapterLoading(null);exitImmersive();setDemo(false);setLocation(null);
+      clearMangaSignIn();
+      const signedOut=new URL(window.location.href);signedOut.searchParams.set('auth','signed-out');
+      window.history.replaceState(null,'',signedOut.pathname+signedOut.search);
+    }
+  }
+  signedOutElsewhere.current=()=>{
+    if(cloudSignedOut.current)return;
+    cloudSignedOut.current=true;
+    void clearMangaCoverCache();
+    setOpeningLibrary(false);
+    showSignedOut('Signed out in another tab.');
+  };
+  /** Replacing the page would discard unsaved text, so offer sign-in beside it. */
+  function sessionLost(result:CloudRead){
+    if(unsavedDrafts().length)setNotice(SESSION_EXPIRED+' Your unsaved text is still here.');
+    else setCloud(result);
+  }
   async function disconnectCloud() {
     try {
       const result=await withCloudAuthLock(()=>fetch('/api/auth/logout',{
@@ -802,19 +845,11 @@ export default function App({ initialDemo = true, allowDemo = initialDemo }: { i
       }));
       if(!result.ok)throw Error('logout failed');
       cloudSignedOut.current=true;
+      signOutChannel.current?.announce();
       const logoutStatus=await result.json().catch(()=>null) as {revoked?:boolean}|null;
       const coversCleared=await clearMangaCoverCache();
-      setCloud({status:'disconnected',message:'Signed out of your private Hugging Face library.'});
+      showSignedOut('Signed out of your private Hugging Face library.');
       if(!coversCleared)setStorageNotice('Signed out, but this browser could not clear its locally saved cover images. Clear this site\'s storage on a shared device.');
-      setRemoteEntries([]);
-      setPrivateManifests(new Map());setPrivateRevision('');
-      if(allowDemo)changeDemo(true);
-      else{
-        ++chapterOpenRequest.current;setChapterLoading(null);exitImmersive();setDemo(false);setLocation(null);
-        clearMangaSignIn();
-        const signedOut=new URL(window.location.href);signedOut.searchParams.set('auth','signed-out');
-        window.history.replaceState(null,'',signedOut.pathname+signedOut.search);
-      }
       if(logoutStatus?.revoked===false)setStorageNotice('Signed out locally, but Hugging Face session revocation could not be confirmed. Revoke the Manga application in Hugging Face settings if this device is shared or compromised.');
     } catch {setStorageNotice('Could not sign out. Check your connection and try again.');}
   }
@@ -955,7 +990,7 @@ export default function App({ initialDemo = true, allowDemo = initialDemo }: { i
       void fetchPrivateLibrary().then(result=>{
         if(!active||cloudSignedOut.current)return;
         if(result.status!=='connected'){
-          if(!allowDemo&&result.status==='disconnected')setCloud(result);
+          if(!allowDemo&&result.status==='disconnected')sessionLost(result);
           return;
         }
         setRemoteEntries(previous=>{
@@ -979,8 +1014,9 @@ export default function App({ initialDemo = true, allowDemo = initialDemo }: { i
     setRefreshingMetadata(true);
     try{
       const result=await fetchPrivateLibrary();
+      if(cloudSignedOut.current)return;
       if(result.status!=='connected'){
-        if(!allowDemo&&result.status==='disconnected')setCloud(result);
+        if(!allowDemo&&result.status==='disconnected'){sessionLost(result);return;}
         throw new Error(result.message);
       }
       setRemoteEntries([...result.entries]);
@@ -1020,6 +1056,10 @@ export default function App({ initialDemo = true, allowDemo = initialDemo }: { i
     JSON.stringify(personalTagDraft)!==JSON.stringify(annotations[entry.id]?.tags??[]);
   const progressForEntry = entry ? restoreProgress(entry, manifests, progress[entry.id]) : null;
 
+  const noticeContent=<>{notice}{notice.startsWith(SESSION_EXPIRED)&&<> <SignInAgain/></>}</>;
+  const recovered=recoveredDrafts.map((draft,index)=><label key={index}>{draft.label}: not saved. Copy this text before closing the page.
+    <textarea readOnly rows={8} value={draft.text} style={{display:'block',width:'min(40rem,85vw)'}}/></label>);
+
   if(openingLibrary)return <div className={'app-shell theme-'+preferences.theme}>
     <main className="library-bootstrap" role="status" aria-live="polite">
       <span aria-hidden="true" className="library-bootstrap-mark">✦</span>
@@ -1034,9 +1074,8 @@ export default function App({ initialDemo = true, allowDemo = initialDemo }: { i
       <strong id="private-library-title">Taiyou's Manga Library</strong>
       <span role="status">{cloud.message}</span>
       {storageNotice&&<span role="status">{storageNotice}</span>}
-      {cloud.status==='disconnected'?<a className="primary manga-oauth-link" href="/api/auth/login" onClick={event=>{
-        if(event.button===0&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey){event.preventDefault();beginMangaSignIn(false);}
-      }}>Sign in with Hugging Face</a>:<button type="button" className="secondary" onClick={()=>window.location.reload()}>Retry connection</button>}
+      {recovered}
+      {cloud.status==='disconnected'?<SignInAgain className="primary manga-oauth-link" label="Sign in with Hugging Face" keepPage={recovered.length>0}/>:<button type="button" className="secondary" onClick={()=>window.location.reload()}>Retry connection</button>}
       <a className="secondary" href="https://taiyous-shared-core.pages.dev/" rel="noreferrer">Back to Taiyou Hub</a>
     </main>
   </div>;
@@ -1785,7 +1824,7 @@ export default function App({ initialDemo = true, allowDemo = initialDemo }: { i
           currentChapterId={location.chapterId} disabled={chapterLoading!==null}
           onClose={()=>setChapterPickerOpen(false)}
           onSelect={chapterId=>{void openChapter(entry,chapterId);}}/>
-        {notice && <p className="reader-notice" role="status">{notice}</p>}
+        {notice && <p className="reader-notice" role="status">{noticeContent}</p>}
         <p className="reader-hint">Scroll down to read every page in this chapter. Previous and Next move between chapters only. Nearby images load on demand.</p>
         <p className="fine-print">{demo
           ? 'You can download synthetic sample chapters for offline reading.'
@@ -1797,7 +1836,7 @@ export default function App({ initialDemo = true, allowDemo = initialDemo }: { i
           onClick={event=>followLink(event,()=>goCatalogue())}>Open the library</a></div>}
       {(screen.kind === 'details' || screen.kind === 'reader') && !entry && <div className="empty-state" role="alert"><h2>Series unavailable</h2>
         <p>This series is no longer in the selected catalogue.</p><button className="secondary" onClick={()=>goCatalogue()}>Return to the shelf</button></div>}
-      {notice && screen.kind !== 'reader' && <p className="reader-notice" role="status">{notice}</p>}
+      {notice && screen.kind !== 'reader' && <p className="reader-notice" role="status">{noticeContent}</p>}
       {confirmMembershipRemoval && entry && screen.kind==='details' && <div className="dialog-scrim">
         <div role="dialog" className="app-dialog" aria-modal="true" aria-labelledby="remove-member-title">
           <h2 id="remove-member-title">Remove from this collection?</h2>

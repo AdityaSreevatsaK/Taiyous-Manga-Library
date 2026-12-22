@@ -19,6 +19,7 @@ test('Journal remains accessible during catalogue failure, filters and fits resp
 test('unauthenticated Journal does not show private entries',async({page})=>{
  await page.route('**/api/library',route=>route.fulfill({status:401,json:{error:'Sign in'}}));
  await page.route('**/api/journal?*',route=>route.fulfill({status:401,json:{error:'Sign in'}}));
+ await page.route('**/api/auth/renew',route=>route.fulfill({status:401,json:{connected:false}}));
  await page.goto('/journal');
  await expect(page.getByRole('alert')).toContainText('Sign in');
  await expect(page.getByRole('button',{name:'Add manga'})).toBeDisabled();

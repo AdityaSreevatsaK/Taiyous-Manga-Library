@@ -1,9 +1,10 @@
+import {fetchWithSession} from './sessionFetch';
 import {parseJournalRecord,JOURNAL_ID,type JournalFields,type JournalRecord} from '../domain/journal';
 export class JournalError extends Error {
  constructor(readonly status:number,message:string){super(message);}
 }
 async function request(path:string,signal?:AbortSignal,method='GET',body?:unknown):Promise<unknown>{
- const response=await fetch('/api/journal'+path,{method,signal,credentials:'same-origin',cache:'no-store',
+ const response=await fetchWithSession('/api/journal'+path,{method,signal,
   ...(body===undefined?{}:{body:JSON.stringify(body),headers:{'Content-Type':'application/json','X-Taiyou-Request':'journal'}})});
  if(!response.ok)throw new JournalError(response.status,response.status===401?'Sign in to access your private Journal.':
    response.status===428?'Reconnect Hugging Face with write access before saving.':

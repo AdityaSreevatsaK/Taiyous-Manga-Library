@@ -1,29 +1,18 @@
 import { verifyPrivateCatalogue } from '../domain/privateMediaContracts';
 import {setCoverCatalogueRevision} from './coverCache';
+import {fetchWithSession,RenewalUnavailableError} from './sessionFetch';
 import type { MangaEntry } from '../domain/types';
+export {withCloudAuthLock} from './sessionFetch';
 /** Public app gets only validated catalogue metadata. Bearer tokens stay in HttpOnly cookies. */
 export type CloudRead =
   | { status:'connected'; entries:readonly MangaEntry[]; owner:string; repo:string; revision?:string }
   | { status:'disconnected'|'unconfigured'|'unavailable'; message:string };
-const NO_CACHE: RequestInit = {credentials:'same-origin',cache:'no-store'};
-// Serialize renewal and sign-out across tabs when Web Locks is available.
-// Same-tab fallback still prevents a late renewal from undoing sign-out.
-let authQueue:Promise<unknown>=Promise.resolve();
-export function withCloudAuthLock<T>(operation:()=>Promise<T>):Promise<T>{
- if(typeof navigator!=='undefined'&&navigator.locks)return Promise.resolve(navigator.locks.request('taiyou-manga-auth',operation));
- const next=authQueue.then(operation,operation);authQueue=next.catch(()=>{});return next;
-}
 /** /api/library authenticates the owner and validates the private dataset itself.
  * Avoid an unnecessary sequential /api/auth/session request on every library load.
  */
 export async function fetchPrivateLibrary(signal?:AbortSignal):Promise<CloudRead>{
  try{
-   let result=await fetch('/api/library',{...NO_CACHE,signal});
-   if(result.status===401){
-     const renewed=await withCloudAuthLock(()=>fetch('/api/auth/renew',{...NO_CACHE,method:'POST',headers:{'X-Taiyou-Request':'renew'},signal}));
-     if(renewed.ok)result=await fetch('/api/library',{...NO_CACHE,signal});
-     else if(renewed.status!==401)return {status:'unavailable',message:'Session renewal is temporarily unavailable. Retry the connection; do not sign out.'};
-   }
+   const result=await fetchWithSession('/api/library',{signal});
    if(result.status===401)return {status:'disconnected',
      message:'Sign in to load your private manga dataset.'};
    if(result.status===503)return {status:'unconfigured',
@@ -45,6 +34,6 @@ export async function fetchPrivateLibrary(signal?:AbortSignal):Promise<CloudRead
      ...(typeof state.revision==='string'&&/^[a-f0-9]{40}$/.test(state.revision)?{revision:state.revision}:{})};
  }catch(err){
    if(signal?.aborted)throw err;
-   return {status:'unavailable',message:'Private connection unavailable. Try again.'};
+   return {status:'unavailable',message:err instanceof RenewalUnavailableError?err.message:'Private connection unavailable. Try again.'};
  }
 }
