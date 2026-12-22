@@ -105,14 +105,23 @@ Never remove a failing test or widen a bundle budget just to make CI green. Any 
 
 scripts/check-bundle.mjs gives the lazy Journal and Master Controls routes their own budgets. Everything else, including any new or renamed chunk, counts as Core, which is what the home route loads. A group with no matching files fails the check.
 
-Until 22 December 2026 Core also included the lazy Master chunk. Its limits were divided, not raised: Core plus Master still totals 365 KiB JS, 166 KiB CSS and 29.5 KiB CSS gzip. The split creates no new headroom. Sizes are from the [master CI run](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/51133993035) for `1339b5f`:
+Until 22 December 2026 Core also included the lazy Master chunk. Its limits were divided, not raised: Core plus Master still totals 365 KiB JS, 166 KiB CSS and 29.5 KiB CSS gzip. The split created no new headroom. Sizes are from the [master CI run](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/51133993035) for `1339b5f`:
 
-| Budget | Before: measured / limit | Core now: measured / limit | Master now: measured / limit |
+| Budget | Before the split: measured / limit | Core after it: measured / limit | Master after it: measured / limit |
 |---|---|---|---|
 | JS | 364.5 / 365 KiB | 334.6 / 335 KiB | 29.9 / 30 KiB |
 | JS gzip | no limit | no limit | 8.3 / 8.4 KiB |
 | CSS | 163.7 / 166 KiB | 149.6 / 151.6 KiB | 14.1 / 14.4 KiB |
 | CSS gzip | 28.9 / 29.5 KiB | 26.3 / 26.8 KiB | 2.6 / 2.7 KiB |
+
+The collection manager, with the collection-editing helpers only it uses, then moved from Core to Master, because it renders only in Master Controls. Sizes are from the [PR #102 CI run](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/51143601855), whose bundle check failed as expected because it still had the old Master limits:
+
+| Budget | Core before | Core now: measured / limit | Master before | Master now: measured / limit |
+|---|---|---|---|---|
+| JS | 334.6 / 335 KiB | 330.0 / 330.15 KiB | 29.9 / 30 KiB | 34.7 / 34.85 KiB |
+| JS gzip | no limit | no limit | 8.3 / 8.4 KiB | 9.5 / 9.7 KiB |
+
+CSS did not move: both stylesheets kept their content hashes, so their limits are unchanged. The home route loads 4.6 KiB less JS, but combined JS is 364.6 of 365 KiB, leaving about 0.2 KiB spare in each group. Moving code between the groups cannot add headroom; that needs less code or an approved higher combined limit.
 
 Journal limits are unchanged: JS 52.5 KiB (18 KiB gzip) and CSS 2.8 KiB (1 KiB gzip). When code moves between Core and Master, move the allowance with it and keep the combined limit. Reassess against measured assets, not by bypassing checks.
 

@@ -21,7 +21,9 @@ const budgets = [
   // lazy Master chunk. Core is now what the home route loads: 334.6 KiB JS.
   // The former 365 KiB JS, 166 KiB CSS and 29.5 KiB CSS gzip limits are divided
   // between Core and Master, so their combined allowance is unchanged.
-  { group: 'Core', extension: '.js', limit: 335 * 1024 },
+  // The collection manager then moved from Core to Master: Core 330.0 KiB,
+  // Master 34.7 KiB. Its allowance moved too, still 365 KiB combined.
+  { group: 'Core', extension: '.js', limit: 330.15 * 1024 },
   // Rolling day/month labels add under 0.25 KiB of compressed CSS to the
   // measured 29 KiB baseline. Keep the limit tightly bounded.
   // Scroll spine (#88): measured 165.3 KiB CSS / 29.3 KiB gzip,
@@ -29,8 +31,9 @@ const budgets = [
   // all JS and lazy Journal budgets stay unchanged.
   // 22 Dec without Master: 149.6 KiB CSS / 26.3 KiB gzip.
   { group: 'Core', extension: '.css', limit: 151.6 * 1024, gzipLimit: 26.8 * 1024 },
-  // 22 Dec: Master JS 29.9 KiB (8.3 KiB gzip), CSS 14.1 KiB (2.6 KiB gzip).
-  { group: 'Master', extension: '.js', limit: 30 * 1024, gzipLimit: 8.4 * 1024 },
+  // 22 Dec, with the collection manager: Master JS 34.7 KiB (9.5 KiB gzip),
+  // CSS 14.1 KiB (2.6 KiB gzip).
+  { group: 'Master', extension: '.js', limit: 34.85 * 1024, gzipLimit: 9.7 * 1024 },
   { group: 'Master', extension: '.css', limit: 14.4 * 1024, gzipLimit: 2.7 * 1024 },
   // Measured db178bd: Journal JS 24.78 kB (gzip 8.11 kB), CSS 1.89 kB
   // (gzip 0.74 kB). Aggregate 382.1/164.1 KiB; separate only the named

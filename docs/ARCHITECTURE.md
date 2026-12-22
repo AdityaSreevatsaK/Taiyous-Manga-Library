@@ -130,7 +130,7 @@ A read-only legacy catalogue fallback remains for older Controller layouts. If t
 - src/domain/routes.ts: readable public slugs, immutable-ID resolution, legacy routes and History API contract.
 - src/domain/filters.ts and advancedDiscovery.ts: local catalogue filtering and evidence-based discovery.
 - src/domain/localReaderStorage.ts: reader progress/preferences.
-- src/domain/personalShelves.ts, personalAnnotations.ts and personalCollections.ts: local personal organisation.
+- src/domain/personalShelves.ts, personalAnnotations.ts and personalCollections.ts: local personal organisation. collectionEditing.ts holds the collection edits used only by Master Controls.
 - src/domain/localFullBackup.ts and related backup modules: manual validated export/import.
 - src/domain/usageAnalytics.ts: device-local prospective usage journal.
 - src/data/privateLibrary.ts and privateMedia.ts: browser clients for authenticated catalogue/manifests/pages.
