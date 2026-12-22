@@ -27,7 +27,7 @@ const budgets = [
   // Scroll spine (#88): measured 165.3 KiB CSS / 29.3 KiB gzip,
   // versus 162.5 / 28.8 KiB on master. Allow only this CSS growth;
   // all JS and lazy Journal budgets stay unchanged.
-  // 22 Dec without Master: 149.6 KiB CSS / 26.4 KiB gzip.
+  // 22 Dec without Master: 149.6 KiB CSS / 26.3 KiB gzip.
   { group: 'Core', extension: '.css', limit: 151.6 * 1024, gzipLimit: 26.8 * 1024 },
   // 22 Dec: Master JS 29.9 KiB (8.3 KiB gzip), CSS 14.1 KiB (2.6 KiB gzip).
   { group: 'Master', extension: '.js', limit: 30 * 1024, gzipLimit: 8.4 * 1024 },

@@ -112,7 +112,7 @@ Until 22 December 2026 Core also included the lazy Master chunk. Its limits were
 | JS | 364.5 / 365 KiB | 334.6 / 335 KiB | 29.9 / 30 KiB |
 | JS gzip | no limit | no limit | 8.3 / 8.4 KiB |
 | CSS | 163.7 / 166 KiB | 149.6 / 151.6 KiB | 14.1 / 14.4 KiB |
-| CSS gzip | 28.9 / 29.5 KiB | 26.4 / 26.8 KiB | 2.6 / 2.7 KiB |
+| CSS gzip | 28.9 / 29.5 KiB | 26.3 / 26.8 KiB | 2.6 / 2.7 KiB |
 
 Journal limits are unchanged: JS 52.5 KiB (18 KiB gzip) and CSS 2.8 KiB (1 KiB gzip). When code moves between Core and Master, move the allowance with it and keep the combined limit. Reassess against measured assets, not by bypassing checks.
 
