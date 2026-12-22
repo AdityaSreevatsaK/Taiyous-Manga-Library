@@ -54,6 +54,8 @@ For a selected private chapter, src/data/chapterPreloader.ts immediately queues 
 
 The canonical private page fast path accepts the immutable revision and page descriptor already obtained from the authenticated catalogue/manifest. The browser validates manga → chapter → page membership before requesting it. The server validates the owner session, revision/descriptor format, safe ID-derived path, MIME, byte length and SHA-256 of the returned bytes. It deliberately does not re-resolve the moving main revision or refetch catalogue/manifest metadata for each canonical asset request; the supplied revision is immutable. Legacy requests without a pinned descriptor use the slower server-side catalogue/manifest membership path. Private API responses are no-store and the service worker excludes /api/*.
 
+Chapter manifests are kept in memory only for the library revision last verified by /api/library. Once that revision changes, reopening a chapter fetches its manifest again instead of requesting pages from the superseded revision. The server's revision check is unchanged.
+
 ### 4. Personal data and analytics
 
 Browser-local storage is intentionally separate from the private source catalogue:
@@ -188,3 +190,8 @@ Hosted routes never render the synthetic catalogue. Startup restores an eligible
 
 ### Series details navigation
 A committed details screen resets document scroll before paint, including after catalogue navigation, reader return, history traversal and direct reload after session restoration. Details history entries use manual browser scroll restoration; other entries retain native restoration. The reset is keyed to screen identity/readiness, never cover downloads or metadata updates. Chapter page and offset navigation remains owned by VerticalReader.
+
+### Session expiry and sign-out across tabs
+src/data/sessionFetch.ts handles catalogue, media, Journal (including import and backup) and synopsis requests. A 401 triggers one renewal shared by concurrent requests, then one replay. Writes are replayed because those handlers return 401 only from the session check, before reading the body or contacting the provider; provider 401s on writes become 428. Master Controls does not use this helper: its grant is tied to the access token, so renewal locks it. If renewal is refused, the reader, Journal and synopsis keep their state and show Sign in again; this uses a new tab when unsaved Journal or synopsis text would be lost.
+
+Explicit sign-out posts one fixed word on a BroadcastChannel. Other open tabs clear private content and the cover cache, show the signed-out screen and do not start OAuth. Unsaved Journal or synopsis text is shown read-only for copying until that page is closed; it is never stored or broadcast. A tab that misses the message loses access at its next request, because the shared cookie is gone, and may then make the usual single automatic sign-in attempt.

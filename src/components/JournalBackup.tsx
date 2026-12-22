@@ -1,8 +1,9 @@
 import {useState,type ChangeEvent} from 'react';
+import {fetchWithSession} from '../data/sessionFetch';
 import {parseJournalRecord,JOURNAL_ID,type JournalRecord} from '../domain/journal';
 import {BACKUP_BYTES,BACKUP_LIMIT,parseJournalBackup,type RecoveryRow} from '../domain/journalBackup';
 async function request(path:string,body?:unknown){
- const r=await fetch('/api/journal/backup/'+path,{credentials:'same-origin',cache:'no-store',
+ const r=await fetchWithSession('/api/journal/backup/'+path,{
   ...(body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json','X-Taiyou-Request':'journal'},body:JSON.stringify(body)})});
  if(!r.ok)throw Error(r.status===428?'Reconnect Hugging Face with write access before saving.':r.status===401?'Sign in again.':r.status===409?'Journal changed; review again.':'Backup or recovery unavailable.');
  return r.json();

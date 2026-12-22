@@ -5,7 +5,7 @@ import {onRequest as synopsis} from '../api/synopsis/[id]';
 import {JOURNAL_PATH,synopsisPath} from './personalStore';
 const env={HF_REPO_ID:REPO,HF_OWNER_USERNAME:'AdityaSreevatsaK',HF_CLIENT_ID:'synthetic-client',HF_CLIENT_SECRET:'synthetic-secret',SESSION_SECRET:btoa('x'.repeat(32))};
 const manga='mng_synthetic_synopsis',path=synopsisPath(manga);
-let sha:string,history:Map<string,Map<string,string>>,commits:number,mode:'ok'|'masked'|'public'|'conflict'|'badReadback'|'interrupt';
+let sha:string,history:Map<string,Map<string,string>>,commits:number,mode:'ok'|'masked'|'public'|'conflict'|'badReadback'|'interrupt'|'unauthorised';
 let owner:string,readOnly:string;
 const response=(v:unknown,status=200)=>new Response(JSON.stringify(v),{status,headers:{'Content-Type':'application/json'}});
 function latest(){return history.get(sha)!;}
@@ -30,6 +30,7 @@ beforeEach(async()=>{
    expect(ops).toHaveLength(2);expect(ops[0].key).toBe('header');expect(ops[1].key).toBe('file');
    const {parentCommit}=ops[0].value,{path:target,content,encoding}=ops[1].value;
    expect([JOURNAL_PATH,path]).toContain(target);expect(encoding).toBe('utf-8');
+   if(mode==='unauthorised')return response({error:'expired'},401);
    if(mode==='conflict'||parentCommit!==sha)return response({error:'conflict'},409);
    const next=new Map(latest());next.set(target,content);sha=(++commits).toString(16).padStart(40,'0');history.set(sha,next);
    if(mode==='interrupt')throw Error('Network interrupted after commit');
@@ -47,6 +48,22 @@ const call=(method='GET',body?:unknown,id?:string,query='',c=owner)=>result(jour
 const batch=(action:string,body:unknown)=>result(journalImportRequest({request:req('/api/journal/import/'+action,'POST',body),env},action));
 const backup=(action:string,body?:unknown,query='')=>result(journalBackupRequest({request:req('/api/journal/backup/'+action+query,body===undefined?'GET':'POST',body),env},action));
 const syn=(method='GET',body?:unknown,c=owner,origin=ORIGIN)=>result(synopsis({request:req('/api/synopsis/'+manga,method,body,c,origin,'synopsis'),env,params:{id:manga}}));
+describe('401 contract relied on by the browser to replay a write once',()=>{
+ const entry={title:'Test',status:'Reading'},state={revision:0,synopsis:'x'};
+ it('rejects an expired session before contacting the provider',async()=>{
+  const expired=(await sessionCookie({owner:env.HF_OWNER_USERNAME,access:'hf_synthetic',expires:Date.now()-1000,scope:'read-repos write-repos',refresh:'synthetic-refresh'},env)).split(';')[0]!;
+  expect((await call('POST',entry,undefined,'',expired)).status).toBe(401);
+  expect((await syn('PUT',state,expired)).status).toBe(401);
+  expect((await result(journalImportRequest({request:req('/api/journal/import/commit','POST',{},expired),env},'commit'))).status).toBe(401);
+  expect((await result(journalBackupRequest({request:req('/api/journal/backup/restore','POST',{},expired),env},'restore'))).status).toBe(401);
+  expect(fetch).not.toHaveBeenCalled();
+ });
+ it('never reports a provider 401 on a write as a session 401',async()=>{
+  mode='unauthorised';
+  expect((await call('POST',entry)).status).toBe(428);
+  expect((await syn('PUT',state)).status).toBe(428);
+ });
+});
 describe('private HF JSON persistence: actual handlers with synthetic provider',()=>{
  it('only bootstraps explicit missing entries, requires private dataset and write scope, rejects ambiguous 404s and corrupt data',async()=>{
   expect((await call()).body.entries).toEqual([]);

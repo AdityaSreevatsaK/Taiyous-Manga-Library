@@ -2,12 +2,13 @@ import {useEffect,useMemo,useRef,useState,type ChangeEvent} from 'react';
 import {IMPORT_COLUMNS,IMPORT_BATCH_LIMIT,parseCsv,suggestMapping,mapCsvRow,previewCandidates,normaliseImportTitle,legacyReadingList,type ImportPolicy,type Mapping,type ImportCandidate,type ImportPreviewRow} from '../domain/journalImport';
 import {JOURNAL_STATUSES,type JournalRecord,type JournalStatus} from '../domain/journal';
 import type {SheetData} from '../data/journalXlsx';
+import {fetchWithSession} from '../data/sessionFetch';
 type Props={records:JournalRecord[];onCommitted:()=>void;onBusyChange?:(busy:boolean)=>void};
 type SheetConfig={mapping:Mapping;policy:ImportPolicy};
 type ReviewRow=ImportPreviewRow&{sheet:string;physicalRow:number;rawStatus:string;duplicate:boolean;values:Record<string,string>};
 const labels:Record<(typeof IMPORT_COLUMNS)[number],string>={title:'Title',status:'Reading status',type:'Manga type',publicationStatus:'Publication status',lastReadChapter:'Last-read chapter',authors:'Authors',artists:'Artists',alternativeTitles:'Alternative titles',tags:'Genres / tags',totalChapters:'Total chapters',chaptersRead:'Chapters read',rating:'Rating',favourite:'Favourite',startedOn:'Started on',finishedOn:'Finished on',notes:'Opinion / notes',readingLinks:'Reading links'};
 async function post(action:string,body:unknown){
- const res=await fetch('/api/journal/import/'+action,{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json','X-Taiyou-Request':'journal'},body:JSON.stringify(body)});
+ const res=await fetchWithSession('/api/journal/import/'+action,{method:'POST',headers:{'Content-Type':'application/json','X-Taiyou-Request':'journal'},body:JSON.stringify(body)});
  if(!res.ok)throw Error(res.status===409?'The Journal changed. Review remaining entries and try again.':res.status===428?'Reconnect Hugging Face with write access before saving.':res.status===401?'Sign in again.':res.status===503?'Private Hugging Face storage unavailable. Recheck before retrying.':'Import request rejected.');
  return res.json();
 }

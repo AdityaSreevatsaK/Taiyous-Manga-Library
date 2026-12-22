@@ -1,4 +1,5 @@
 import type {MangaEntry} from '../domain/types';
+import {fetchWithSession} from './sessionFetch';
 
 /**
  * Port of the Novel Library's IndexedDB "covers" store, scoped only to verified
@@ -19,6 +20,8 @@ export function setCoverCatalogueRevision(value:unknown,canonical=true):void{
  verifiedCatalogueRevision=typeof value==='string'&&/^[a-f0-9]{40}$/.test(value)?value:null;
  verifiedCanonicalCatalogue=canonical&&verifiedCatalogueRevision!==null;
 }
+/** Whether a cached manifest still belongs to the latest verified library. */
+export const isCurrentCatalogueRevision=(revision:string):boolean=>revision===verifiedCatalogueRevision;
 /** Only canonical imports can use data/manga/... revision-pinned page delivery.
  * Read-only legacy data stays on the previous manifest-gated gateway. */
 export function canFastReadCanonicalPages(revision:string):boolean{
@@ -177,9 +180,7 @@ export function loadMangaCover(entry:MangaEntry):Promise<Blob|null>{
    query.set('byteSize',String(entry.cover.byteSize));
    query.set('extension',entry.cover.assetPath.split('.').at(-1)??'');
   }
-  const response=await fetch('/api/media/cover?'+query,{
-   credentials:'same-origin',cache:'no-store',
-  });
+  const response=await fetchWithSession('/api/media/cover?'+query);
   if(!response.ok)return null;
   const blob=await response.blob();
   if(!isValidCoverBlob(entry,blob)||epoch!==generation)return null;

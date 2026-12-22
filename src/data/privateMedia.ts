@@ -3,14 +3,14 @@ import type {ChapterManifest,MangaEntry} from '../domain/types';
 import {browserStorage,progressKey} from '../domain/localReaderStorage';
 import type {PageSource} from './pageSource';
 import {canFastReadCanonicalPages} from './coverCache';
+import {fetchWithSession,SESSION_EXPIRED,SessionExpiredError} from './sessionFetch';
 
 export interface PrivateChapter {manifest:ChapterManifest;revision:string}
-const NO_CACHE:RequestInit={credentials:'same-origin',cache:'no-store'};
 const id=(value:string)=>/^(?:mng|ch|pg)_[A-Za-z0-9_-]{8,64}$/.test(value);
 const rev=(value:string)=>/^[a-f0-9]{40}$/.test(value);
 
 function fail(status:number):never{
- if(status===401)throw Error('Your Hugging Face sign-in expired. Sign in again to read.');
+ if(status===401)throw new SessionExpiredError(SESSION_EXPIRED+' Sign in again to read.');
  if(status===403)throw Error('Access to this private manga was denied.');
  if(status===404)throw Error('The chapter or page is not present in your private dataset.');
  if(status===409)throw Error('Your private manga changed or failed integrity checks. Reload the library.');
@@ -23,7 +23,7 @@ export async function fetchPrivateChapter(mangaId:string,chapterId:string,
  signal?:AbortSignal):Promise<PrivateChapter>{
  if(!id(mangaId)||!id(chapterId))throw Error('Invalid private manga identity');
  const params=new URLSearchParams({mangaId,chapterId});
- const response=await fetch('/api/media/manifest?'+params,{...NO_CACHE,signal});
+ const response=await fetchWithSession('/api/media/manifest?'+params,{signal});
  if(!response.ok)fail(response.status);
  const result:unknown=await response.json();
  if(!result||typeof result!=='object')throw Error('Invalid private manga manifest response');
@@ -63,7 +63,7 @@ export async function resolvePrivatePage(manifest:ChapterManifest,index:number,
    params.set('byteSize',String(page.byteSize));
    params.set('extension',extension);
  }
- const response=await fetch('/api/media/page?'+params,{...NO_CACHE,signal});
+ const response=await fetchWithSession('/api/media/page?'+params,{signal});
  if(!response.ok)fail(response.status);
  if(response.headers.get('Content-Type')?.split(';')[0]!==page.mimeType)
    throw Error('The private page returned an unexpected media format');

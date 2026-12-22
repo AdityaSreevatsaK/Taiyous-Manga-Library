@@ -1,5 +1,5 @@
 import {afterEach,beforeEach,describe,expect,it,vi} from 'vitest';
-import {clearMangaCoverCache,loadMangaCover,setCoverCatalogueRevision} from './coverCache';
+import {clearMangaCoverCache,isCurrentCatalogueRevision,loadMangaCover,setCoverCatalogueRevision} from './coverCache';
 import {demoEntries} from './fixtures';
 import type {MangaEntry} from '../domain/types';
 
@@ -24,6 +24,17 @@ beforeEach(async()=>{
 afterEach(async()=>{
  await clearMangaCoverCache();
  vi.restoreAllMocks();vi.unstubAllGlobals();
+});
+describe('cached chapter manifest revision',()=>{
+ it('stops matching once the library revision changes or the user signs out',async()=>{
+  const first='a'.repeat(40),second='b'.repeat(40);
+  expect(isCurrentCatalogueRevision(first)).toBe(true);
+  setCoverCatalogueRevision(second);
+  expect(isCurrentCatalogueRevision(first)).toBe(false);
+  expect(isCurrentCatalogueRevision(second)).toBe(true);
+  await clearMangaCoverCache();
+  expect(isCurrentCatalogueRevision(second)).toBe(false);
+ });
 });
 describe('private cover download concurrency',()=>{
  it('limits cold requests to four, shares duplicates and releases a failed slot',async()=>{
