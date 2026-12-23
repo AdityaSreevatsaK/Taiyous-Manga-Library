@@ -1,15 +1,15 @@
 # Project status: Taiyou's Manga Library
 
-**Snapshot:** 21 December 2026 (remote evidence; local working tree unavailable). Master, locked stack and bundle sizes updated 23 December 2026 for #97.  
+**Snapshot:** 21 December 2026 (remote evidence; local working tree unavailable). Master, locked stack and bundle sizes updated 23 December 2026 for #97; application baseline and #100 feature status rechecked the same day.  
 **Latest observed master:** [`7f720b35f1a50da73bbe3da8886875063e8dd39b`](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/commit/7f720b35f1a50da73bbe3da8886875063e8dd39b), merged PR #97 (development dependencies only).  
-**Application implementation baseline:** [`6d84267d0efff6ca38c52f22c7f2974a49d045f0`](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/commit/6d84267d0efff6ca38c52f22c7f2974a49d045f0), merged PR #95, 18 December 2026.  
+**Application implementation baseline:** [`a09f5cf6905b87e30a7aa7959bb40daa861ec49e`](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/commit/a09f5cf6905b87e30a7aa7959bb40daa861ec49e), merged PR #102, 22 December 2026 (UTC). Later merges change no application source, but #97's build tools changed the built JavaScript.  
 **Production:** https://taiyous-manga-library.pages.dev/ | **Default branch:** master.
 
 This is a dated observation, not a release authority. Recheck current source, open PRs, CI, deployment and manual acceptance before work. Implemented means code exists; verified requires named tests; deployed requires matching live evidence; owner acceptance is separate.
 
 ## Release evidence
 
-All six checks on the application implementation baseline succeeded. The source comparison from #95 to #98 contains only documentation, workflows and Playwright reporting configuration; application runtime code and dependency lockfile are unchanged. Issues #69 and #70 remain open.
+All six checks on #95 (`6d84267`), the application baseline at the 21 December snapshot, succeeded. The source comparison from #95 to #98 contains only documentation, workflows and Playwright reporting configuration; application runtime code and dependency lockfile are unchanged. Issues #69 and #70 remain open.
 - [Quality, synthetic HF acceptance and Chromium](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/50284182138): 216 unit tests in 42 files; 134 Chromium tests; offline release tests and bundle budgets passed.
 - [Firefox/WebKit](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/50284182318): 23 tests passed.
 - [Live Cloudflare smoke](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/50284182171): passed; Cloudflare Pages check also succeeded.
@@ -17,6 +17,7 @@ All six checks on the application implementation baseline succeeded. The source 
 Subsequent release evidence:
 - [#96 documentation reconciliation](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/pull/96): merged, [quality/Chromium](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/50612027895), [Firefox/WebKit](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/50612027947) and [live smoke](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/50612027901) passed.
 - [#98 Actions housekeeping](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/pull/98): four PR checks passed; merged at `d34bf811f69dc15ad507c53e508426c84332c68e`. All six master checks passed: [quality/persistence/Chromium](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/50868110475), [Firefox/WebKit](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/50868110481), [live smoke](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/50868110541) and Cloudflare Pages deployment.
+- [#102 collection manager in Master Controls](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/pull/102), the current application baseline: [quality/persistence/Chromium](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/51146010739) (228 unit tests in 45 files; 139 Chromium tests), [Firefox/WebKit](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/51146010863) (23 passed, 1 skipped) and [live smoke](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/51146010987) passed on master.
 - [#97 development dependencies](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/pull/97): merged 23 December 2026 at `7f720b35f1a50da73bbe3da8886875063e8dd39b`. [Quality/persistence/Chromium](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/51252930591), [Firefox/WebKit](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/51252930533), [live smoke](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/51252930561) and [CodeQL](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/51252929777) passed on master. Owner-signed-in behaviour and physical devices were not checked.
 
 Bundle sizes on master `7f720b3` ([CI](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/51252930591), 23 December 2026), with the collection manager in the lazy Master chunk, against the current limits: Core JS 325.3/335 KiB, CSS 149.6/151.6 KiB (gzip 26.3/26.8); lazy Master JS 33.2/40 KiB (gzip 9.5/11), CSS 14.1/14.4 KiB (gzip 2.6/2.7); lazy Journal JS 50.7/52.5 KiB (gzip 16.8/18), CSS 2.6/2.8 KiB (gzip 0.9/1). Core is what the home route loads. On 23 December 2026 the owner approved raising the combined Core and Master JS limit from 365 to 375 KiB, because under 0.2 KiB was then spare in each group. See [bundle budgets](TESTING.md#bundle-budgets).
@@ -41,7 +42,12 @@ Locked stack: React/React DOM 18.3.1, TypeScript 7.1.2, Vite 8.4.4, plugin-react
 | CI operations | Merged and verified #98; duplicate HTML reports removed, raw failure diagnostics retained seven days, routine uploads avoided (one-day policy if necessary), automatic npm caching and checkout credential persistence disabled. See OPERATIONS.md for the measured 1,035-run inventory and deletion/cache-access blockers; zero bytes reclaimed at that checkpoint |
 | Superseded | Historical GitHub Pages preview, D1 Journal foundation (#80), hosted demo fallback (#92), always-visible theme swatches (#89), square PNG browser favicon (#94). Keep migration evidence; installed PWA icons unchanged |
 
-Implemented, not yet verified or deployed: session recovery and sign-out across tabs, retained Journal/synopsis drafts, and refetching chapter manifests after a library revision change. See [architecture](ARCHITECTURE.md#session-expiry-and-sign-out-across-tabs).
+Session recovery, sign-out across tabs, retained Journal/synopsis drafts, and refetching chapter manifests after a library revision change ([#100](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/pull/100), merged at `1339b5f`):
+- **Synthetic tests:** passed on master for [#100](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/51133993035) and [`7f720b3`](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/51252930591). Browser coverage is Chromium only. Keeping a synopsis draft when the session ends has only a unit test of the shared draft register, not a browser test.
+- **Deployed:** live smoke matched production's main assets and service-worker fingerprint to the master build for [#100](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/51133993381) and [`7f720b3`](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/51252930561). It runs anonymously and does not exercise these features.
+- **Not verified:** a real owner session or a physical device (#69 and #70).
+
+See [architecture](ARCHITECTURE.md#session-expiry-and-sign-out-across-tabs).
 
 ## Boundaries and priorities
 
