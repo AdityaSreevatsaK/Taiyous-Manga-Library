@@ -133,6 +133,10 @@ PR #63 brought the Analytics landing view into close visual parity with Novel Li
 - #96 reconciled project history, status, roadmap and dynamic agent instructions. All master checks passed; central project records were synchronised.
 - #98 removed duplicate Playwright HTML diagnostics while retaining raw traces/screenshots and seven-day retention. Explicitly disabled implicit npm caching and checkout credential persistence; kept independent release verification, browser coverage and synthetic persistence. All six master checks passed. Inventory found only one failure artefact, but deletion and cache administration were unavailable. Preserve evidence rather than claiming unmeasured storage savings; see OPERATIONS.md.
 
+## 23 December: dependency update
+
+- #97 updated TypeScript from 7.0.2 to 7.1.2, Vite from 8.4.2 to 8.4.4 and Playwright from 1.66.0 to 1.66.1, merged at 7f720b35f1a50da73bbe3da8886875063e8dd39b. Quality, Firefox/WebKit, live smoke and CodeQL passed on master. Combined Core and Master JS fell from 364.7 to 358.5 KiB, and Journal JS from 51.8 to 50.7 KiB, with no limit changes. Owner-signed-in behaviour and physical devices were not checked.
+
 ## Current versus historical source of truth
 
 For present implementation, use docs/PROJECT_STATUS.md and trace the source files it identifies. For architecture and contracts, use docs/ARCHITECTURE.md, docs/DATA_CONTRACTS.md, docs/HF_READONLY_CONNECTION.md and docs/SECURITY.md. For release evidence, use current GitHub Actions and docs/DEPLOYMENT.md. The 18–20 November reports remain archived for provenance and must not override current code.
