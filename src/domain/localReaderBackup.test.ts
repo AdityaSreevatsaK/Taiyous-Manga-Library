@@ -58,10 +58,27 @@ describe('manual browser-only progress transfer', () => {
     const inspect = (raw: unknown) => previewLocalReaderBackup(raw, demoEntries, demoManifests, store);
     expect(() => inspect({...original,schemaVersion:2})).toThrow('supported');
     expect(() => inspect({...original,progress:[original.progress[0],original.progress[0]]})).toThrow('duplicate');
-    expect(() => inspect({...original,progress:[{...original.progress[0],pageId:'pg_wrongid00'}]})).toThrow('invalid chapter');
+    expect(() => inspect({...original,progress:[{...original.progress[0],pageId:'not-a-page'}]})).toThrow('invalid chapter');
     expect(() => inspect({...original,preferences:{direction:'invalid',fit:'page',theme:'dark'}})).toThrow('invalid reading preferences');
     expect(() => inspect({...original,progress:new Array(2001).fill(original.progress[0])})).toThrow('supported');
     expect(store.length).toBe(0);
+  });
+
+  it('round-trips private progress whose chapter manifest was never loaded',()=>{
+    const source=fakeStorage(),target=fakeStorage(),none=new Map();
+    const saved=progress(first,2,recentTime);
+    saveProgress(saved,first,demoManifests,source);
+    const exported=exportLocalReaderBackup(demoEntries,none,source);
+    expect(exported).toMatchObject({excludedInvalid:0,document:{progress:[saved]}});
+    const gone={...progress(second,1,recentTime),chapterId:'ch_removed0001'};
+    const plan=previewLocalReaderBackup(backup([saved,gone]),demoEntries,none,target);
+    expect(plan).toMatchObject({restorable:1,unverifiable:1});
+    expect(restoreLocalReaderBackup(plan,demoEntries,none,target)).toMatchObject({restored:1,unverifiable:1});
+    expect(loadProgress(first,demoManifests,target)).toEqual({status:'ok',value:saved});
+    expect(target.getItem(progressKey(second.id))).toBeNull();
+    // A page that no longer matches its loaded manifest is skipped, never written.
+    const moved={...progress(second,1,recentTime),pageId:'pg_replaced001'};
+    expect(previewLocalReaderBackup(backup([moved]),demoEntries,demoManifests,target)).toMatchObject({restorable:0,unverifiable:1});
   });
 
   it('keeps newer local records and applies only newer backup progress', () => {

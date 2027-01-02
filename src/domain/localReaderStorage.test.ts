@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { demoEntries, demoManifests } from '../data/fixtures';
 import {
   defaultReaderPreferences, laterProgress, loadAllProgress, loadPreferences,
-  loadProgress, nextProgressTimestamp, progressKey, savePreferences, saveProgress,
+  loadProgress, nextProgressTimestamp, progressKey, savePreferences, saveProgress, setAsideProgress,
 } from './localReaderStorage';
 import type { MangaProgress } from './types';
 
@@ -56,6 +56,30 @@ describe('reader local persistence', () => {
     expect(result.progress[second.id]?.chapterId).toBe(second.chapters[0]?.id);
     expect(store.getItem(progressKey(manga.id))).toBe('{not JSON');
     expect(saveProgress(progress(), manga, demoManifests, store).status).toBe('invalid');
+  });
+  it('saves over a place in an unopened chapter, keeping its offset readable until then', () => {
+    const store = fakeStorage();
+    const saved = progress();
+    saveProgress(saved, manga, demoManifests, store);
+    const chapterId = manga.chapters[1]!.id;
+    const onlyOpened = new Map([[chapterId, demoManifests.get(chapterId)!]]);
+    expect(loadProgress(manga, onlyOpened, store)).toEqual({ status: 'ok', value: saved });
+    const next = { ...saved, chapterId, pageId: demoManifests.get(chapterId)!.pages[0]!.id, updatedAt: '2026-11-18T01:00:00.000Z' };
+    expect(saveProgress(next, manga, onlyOpened, store).status).toBe('ok');
+  });
+  it('sets an unusable record aside byte for byte so progress can be saved again', () => {
+    const store = fakeStorage();
+    const orphan = JSON.stringify({ schemaVersion: 1, mediaKind: 'manga', progress: { ...progress(), chapterId: 'ch_removed0001' } });
+    store.setItem(progressKey(manga.id), orphan);
+    expect(saveProgress(progress(), manga, demoManifests, store).status).toBe('invalid');
+    expect(setAsideProgress(manga.id, store, 5)).toBe(true);
+    expect(store.getItem('taiyou-manga:progress-recovery:v1:' + manga.id + ':5')).toBe(orphan);
+    expect(saveProgress(progress(), manga, demoManifests, store).status).toBe('ok');
+    const full = fakeStorage();
+    full.setItem(progressKey(manga.id), orphan);
+    full.setItem = () => { throw new Error('QuotaExceededError'); };
+    expect(setAsideProgress(manga.id, full)).toBe(false);
+    expect(full.getItem(progressKey(manga.id))).toBe(orphan);
   });
   it('rejects reordered pages and malformed offsets, preserving bytes', () => {
     const store = fakeStorage();

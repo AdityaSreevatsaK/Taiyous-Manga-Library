@@ -2,7 +2,7 @@ import {
   loadAllProgress, loadPreferences, loadProgress, savePreferences, saveProgress,
   validateReaderPreferences, type ReaderPreferences,
 } from './localReaderStorage';
-import { parseProgress } from './validation';
+import { parseProgress, parseProgressRecord } from './validation';
 import type { ChapterManifest, MangaEntry, MangaProgress } from './types';
 
 export const MAX_READER_BACKUP_BYTES = 256 * 1024;
@@ -24,6 +24,8 @@ export interface BackupPreview {
   document: LocalReaderBackup;
   recognised: MangaProgress[];
   ignoredUnknown: number;
+  /** Well-formed, but its chapter or page no longer matches this library. */
+  unverifiable: number;
   newerOrEqual: number;
   invalidLocal: number;
   restorable: number;
@@ -34,6 +36,7 @@ export interface BackupRestoreResult {
   invalidLocal: number;
   unavailable: number;
   ignoredUnknown: number;
+  unverifiable: number;
   preferencesRestored: boolean;
 }
 
@@ -63,7 +66,8 @@ export function exportLocalReaderBackup(
   return { document, excludedInvalid: all.invalid + (preferences.status === 'invalid' ? 1 : 0) };
 }
 
-/** Entire file is validated before any writes. Unknown series can be ignored safely. */
+/** Entire file is validated before any writes. Malformed data rejects the file; unknown
+ * series and places that no longer exist are counted and skipped. */
 export function previewLocalReaderBackup(
   raw: unknown,
   entries: readonly MangaEntry[],
@@ -81,6 +85,7 @@ export function previewLocalReaderBackup(
   const recognised: MangaProgress[] = [];
   const seen = new Set<string>();
   let ignoredUnknown = 0;
+  let unverifiable = 0;
   let newerOrEqual = 0;
   let invalidLocal = 0;
   let restorable = 0;
@@ -92,8 +97,10 @@ export function previewLocalReaderBackup(
     const entry = catalogued.get(candidate.mangaId);
     if (!entry) { ignoredUnknown++; continue; }
     let record: MangaProgress;
-    try { record = parseProgress(candidate, entry, manifests); }
+    try { record = parseProgressRecord(candidate); }
     catch { throw new Error('Backup contains an invalid chapter, page or reading position. Nothing was imported.'); }
+    try { parseProgress(record, entry, manifests); }
+    catch { unverifiable++; continue; }
     recognised.push(record);
     const current = loadProgress(entry, manifests, store);
     if (current.status === 'invalid') invalidLocal++;
@@ -111,7 +118,7 @@ export function previewLocalReaderBackup(
       exportedAt: raw.exportedAt,
       progress: recognised, preferences,
     },
-    recognised, ignoredUnknown, newerOrEqual, invalidLocal, restorable,
+    recognised, ignoredUnknown, unverifiable, newerOrEqual, invalidLocal, restorable,
   };
 }
 
@@ -125,7 +132,7 @@ export function restoreLocalReaderBackup(
 ): BackupRestoreResult {
   if (!store) return {
     restored: 0, newerOrEqual: 0, invalidLocal: 0, unavailable: preview.recognised.length,
-    ignoredUnknown: preview.ignoredUnknown, preferencesRestored: false,
+    ignoredUnknown: preview.ignoredUnknown, unverifiable: preview.unverifiable, preferencesRestored: false,
   };
   // Revalidate against the currently selected catalogue rather than trusting a stale UI preview.
   const confirmed = previewLocalReaderBackup(preview.document, entries, manifests, store);
@@ -146,5 +153,6 @@ export function restoreLocalReaderBackup(
   const preferencesRestored = restorePreferences && confirmed.document.preferences !== null ?
     savePreferences({ ...confirmed.document.preferences, direction: 'vertical' }, store) : false;
   return { restored, newerOrEqual, invalidLocal, unavailable,
-    ignoredUnknown: confirmed.ignoredUnknown + preview.ignoredUnknown, preferencesRestored };
+    ignoredUnknown: confirmed.ignoredUnknown + preview.ignoredUnknown,
+    unverifiable: confirmed.unverifiable + preview.unverifiable, preferencesRestored };
 }

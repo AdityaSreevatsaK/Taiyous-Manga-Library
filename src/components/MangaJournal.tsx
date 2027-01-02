@@ -8,6 +8,7 @@ import './manga-journal.css';
 import JournalCsvImport from './JournalCsvImport';
 import {SignInAgain} from './SignInAgain';
 import {holdDraft} from '../domain/unsavedDrafts';
+import {LazyRouteBoundary} from './LazyRouteBoundary';
 const JournalBackup=lazy(()=>import('./JournalBackup'));
 type Props={archiveEntries?:readonly MangaEntry[];localAnnotations?:Readonly<Record<string,PersonalAnnotation>>;hrefFor:(id:string)=>string};
 type Draft={record?:JournalRecord;fields:JournalFields};
@@ -81,7 +82,7 @@ export default function MangaJournal({archiveEntries,localAnnotations,hrefFor}:P
    <button className="secondary" disabled={loading||!!error||busy||importBusy} onClick={()=>exportData(true)}>Export CSV</button>
   </div>
   {!loading&&!unauthorised&&records.length>0&&<p aria-label="Journal status counts">{records.length} entries · {JOURNAL_STATUSES.map(s=>s+': '+records.filter(r=>r.status===s).length).join(' · ')}</p>}
-  {showBackup&&!unauthorised&&!error&&<Suspense fallback={<p role="status">Loading backup tools…</p>}><JournalBackup onCommitted={()=>setRefresh(n=>n+1)}/></Suspense>}
+  {showBackup&&!unauthorised&&!error&&<LazyRouteBoundary label="Journal backup"><Suspense fallback={<p role="status">Loading backup tools…</p>}><JournalBackup onCommitted={()=>setRefresh(n=>n+1)}/></Suspense></LazyRouteBoundary>}
   {showImport&&!deleted&&!unauthorised&&<JournalCsvImport records={records} onBusyChange={setImportBusy} onCommitted={()=>setRefresh(n=>n+1)}/>}
   {draft&&<form className="journal-editor" onSubmit={save}>
    <h2>{draft.record?'Edit entry':'Add manga'}</h2>

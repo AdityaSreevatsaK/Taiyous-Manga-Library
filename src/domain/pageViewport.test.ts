@@ -1,5 +1,5 @@
 import { describe,expect,it } from 'vitest';
-import { anchoredPageIndex,pagePrefetchWindow } from './pageViewport';
+import { anchoredPageIndex,MAX_PAGE_WINDOW,pagePrefetchWindow } from './pageViewport';
 
 describe('bounded page windowing for long manga chapters',()=>{
   it('matches linear anchor tracking for 1, 5, 300 and 1,000 pages',()=>{
@@ -36,6 +36,16 @@ describe('bounded page windowing for long manga chapters',()=>{
       expect(indices.length).toBeLessThanOrEqual(3);
       expect(indices).toContain(i);
     }
+  });
+  it('covers a viewport of short pages without exceeding the hard limit',()=>{
+    // Two visible portrait pages stay inside the usual three.
+    expect(pagePrefetchWindow(10,100,10,11)).toEqual([9,10,11]);
+    expect(pagePrefetchWindow(10,100,9,13)).toEqual([8,9,10,11,12,13,14]);
+    expect(pagePrefetchWindow(0,3,0,2)).toEqual([0,1,2]);
+    const capped=pagePrefetchWindow(500,1000,450,550);
+    expect(capped).toHaveLength(MAX_PAGE_WINDOW);
+    expect(capped).toContain(500);
+    expect(pagePrefetchWindow(999,1000,900,999)).toEqual(Array.from({length:12},(_,i)=>988+i));
   });
   it('handles malformed parameters without probing geometry',()=>{
     expect(anchoredPageIndex(0,0,()=>{throw Error('unexpected');})).toBe(-1);

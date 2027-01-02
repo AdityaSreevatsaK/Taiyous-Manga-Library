@@ -32,6 +32,8 @@ export interface FullBackupPreview {
   annotationRestorable: number;
   conflicts: number;
   unknownPersonal: number;
+  /** Completion markers left out because their chapter is no longer in the series. */
+  completionSkipped: number;
   collections: CollectionState | null;
   collectionsRestorable: number;
   collectionsConflicted: number;
@@ -86,6 +88,7 @@ export function previewFullBackup(raw: unknown, entries: readonly MangaEntry[],
   const seenShelf = new Set<string>();
   const seenAnnotation = new Set<string>();
   let unknownPersonal = 0;
+  let completionSkipped = 0;
   let shelfRestorable = 0;
   let annotationRestorable = 0;
   let conflicts = 0;
@@ -126,8 +129,14 @@ export function previewFullBackup(raw: unknown, entries: readonly MangaEntry[],
       catch {throw new Error('Personal backup contains invalid notes, rating or tags. Nothing was imported.');}
       if (!known.has(record.mangaId)) {unknownPersonal++;continue;}
       const owningSeries=entries.find(item=>item.id===record.mangaId)!;
-      if(record.completedChapterIds?.some(id=>!owningSeries.chapters.some(chapter=>chapter.id===id)))
-        throw new Error('Personal backup contains chapter completion IDs outside their manga. Nothing was imported.');
+      // A chapter can leave the library after the backup. Drop only its marker,
+      // so the rating, notes and tags beside it can still be restored.
+      if(record.completedChapterIds){
+        const {completedChapterIds,...rest}=record;
+        const kept=completedChapterIds.filter(id=>owningSeries.chapters.some(chapter=>chapter.id===id));
+        completionSkipped+=completedChapterIds.length-kept.length;
+        record=kept.length?{...rest,completedChapterIds:kept}:rest;
+      }
       annotations.push(record);
       const existing=readAnnotation(record.mangaId,store);
       if (existing.status === 'ok' &&
@@ -138,7 +147,7 @@ export function previewFullBackup(raw: unknown, entries: readonly MangaEntry[],
   }
   return {
     document: isV2 ? raw as unknown as FullBackupV2 : reader.document,
-    reader,shelves,annotations,shelfRestorable,annotationRestorable,conflicts,unknownPersonal,
+    reader,shelves,annotations,shelfRestorable,annotationRestorable,conflicts,unknownPersonal,completionSkipped,
     collections,collectionsRestorable,collectionsConflicted,
   };
 }

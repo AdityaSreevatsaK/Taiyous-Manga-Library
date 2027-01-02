@@ -14,11 +14,22 @@ export function anchoredPageIndex(count:number,anchor:number,
   }
   return Math.min(lower,count-1);
 }
-/** At most three decoded pages are kept for any chapter size. */
-export function pagePrefetchWindow(index:number,count:number):number[] {
+/** Hard limit for short pages, whatever the viewport or chapter size. */
+export const MAX_PAGE_WINDOW=12;
+/**
+ * Three pages for normal portrait chapters. When shorter pages need more to fill
+ * the viewport (first to last visible), cover them plus one on each side.
+ */
+export function pagePrefetchWindow(index:number,count:number,first=index,last=index):number[] {
   if(!Number.isSafeInteger(count)||count<=0||!Number.isSafeInteger(index))return [];
   const safe=Math.max(0,Math.min(index,count-1));
-  const start=Math.max(0,safe-1);
-  const end=Math.min(count-1,safe+1);
+  let start=Math.max(0,safe-1);
+  let end=Math.min(count-1,safe+1);
+  if(first<safe-1||last>safe+1){
+    const wantedStart=Math.max(0,Math.min(start,first-1));
+    start=Math.max(wantedStart,safe-Math.floor(MAX_PAGE_WINDOW/3));
+    end=Math.min(count-1,Math.max(end,last+1),start+MAX_PAGE_WINDOW-1);
+    start=Math.max(wantedStart,end-MAX_PAGE_WINDOW+1);
+  }
   return Array.from({length:end-start+1},(_,offset)=>start+offset);
 }

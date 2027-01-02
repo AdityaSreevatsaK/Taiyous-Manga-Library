@@ -1629,6 +1629,7 @@ test('Novel Library details keep source and personal tags together, separate fro
   for(const width of [320,390,768,1280]){
     await page.setViewportSize({width,height:850});
     await page.goto('/manga/mng_lanternarchive');
+    await expect(page.locator('.manga-details-sidebar > section')).toHaveCount(5);
     const classes=await page.locator('.manga-details-sidebar > section')
       .evaluateAll(nodes=>nodes.map(node=>node.className));
     expect(classes).toHaveLength(5);

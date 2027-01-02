@@ -335,6 +335,9 @@
 .app-shell .manga-publication-pill.status-ongoing::before{background:#89bfff}
 .app-shell .manga-publication-pill.status-hiatus::before{background:#eac679}
 .app-shell .manga-chapter-stat{display:inline-flex;align-items:center;gap:6px}
+.app-shell .storage-notice .secondary{background:#fff;color:#2b211a;border-color:#fff}
+/* Theme text colours are unreadable on the hero photograph; use its own fixed pair. */
+.app-shell .manga-details-hero .stat-strip>span{padding:4px 9px;border-radius:5px;background:#0c233be0;color:#fff}
 .app-shell .manga-details-hero .detail-actions{display:flex;flex-wrap:wrap;gap:10px}
 .app-shell .manga-hero-rating .hero-rating-save:disabled{color:#293a4d;opacity:.85}
 .app-shell .manga-info-card dd.manga-alias-value{max-width:70%;overflow-wrap:anywhere}

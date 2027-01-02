@@ -2,6 +2,7 @@ import { parseProgress } from './validation';
 import type { ChapterManifest, MangaEntry, MangaProgress, ReadingDirection } from './types';
 
 const PROGRESS_PREFIX = 'taiyou-manga:progress:v1:';
+const RECOVERY_PREFIX = 'taiyou-manga:progress-recovery:v1:';
 const PREFERENCES_KEY = 'taiyou-manga:reader-preferences';
 const directions: ReadingDirection[] = ['rtl', 'ltr', 'vertical'];
 
@@ -85,15 +86,15 @@ export function loadAllProgress(
   entries: readonly MangaEntry[],
   manifests: ReadonlyMap<string, ChapterManifest>,
   store: Storage | null = browserStorage(),
-): { progress: Record<string, MangaProgress>; invalid: number; available: boolean } {
+): { progress: Record<string, MangaProgress>; invalid: number; invalidTitles: string[]; available: boolean } {
   const progress: Record<string, MangaProgress> = {};
-  let invalid = 0;
+  const invalidTitles: string[] = [];
   for (const item of entries) {
     const result = loadProgress(item, manifests, store);
     if (result.status === 'ok') progress[item.id] = result.value;
-    if (result.status === 'invalid') invalid++;
+    if (result.status === 'invalid') invalidTitles.push(item.title);
   }
-  return { progress, invalid, available: store !== null };
+  return { progress, invalid: invalidTitles.length, invalidTitles, available: store !== null };
 }
 export function laterProgress(a: MangaProgress | undefined, b: MangaProgress | undefined): MangaProgress | undefined {
   if (!a) return b;
@@ -125,6 +126,24 @@ export function saveProgress(
     } satisfies ProgressEnvelope));
     return { status: 'ok', value: verified };
   } catch { return { status: 'unavailable' }; }
+}
+/**
+ * Explicit way out of a record that can no longer be used. The exact original
+ * text moves to a recovery key and is removed only after the copy reads back.
+ */
+export function setAsideProgress(mangaId: string, store: Storage | null = browserStorage(), now = Date.now()): boolean {
+  if (!store) return false;
+  try {
+    const raw = store.getItem(progressKey(mangaId));
+    if (raw === null) return true;
+    let stamp = now;
+    while (store.getItem(RECOVERY_PREFIX + mangaId + ':' + stamp) !== null) stamp++;
+    const key = RECOVERY_PREFIX + mangaId + ':' + stamp;
+    store.setItem(key, raw);
+    if (store.getItem(key) !== raw) return false;
+    store.removeItem(progressKey(mangaId));
+    return true;
+  } catch { return false; }
 }
 export function nextProgressTimestamp(previous?: MangaProgress): string {
   return new Date(Math.max(Date.now(), (previous ? Date.parse(previous.updatedAt) : 0) + 1)).toISOString();

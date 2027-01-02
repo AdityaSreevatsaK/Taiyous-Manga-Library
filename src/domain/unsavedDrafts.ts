@@ -1,4 +1,4 @@
-/** In-memory register of unsaved Journal and synopsis text. Never persisted or
+/** In-memory register of unsaved Journal, synopsis and comment text. Never persisted or
  * sent; it lets the app keep typed text when a session ends. */
 export interface UnsavedDraft{label:string;text:string}
 const held=new Set<UnsavedDraft>();
