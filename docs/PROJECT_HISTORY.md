@@ -137,6 +137,13 @@ PR #63 brought the Analytics landing view into close visual parity with Novel Li
 
 - #97 updated TypeScript from 7.0.2 to 7.1.2, Vite from 8.4.2 to 8.4.4 and Playwright from 1.66.0 to 1.66.1, merged at 7f720b35f1a50da73bbe3da8886875063e8dd39b. Quality, Firefox/WebKit, live smoke and CodeQL passed on master. Combined Core and Master JS fell from 364.7 to 358.5 KiB, and Journal JS from 51.8 to 50.7 KiB, with no limit changes. Owner-signed-in behaviour and physical devices were not checked.
 
+## 22 December to 2 January: session recovery, bundle split and reader reliability
+
+- #100 added expired-session recovery and sign-out across tabs. #102 moved the collection manager into the lazy Master chunk, and #103 raised the combined Core and Master JS limit to 375 KiB with owner approval.
+- #106 updated Vite to 8.4.6 and #107 updated the React plugin to 6.4.0.
+- #108 made reading progress, backups and the reader more reliable, merged at 9d2bc2e41016e7c029767fbf9264fc3a446c7c4e. Quality, live smoke and CodeQL passed on master. The Firefox/WebKit run there reached its time limit while installing browsers, so those tests did not run on that commit. They passed on the PR and on the next master commit. A cancelled run is not a pass; see PROJECT_STATUS.md.
+- #110 removed a scroll race from the browser test for saved reading places, merged at 446080dc580cfa403e27c06bd9e5472ec2ba6282. It changed no application source. A browser click first scrolls to its target, and in the reader that scroll can itself save a new place.
+
 ## Current versus historical source of truth
 
 For present implementation, use docs/PROJECT_STATUS.md and trace the source files it identifies. For architecture and contracts, use docs/ARCHITECTURE.md, docs/DATA_CONTRACTS.md, docs/HF_READONLY_CONNECTION.md and docs/SECURITY.md. For release evidence, use current GitHub Actions and docs/DEPLOYMENT.md. The 18–20 November reports remain archived for provenance and must not override current code.

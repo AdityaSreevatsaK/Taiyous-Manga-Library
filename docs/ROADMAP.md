@@ -26,8 +26,10 @@
 | Native scroll spine, compact themes and Hub return | Deployed | #88–89 |
 | Four-slot cold cover queue | Deployed, synthetic verified | #90 |
 | Hosted private-first entry, details top reset, transparent favicon and labelled search | Deployed | #92–95 |
-| TypeScript 7 / Vite 8 / Playwright 1.66 | Deployed, CI verified | #77, #86, #91 |
+| TypeScript 7 / Vite 8 / Playwright 1.66 | Deployed, CI verified | #77, #86, #91, #97, #106, #107 |
 | Dynamic project-state documentation and Actions housekeeping | Merged, CI and deployment verified | #96, #98; PROJECT_STATUS.md |
+| Expired-session recovery and sign-out across tabs | Deployed, synthetic verified; live owner acceptance pending | #100 |
+| Reading progress, backup and reader reliability | Deployed, synthetic verified; live owner acceptance pending | #108; PROJECT_STATUS.md |
 
 ## P0: verify the live private-owner path
 
@@ -49,7 +51,7 @@
 - Verify whole-chapter scrolling, chapter-only previous/next, touch targets, focus/keyboard, rotation, safe areas, resume after backgrounding and theme contrast.
 - Run authorised disposable 300-, 500- and 1,000-page image sets on a low-memory phone.
 - Measure initial load, total downloaded bytes, retained page-source memory, scroll jank, peak memory where available, decoded-image count, orientation changes and recovery after storage eviction.
-- Measure the existing three-page retained-source window and decide whether further optimisation is needed; preserve instant scrolling, retry and progress semantics.
+- Measure the existing retained-source window (three pages for normal portrait chapters, up to 12 for short pages) and decide whether further optimisation is needed; preserve instant scrolling, retry and progress semantics.
 - Do not claim the binary-search geometry tests establish hardware memory performance.
 
 ## P2: private gateway and owner-edit hardening
