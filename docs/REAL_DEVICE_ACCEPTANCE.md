@@ -44,7 +44,7 @@ Use the original synthetic Five Chapter Scroll Trial in a loopback development/t
 
 ## Local personal data
 
-- [ ] Change theme, personal shelf, rating, notes, tags, favourites and explicit chapter-completion markers.
+- [ ] Change theme, personal shelf, rating, notes, tags and favourites. Chapter-completion markers have no control in the app at present.
 - [ ] Create nested collections, add/remove membership and test confirmation/revision conflicts.
 - [ ] Export the personal JSON backup and restore into a disposable browser profile.
 - [ ] Confirm invalid/stale local records are preserved and unrelated records remain unchanged.
