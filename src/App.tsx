@@ -4,7 +4,7 @@ import { fetchPrivateLibrary, withCloudAuthLock, type CloudRead } from './data/p
 import { SESSION_EXPIRED } from './data/sessionFetch';
 import { openSignOutChannel } from './data/signOutChannel';
 import { beginMangaSignIn, restoreMangaSignInRoute, clearMangaSignIn } from './domain/signIn';
-import { unsavedDrafts, type UnsavedDraft } from './domain/unsavedDrafts';
+import { holdDraft, unsavedDrafts, type UnsavedDraft } from './domain/unsavedDrafts';
 import { fetchPrivateChapter } from './data/privateMedia';
 import { demoEntries, demoManifests, fixtureStatement } from './data/fixtures';
 import { verifyOfflineChapter,removeOfflineChapter } from './data/offlineChapters';
@@ -13,7 +13,7 @@ import { LocalBackupControl } from './components/LocalBackupControl';
 import { MangaCloudMenu } from './components/MangaCloudMenu';
 import { MangaBrandMark } from './components/MangaBrandMark';
 import { MangaBackToTop } from './components/MangaBackToTop';
-import { MangaSuccessToast } from './components/MangaSuccessToast';
+import { MangaSuccessToast, type MangaToastNotice } from './components/MangaSuccessToast';
 import { MangaOwnerTools } from './components/MangaOwnerTools';
 const MangaJournal=lazy(()=>import('./components/MangaJournal'));
 const MangaMasterControls=lazy(()=>import('./components/MangaMasterControls').then(module=>({default:module.MangaMasterControls})));
@@ -31,6 +31,8 @@ import {MangaHomeCover} from './components/MangaHomeCover';
 import type {HomeBook,HomeCollection} from './domain/mangaHomeCuration';
 import { MangaSynopsisCard } from './components/MangaSynopsisCard';
 import { SignInAgain } from './components/SignInAgain';
+import { LazyRouteBoundary } from './components/LazyRouteBoundary';
+import { UnsavedDraftCopies } from './components/UnsavedDraftCopies';
 import {clearMangaCoverCache,isCurrentCatalogueRevision} from './data/coverCache';
 import {ratingLabel,ratingSummary,ratingToneClass} from './domain/ratings';
 import { CATALOGUE_SECTIONS, PRIMARY_NAV_SECTIONS, parseAppRoute, resolveAppRoute, routeHref, type AppRoute, type CatalogueSection } from './domain/routes';
@@ -39,7 +41,7 @@ import { collectionBreadcrumb, loadCollections, saveCollections, setCollectionMe
   type CollectionState } from './domain/personalCollections';
 import { addPersonalTag, loadAnnotations, saveAnnotation, type AnnotationPatch,
   type PersonalAnnotation } from './domain/personalAnnotations';
-import { defaultReaderPreferences, laterProgress, loadAllProgress, loadPreferences, loadProgress,
+import { defaultReaderPreferences, readerThemes, laterProgress, loadAllProgress, loadPreferences, loadProgress,
   nextProgressTimestamp, savePreferences, saveProgress, setAsideProgress, progressKey, browserStorage, type ReaderPreferences } from './domain/localReaderStorage';
 import { filterCatalogue, type SortMode } from './domain/filters';
 import {installMangaUsageTracker,recordMangaAction} from './domain/usageAnalytics';
@@ -187,7 +189,8 @@ export default function App({ initialDemo = true, allowDemo = initialDemo }: { i
     useState<{collectionId:string;mangaId:string}|null>(null);
   const [annotations, setAnnotations] = useState<Record<string, PersonalAnnotation>>(() =>
     loadAnnotations(initialDemo ? demoEntries : realEntries).annotations);
-  const [noteDraft, setNoteDraft] = useState('');
+  // Unsaved comments by manga. They outlive the details page, but never this tab.
+  const [noteDrafts, setNoteDrafts] = useState<Record<string,string>>({});
   const [tagDraft, setTagDraft] = useState('');
   const [personalTagDraft,setPersonalTagDraft]=useState<string[]>([]);
   const [ratingDraft,setRatingDraft]=useState<number|undefined>(undefined);
@@ -204,16 +207,15 @@ export default function App({ initialDemo = true, allowDemo = initialDemo }: { i
       { chapterId: initialRoute.chapterId, pageIndex: initialRoute.pageIndex } : null);
   const [progress, setProgress] = useState<Record<string, MangaProgress>>(() =>
     loadAllProgress(initialDemo ? demoEntries : realEntries, initialDemo ? demoManifests : new Map()).progress);
-  const [shelfToasts,setShelfToasts] = useState<Array<{id:number;message:string}>>([]);
+  const [shelfToasts,setShelfToasts] = useState<MangaToastNotice[]>([]);
   const nextToastId=useRef(0);
-  function notifyShelf(message:string){
+  function notifyShelf(message:string,warning?:string){
     const id=++nextToastId.current;
-    setShelfToasts(previous=>[{id,message},...previous].slice(0,3));
+    setShelfToasts(previous=>[{id,message,warning},...previous].slice(0,3));
   }
   // Novel Library notifications expire independently and leave with the page.
   const screenToastKey=screen.kind==='catalogue'?screen.kind+':'+screen.section:
     screen.kind==='details'||screen.kind==='reader'?screen.kind+':'+screen.id:screen.kind;
-  useEffect(()=>{setShelfToasts([]);},[screenToastKey]);
   const [storageNotice, setStorageNotice] = useState(() => {
     const snapshot = loadAllProgress(initialDemo ? demoEntries : realEntries, initialDemo ? demoManifests : new Map());
     return snapshot.invalid > 0 ? 'Some saved reading records could not be verified. They were preserved for recovery.' : '';
@@ -231,6 +233,33 @@ export default function App({ initialDemo = true, allowDemo = initialDemo }: { i
   const catalogue = demo ? demoEntries : remoteEntries;
   const manifests: ReadonlyMap<string, ChapterManifest> = demo ? demoManifests : privateManifests;
   const entry = screen.kind === 'reader' || screen.kind === 'details' ? catalogue.find(item => item.id === screen.id) : undefined;
+  const savedNotes = entry ? annotations[entry.id]?.notes ?? '' : '';
+  const noteDraft = entry ? noteDrafts[entry.id] ?? savedNotes : '';
+  function setNoteDraft(mangaId: string, value: string | null) {
+    setNoteDrafts(previous => {
+      const { [mangaId]: _replaced, ...others } = previous;
+      return value === null || value === (annotations[mangaId]?.notes ?? '') ? others : { ...others, [mangaId]: value };
+    });
+  }
+  useEffect(() => {
+    const releases = Object.entries(noteDrafts).map(([id, text]) =>
+      holdDraft('Comments for ' + (catalogue.find(item => item.id === id)?.title ?? 'a manga'), text));
+    return () => releases.forEach(release => release());
+  }, [noteDrafts, catalogue]);
+  const detailsLeft = useRef<MangaEntry | undefined>(undefined);
+  useEffect(() => {
+    setShelfToasts([]);
+    const left = detailsLeft.current;
+    detailsLeft.current = undefined;
+    if (left && noteDrafts[left.id] !== undefined)
+      notifyShelf('Your comments on ' + left.title + ' are not saved yet',
+        'They are kept until this tab is closed or reloaded. Open its details page to save them.');
+  // Only leaving a page matters here, not each typed character.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [screenToastKey]);
+  useEffect(() => {
+    if (screen.kind === 'details' && entry) detailsLeft.current = entry;
+  }, [screen.kind, entry]);
   const manifest = location ? manifests.get(location.chapterId) : undefined;
   const chapters = entry ? orderedChapters(entry) : [];
   const activeChapter = chapters.find(chapter => chapter.id === location?.chapterId);
@@ -276,7 +305,8 @@ export default function App({ initialDemo = true, allowDemo = initialDemo }: { i
   const filtered = useMemo(() => {
     const personalId=collection.startsWith('personal:')?collection.slice('personal:'.length):null;
     const builtInCollection=personalId?'':collection;
-    return filterCatalogue(catalogue, query, status, '', builtInCollection, sort)
+    return filterCatalogue(catalogue, query, status, '', builtInCollection, sort,
+      item => annotations[item.id]?.rating ?? item.rating)
       .filter(item => (!tag || [...item.tags,...(annotations[item.id]?.tags ?? [])]
         .some(value => value.toLocaleLowerCase('en') === tag.toLocaleLowerCase('en'))) &&
         (!personalId || collections.items.some(folder=>
@@ -303,6 +333,8 @@ export default function App({ initialDemo = true, allowDemo = initialDemo }: { i
   const advancedResults=useMemo(() => applyAdvancedDiscovery(filtered,advanced,{
     progress,shelves:personalShelves,annotations,offlineChapterIds,
   }),[filtered,advanced,progress,personalShelves,annotations,offlineChapterIds]);
+  const filtersActive=!!(query||tag||collection)||status!=='all'||(screen.kind==='catalogue'&&screen.section==='library'&&
+    JSON.stringify(advanced)!==JSON.stringify(defaultAdvancedCriteria()));
   const analytics=computeLocalReadingAnalytics(catalogue,contextForDiscovery);
   const offlineSeries = catalogue.filter(item => item.chapters.some(chapter => offlineChapterIds.has(chapter.id)));
   const displayed = screen.kind === 'catalogue' ? (() => {
@@ -388,9 +420,11 @@ export default function App({ initialDemo = true, allowDemo = initialDemo }: { i
           if(!item||!item.chapters.some(ch=>ch.id===bookmarked.chapterId)){
             setScreen({kind:'not-found'});
           }else{
+            const operation=++chapterOpenRequest.current;
+            const superseded=()=>!live||cloudSignedOut.current||operation!==chapterOpenRequest.current;
             setChapterLoading(bookmarked.chapterId);
             await fetchPrivateChapter(item.id,bookmarked.chapterId,request.signal).then(loaded=>{
-              if(!live||cloudSignedOut.current||request.signal.aborted)return;
+              if(superseded()||request.signal.aborted)return;
               if(bookmarked.pageIndex>=loaded.manifest.pages.length){
                 setScreen({kind:'not-found'});return;
               }
@@ -400,10 +434,10 @@ export default function App({ initialDemo = true, allowDemo = initialDemo }: { i
               setScreen({kind:'reader',id:item.id});
               recordMangaAction({kind:'chapter-opened',mangaId:item.id,chapterId:bookmarked.chapterId});
             }).catch(error=>{
-              if(!live||cloudSignedOut.current)return;
+              if(superseded())return;
               setScreen({kind:'details',id:item.id});
               setNotice(request.signal.aborted?'Opening this chapter took too long. Please try again.':error instanceof Error?error.message:'Unable to open the bookmarked chapter.');
-            }).finally(()=>{if(live)setChapterLoading(null);});
+            }).finally(()=>{if(!superseded())setChapterLoading(null);});
           }
         }else if(bookmarked.kind==='not-found'){
           setScreen({kind:'not-found'});
@@ -473,13 +507,12 @@ export default function App({ initialDemo = true, allowDemo = initialDemo }: { i
   }, [demo, inventoryRevision]);
 
   useEffect(() => {
-    setNoteDraft(entry ? annotations[entry.id]?.notes ?? '' : '');
     setRatingDraft(entry ? annotations[entry.id]?.rating??undefined : undefined);
     setTagDraft('');
     setPersonalTagDraft(entry ? annotations[entry.id]?.tags??[] : []);
     setConfirmSaveTags(false);
     setConfirmRemoveTag(null);
-  // Changing a rating must not erase unsaved notes; only change drafts when the manga changes.
+  // Changing a rating must not erase unsaved tags; only change drafts when the manga changes.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [entry?.id]);
   useEffect(() => {
@@ -720,6 +753,8 @@ export default function App({ initialDemo = true, allowDemo = initialDemo }: { i
       if(window.location.pathname+window.location.search!==canonical)
         window.history.replaceState(null,'',canonical);
     }
+    // Any navigation replaces a chapter that is still opening.
+    ++chapterOpenRequest.current;setChapterLoading(null);
     setNotice('');
     if(route.kind==='journal'){
       exitImmersive();setLocation(null);setScreen({kind:'journal'});return;
@@ -801,7 +836,7 @@ export default function App({ initialDemo = true, allowDemo = initialDemo }: { i
   }
   /** Clear private content from this tab, keeping only text the user has not saved. */
   function showSignedOut(message:string){
-    setRecoveredDrafts(unsavedDrafts());
+    setRecoveredDrafts(unsavedDrafts());setNoteDrafts({});
     setCloud({status:'disconnected',message});
     setRemoteEntries([]);
     setPrivateManifests(new Map());setPrivateRevision('');
@@ -1055,8 +1090,6 @@ export default function App({ initialDemo = true, allowDemo = initialDemo }: { i
   const unusableProgress = !!entry && loadProgress(entry, manifests).status === 'invalid';
 
   const noticeContent=<>{notice}{notice.startsWith(SESSION_EXPIRED)&&<> <SignInAgain/></>}</>;
-  const recovered=recoveredDrafts.map((draft,index)=><label key={index}>{draft.label}: not saved. Copy this text before closing the page.
-    <textarea readOnly rows={8} value={draft.text} style={{display:'block',width:'min(40rem,85vw)'}}/></label>);
 
   if(openingLibrary)return <div className={'app-shell theme-'+preferences.theme}>
     <main className="library-bootstrap" role="status" aria-live="polite">
@@ -1072,8 +1105,8 @@ export default function App({ initialDemo = true, allowDemo = initialDemo }: { i
       <strong id="private-library-title">Taiyou's Manga Library</strong>
       <span role="status">{cloud.message}</span>
       {storageNotice&&<span role="status">{storageNotice}</span>}
-      {recovered}
-      {cloud.status==='disconnected'?<SignInAgain className="primary manga-oauth-link" label="Sign in with Hugging Face" keepPage={recovered.length>0}/>:<button type="button" className="secondary" onClick={()=>window.location.reload()}>Retry connection</button>}
+      <UnsavedDraftCopies drafts={recoveredDrafts} before="closing the page"/>
+      {cloud.status==='disconnected'?<SignInAgain className="primary manga-oauth-link" label="Sign in with Hugging Face" keepPage={recoveredDrafts.length>0}/>:<button type="button" className="secondary" onClick={()=>window.location.reload()}>Retry connection</button>}
       <a className="secondary" href="https://taiyous-shared-core.pages.dev/" rel="noreferrer">Back to Taiyou Hub</a>
     </main>
   </div>;
@@ -1217,12 +1250,12 @@ export default function App({ initialDemo = true, allowDemo = initialDemo }: { i
         <button className="secondary" type="button"
           onClick={()=>replaceUnusableProgress(entry)}>Set aside and continue</button>
       </div>}
-      {screen.kind==='journal'&&<Suspense fallback={<p role="status">Loading Journal…</p>}>
+      {screen.kind==='journal'&&<LazyRouteBoundary key="journal" label="Reading Journal"><Suspense fallback={<p role="status">Loading Journal…</p>}>
         <MangaJournal archiveEntries={cloud.status==='connected'?remoteEntries:undefined}
           localAnnotations={annotations}
           hrefFor={id=>routeHref({kind:'details',mangaId:id},import.meta.env.BASE_URL,remoteEntries)}/>
-      </Suspense>}
-      {screen.kind==='master'&&<Suspense fallback={<p role="status">Loading Master Controls…</p>}><MangaMasterControls
+      </Suspense></LazyRouteBoundary>}
+      {screen.kind==='master'&&<LazyRouteBoundary key="master" label="Master Controls"><Suspense fallback={<p role="status">Loading Master Controls…</p>}><MangaMasterControls
         connected={cloud.status==='connected'} checking={cloud.status==='checking'}
         owner={cloud.status==='connected'?cloud.owner:undefined}
         revision={cloud.status==='connected'?cloud.revision:undefined}
@@ -1248,7 +1281,7 @@ export default function App({ initialDemo = true, allowDemo = initialDemo }: { i
         onBack={event=>followLink(event,()=>goCatalogue('library'))}
         hrefFor={item=>routeHref({kind:'details',mangaId:item.id},import.meta.env.BASE_URL,remoteEntries)}
         onOpenDetails={(event,item)=>followLink(event,()=>navigateTo({kind:'details',mangaId:item.id}))}
-      /></Suspense>}
+      /></Suspense></LazyRouteBoundary>}
       {screen.kind === 'catalogue' && <>
         {screen.section==='home' && (catalogue.length>0 ? <MangaEditorialHome
           key={demo?'home-demo':'home-private'}
@@ -1302,7 +1335,8 @@ export default function App({ initialDemo = true, allowDemo = initialDemo }: { i
                 <strong>{item.title}</strong><span>{chapter.label}</span><span>Read chapter ↗</span>
               </a>))}</div> :
             <div className="empty-state"><h2>No downloaded chapters yet</h2>
-              <p>Open a sample series and choose Download chapter. No entire series is downloaded automatically.</p>
+              <p>{demo?'Open a sample series and choose Download chapter. No entire series is downloaded automatically.'
+                :'Chapters in your private library can only be read online for now, so there is nothing to download yet.'}</p>
               <a className="secondary" href={routeHref({kind:'library'},import.meta.env.BASE_URL,catalogue)}
                 onClick={event=>followLink(event,()=>goCatalogue('library'))}>Browse the library</a>
             </div>}
@@ -1443,12 +1477,14 @@ export default function App({ initialDemo = true, allowDemo = initialDemo }: { i
             </article>)}</div> :
             <div className="empty-state"><span className="empty-icon" aria-hidden="true">◇</span>
               <h3>{demo ? (screen.section === 'library' ?
-                'Nothing matches these filters' : 'No manga in ' + labels[screen.section] + ' yet') : cloud.status==='connected' ? 'Your private library is empty' : 'Your collection is not connected yet'}</h3>
+                'Nothing matches these filters' : 'No manga in ' + labels[screen.section] + ' yet') : cloud.status!=='connected' ? 'Your collection is not connected yet' :
+                !catalogue.length ? 'Your private library is empty' : filtersActive ? 'Nothing matches these filters' : 'No manga in ' + labels[screen.section] + ' yet'}</h3>
               <p>{demo ? 'Change a personal shelf on a manga details page, or try different filters.' :
                 cloud.status==='connected'
-                  ? 'Your private dataset is connected, but no manga are listed yet.'
+                  ? !catalogue.length ? 'Your private dataset is connected, but no manga are listed yet.'
+                    : filtersActive ? 'Clear the filters, or try a different search.' : 'Manga appear here as you read them or add them to this shelf.'
                   : 'Sign in with Hugging Face to connect your private manga library.'}</p>
-              {demo && <button className="secondary" type="button" onClick={()=>{setQuery('');setTag('');setStatus('all');setCollection('');}}>Clear filters</button>}
+              {(demo||(catalogue.length>0&&filtersActive)) && <button className="secondary" type="button" onClick={()=>{setQuery('');setTag('');setStatus('all');setCollection('');setAdvanced(defaultAdvancedCriteria());}}>Clear filters</button>}
             </div>}
         </section></>}
       </>}
@@ -1643,17 +1679,18 @@ export default function App({ initialDemo = true, allowDemo = initialDemo }: { i
               </div>
               <p>Private notes for this manga (on this device).</p>
               <form className="personal-notes-editor personal-review-form" onSubmit={event=>{
-                event.preventDefault();changeAnnotation(entry,{notes:noteDraft},'Comments saved');
+                event.preventDefault();
+                if(changeAnnotation(entry,{notes:noteDraft},'Comments saved'))setNoteDraft(entry.id,null);
               }}>
                 <label htmlFor="manga-personal-review">My comments / reading notes</label>
                 <textarea id="manga-personal-review" value={noteDraft} maxLength={5000} rows={5}
-                  onChange={event=>setNoteDraft(event.target.value)}
+                  onChange={event=>setNoteDraft(entry.id,event.target.value)}
                   placeholder="Memorable scenes, characters or your thoughts..." />
                 <div className="notes-actions personal-review-actions">
                   <button className="primary" type="submit"
-                    disabled={noteDraft===(annotations[entry.id]?.notes??'')}>Save comments</button>
-                  {noteDraft!==(annotations[entry.id]?.notes??'')&&<button className="secondary" type="button"
-                    onClick={()=>setNoteDraft(annotations[entry.id]?.notes??'')}>Discard edits</button>}
+                    disabled={noteDraft===savedNotes}>Save comments</button>
+                  {noteDraft!==savedNotes&&<button className="secondary" type="button"
+                    onClick={()=>setNoteDraft(entry.id,null)}>Discard edits</button>}
                 </div>
               </form>
             </section>
@@ -1766,7 +1803,7 @@ export default function App({ initialDemo = true, allowDemo = initialDemo }: { i
                 <select value={preferences.theme} onChange={event=>updatePreferences({
                   ...preferences, theme: event.target.value as ReaderPreferences['theme'],
                 })}>
-                  {(['sepia','paper','charcoal','midnight','ocean','plum'] as const).map(theme =>
+                  {readerThemes.map(theme =>
                     <option key={theme} value={theme}>{theme.charAt(0).toUpperCase()+theme.slice(1)}</option>)}
                 </select></label>
               <div className="reader-chapter-shortcut">
@@ -1829,10 +1866,10 @@ export default function App({ initialDemo = true, allowDemo = initialDemo }: { i
           onClose={()=>setChapterPickerOpen(false)}
           onSelect={chapterId=>{void openChapter(entry,chapterId);}}/>
         {notice && <p className="reader-notice" role="status">{noticeContent}</p>}
-        <p className="reader-hint">Scroll down to read every page in this chapter. Previous and Next move between chapters only. Nearby images load on demand.</p>
+        <p className="reader-hint">Scroll down to read every page in this chapter. Previous and Next move between chapters only.</p>
         <p className="fine-print">{demo
           ? 'You can download synthetic sample chapters for offline reading.'
-          : 'Private images are fetched securely as you scroll. Offline copies of private chapters are not yet supported.'}</p>
+          : 'The whole chapter is downloaded securely and checked when you open it. Offline copies of private chapters are not yet supported.'}</p>
       </section>}
       {screen.kind === 'not-found' && <div className="empty-state" role="alert"><h2>Page unavailable</h2>
         <p>This link does not point to an available manga, chapter or page.</p>
