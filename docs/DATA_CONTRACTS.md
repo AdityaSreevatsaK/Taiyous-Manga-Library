@@ -69,13 +69,14 @@ MangaProgress contains:
 
 A saved page index without a matching immutable pageId is insufficient. If a manifest is reordered or no longer matches, fail closed and preserve the record rather than silently restoring to a different image. Human-facing route page numbers are one-based; internal progress is zero-based.
 
-Reading progress is not proof that a chapter was completed. Chapter completion is a separate explicit per-chapter marker. Personal Finished status is a separate explicit shelf selection. Publication completion is a separate source field.
+Reading progress is not proof that a chapter was completed. Chapter completion is a separate explicit per-chapter marker; the app currently has no control to set it. Personal Finished status is a separate explicit shelf selection. Publication completion is a separate source field.
 
 ## 4. Browser-local personal schemas
 
 | Record | Key / scope | Data |
 |---|---|---|
 | Reader progress | taiyou-manga:progress:v1:<mangaId> | Validated MangaProgress envelope |
+| Progress recovery copy | taiyou-manga:progress-recovery:v1:<mangaId>:<timestamp> | Exact text of an unusable progress record the user set aside |
 | Reader preferences | taiyou-manga:reader-preferences | Theme, fit and optional reading direction |
 | Personal shelf | taiyou-manga:personal-shelf:v1:<mangaId> | trying, finished or to-read |
 | Personal annotation | taiyou-manga:personal-annotation:v1:<mangaId> | 1–10 rating, notes, personal tags, favourite, explicit completed chapter IDs and timestamp |

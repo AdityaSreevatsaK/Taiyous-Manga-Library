@@ -16,7 +16,7 @@ The existing Novel Library is a visual reference for approved shared chrome and 
 - **Continuous reader:** the whole chapter is one vertical flow. Previous/Next navigate chapters only. Readable permalinks resolve to immutable manga/chapter IDs and progress includes immutable page identity.
 - **Reading Journal:** independent, private cloud-backed reading history with guided multi-worksheet XLSX/CSV import, explicit duplicate comparisons, manual editing, archive reconciliation and non-overwriting recovery.
 - **Details:** shared cloud synopsis editor, aligned rating controls, 25 chapters per page and spaced navigation; browser tabs use `TML - Page name`.
-- **Personal organisation:** device-local progress, shelves, 1–10 ratings, notes, personal tags, favourites, explicit chapter completion and nested collections.
+- **Personal organisation:** device-local progress, shelves, 1–10 ratings, notes, personal tags, favourites and nested collections. Chapter-completion markers saved by earlier versions are kept and backed up, but the app currently has no control to add or clear them.
 - **Master Controls:** password-free device-only Analytics plus a protected Library management workspace. Compact searchable table and independent owner unlock. Narrow source corrections (title, creators and publication status) require an independent owner passphrase, Hugging Face write scope and revision-safe server validation.
 - **Analytics:** prospective, opt-out device-only active/reading/offline time, per-manga duration and activity journal. The 14-day paired chart has rolling date labels every three days.
 - **Backups:** validated version-2 local personal backup and separate version-1 Journal recovery export. Neither contains media or credentials; synopsis overrides are outside both exports.
@@ -43,7 +43,7 @@ Journal records and personal synopsis overrides use private Hugging Face JSON, s
 - Cloud Journal and personal synopsis are implemented; synchronisation of other archived-manga personal fields is not. Owner-authenticated cross-device acceptance remains unverified.
 - No in-app original-media upload, bulk migration or permanent deletion. Use the separate Storage Controller.
 - Owner-authenticated private media and protected metadata correction require real production OAuth/secret configuration and separate owner acceptance; anonymous CI does not prove these paths.
-- Private chapters verify every page at concurrency 3 while retaining only a three-page window of blob sources. Evicted pages are fetched again on demand. Total network transfer remains chapter-sized, and physical-device memory performance is not yet proven. Physical iOS Safari/Android Chrome acceptance and measured low-memory 300–1,000-page hardware testing remain manual unless recorded in docs/REAL_DEVICE_ACCEPTANCE.md.
+- Private chapters verify every page at concurrency 3 while retaining only a small window of blob sources (three pages for normal portrait chapters, or up to 12 when short pages need more to fill the viewport). Evicted pages are fetched again on demand. Total network transfer remains chapter-sized, and physical-device memory performance is not yet proven. Physical iOS Safari/Android Chrome acceptance and measured low-memory 300–1,000-page hardware testing remain manual unless recorded in docs/REAL_DEVICE_ACCEPTANCE.md.
 - No standalone software licence has been selected. Public source visibility does not grant rights to manga artwork.
 
 ## Quick start

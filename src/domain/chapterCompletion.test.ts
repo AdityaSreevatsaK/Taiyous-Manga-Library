@@ -69,7 +69,9 @@ describe('explicit device-local chapter completion',()=>{
       ...value,completedChapterIds:[firstChapter,foreign],
     }))};
     const empty=storage();
-    restoreFullBackup(previewFullBackup(mixed,demoEntries,demoManifests,empty),demoEntries,demoManifests,empty,false,true);
+    const partial=previewFullBackup(mixed,demoEntries,demoManifests,empty);
+    expect(partial.completionSkipped).toBe(1);
+    restoreFullBackup(partial,demoEntries,demoManifests,empty,false,true);
     expect(readAnnotation(series.id,empty)).toMatchObject({
       status:'ok',value:{completedChapterIds:[firstChapter],notes:'Keep this'},
     });

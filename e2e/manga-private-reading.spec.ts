@@ -8,8 +8,10 @@ const mangaId='mng_'+'e'.repeat(24),progressKey='taiyou-manga:progress:v1:'+mang
 const chapterIds=['1','2','3'].map(n=>'ch_'+n.repeat(24));
 const pageId=(chapter:number,page:number)=>'pg_'+String(chapter)+page.toString(16).padStart(23,'0');
 const chapterUrl=(chapter:number,page:number)=>'/manga/'+mangaId+'/chapters/'+chapterIds[chapter]+'?page='+page;
+// The service worker would answer for scripts these tests make unavailable.
+test.use({serviceWorkers:'block'});
 async function mockLibrary(page:Page,{pages=6,width=800,height=1200}={}){
- const state={revision:'a'.repeat(40),pinned:true,requests:[] as string[]};
+ const state={revision:'a'.repeat(40)};
  const manga={kind:'manga',id:mangaId,title:'Synthetic Reading Trial',aliases:[],creators:[],tags:[],publicationStatus:'ongoing',direction:'vertical',
   chapters:chapterIds.map((id,sequence)=>({id,label:'Chapter '+(sequence+1),sequence,pageCount:pages}))};
  await page.route('**/api/library',route=>route.fulfill({json:{connected:true,owner,repo,revision:'a'.repeat(40),entries:[manga]}}));
@@ -19,7 +21,8 @@ async function mockLibrary(page:Page,{pages=6,width=800,height=1200}={}){
    pages:Array.from({length:pages},(_,i)=>({id:pageId(chapter,i),assetPath:'manga/'+mangaId+'/'+chapterId+'/'+pageId(chapter,i)+'.png',
     mimeType:'image/png',width,height,byteSize:png.length,sha256}))}}});
  });
- await page.route('**/api/media/page?*',route=>route.fulfill({body:png,headers:{'Content-Type':'image/png','Content-Length':String(png.length)}}));
+ await page.route('**/api/media/page?*',route=>new URL(route.request().url()).searchParams.get('revision')!==state.revision
+  ?route.fulfill({status:409}):route.fulfill({body:png,headers:{'Content-Type':'image/png','Content-Length':String(png.length)}}));
  return state;
 }
 const savedProgress=(page:Page)=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)??'null')?.progress??null,progressKey);
@@ -79,4 +82,52 @@ test('short pages fill the viewport, and a failed chapter recovers without reope
   return box.bottom>1&&box.top<window.innerHeight-1&&!node.querySelector('img');
  }).length)).toBe(0);
  expect(await page.locator('.vertical-page-image').count()).toBeLessThanOrEqual(12);
+});
+test('a library change while reading keeps later pages loading',async({page})=>{
+ const state=await mockLibrary(page,{pages:12});
+ await page.goto(chapterUrl(0,1));
+ await expect(page.locator('.chapter-preload-message')).toContainText('Chapter verified');
+ state.revision='b'.repeat(40);
+ await page.locator('.vertical-page').nth(8).evaluate(node=>node.scrollIntoView({block:'start'}));
+ await expect(page.locator('.vertical-page').nth(8).locator('img')).toBeVisible();
+ await expect(page.locator('.vertical-page-error')).toHaveCount(0);
+});
+test('a place in a removed chapter is set aside unchanged, then progress saves again',async({page})=>{
+ const old=JSON.stringify({schemaVersion:1,mediaKind:'manga',progress:{mangaId,chapterId:'ch_removed0001',pageIndex:0,
+  pageId:'pg_removed0001',updatedAt:'2026-12-01T00:00:00.000Z'}});
+ await page.addInitScript(([key,value])=>{if(!Object.keys(localStorage).some(name=>name.includes('progress')))localStorage.setItem(key!,value!);},[progressKey,old]);
+ await mockLibrary(page);
+ await page.goto(chapterUrl(1,1));
+ await expect(page.locator('.vertical-page-image').first()).toBeVisible();
+ expect(await page.evaluate(key=>localStorage.getItem(key),progressKey)).toBe(old);
+ await page.getByRole('button',{name:'Set aside and continue'}).click();
+ await expect(page.getByRole('button',{name:'Set aside and continue'})).toHaveCount(0);
+ await expect.poll(async()=>(await savedProgress(page))?.chapterId).toBe(chapterIds[1]);
+ expect(await page.evaluate(()=>Object.entries(localStorage).filter(([key])=>key.includes('progress-recovery')).map(([,value])=>value))).toEqual([old]);
+});
+test('leaving while a chapter loads stays away and keeps unsaved comments',async({page})=>{
+ await mockLibrary(page);
+ let release=()=>{};
+ const held=new Promise<void>(resolve=>{release=resolve;});
+ await page.route('**/api/media/manifest?*',async route=>{await held;await route.fallback();});
+ await page.goto('/manga/'+mangaId);
+ const comments=page.getByLabel('My comments / reading notes');
+ await comments.fill('Not saved yet');
+ const manifest=page.waitForResponse('**/api/media/manifest?*');
+ await page.getByRole('button',{name:/Start reading/}).click();
+ await page.getByRole('link',{name:"Taiyou's Manga Library home"}).click();
+ await expect(comments).toHaveCount(0);
+ release();await manifest;
+ await page.evaluate(()=>new Promise(resolve=>setTimeout(resolve,300)));
+ await expect(page).toHaveURL(url=>url.pathname==='/');
+ await page.goBack();
+ await expect(comments).toHaveValue('Not saved yet');
+});
+test('a missing Journal script leaves the rest of the app usable',async({page})=>{
+ await mockLibrary(page);
+ await page.route(/MangaJournal[^/]*\.(?:js|tsx)/,route=>route.abort());
+ await page.goto('/journal');
+ await expect(page.getByRole('heading',{name:'Reading Journal could not be opened'})).toBeVisible();
+ await page.getByRole('link',{name:'Taiyou Manga home'}).click();
+ await expect(page.locator('.manga-editorial-home')).toBeVisible();
 });

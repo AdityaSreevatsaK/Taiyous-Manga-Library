@@ -979,8 +979,9 @@ export default function App({ initialDemo = true, allowDemo = initialDemo }: { i
       setStorageNotice('The old reading record could not be set aside, so nothing was changed. Check browser storage.');return;
     }
     const current=progress[item.id];
-    if(!current||saveProgress(current,item,manifests).status!=='ok')
-      setProgress(previous=>{const updated={...previous};delete updated[item.id];return updated;});
+    const kept=!!current&&saveProgress(current,item,manifests).status==='ok';
+    // Always a new object: the notice is read from storage, so this must render again.
+    setProgress(previous=>{const updated={...previous};if(!kept)delete updated[item.id];return updated;});
     setStorageNotice('The old reading record was set aside as a recovery copy in this browser. Reading progress can be saved again.');
   }
   function toggleChapterComplete(item: MangaEntry, chapterId: string) {

@@ -7,7 +7,7 @@ VerticalReader preserves one continuous DOM layout of original-aspect page place
 There are two different page-loading paths:
 
 - **Synthetic/demo chapters:** only the nearby page window is generated/resolved as the reader scrolls.
-- **Private chapters:** all page bytes are queued immediately in reading order through preloadChapterPages, with concurrency 3 (hard maximum 4). Only a nearby three-page source window retains verified blob URLs. Off-screen sources are released and fetched again on demand; the full chapter's aspect-ratio placeholders remain.
+- **Private chapters:** all page bytes are queued immediately in reading order through preloadChapterPages, with concurrency 3 (hard maximum 4). Only a nearby source window (three pages for normal portrait chapters, or up to 12 when short pages need more to fill the viewport) retains verified blob URLs. Off-screen sources are released and fetched again on demand; the full chapter's aspect-ratio placeholders remain.
 
 This distinction matters: bounded request concurrency and source-window eviction constrain live page sources, not total downloaded bytes, individual image size or peak device memory. The reader is not currently a viewport-only private page downloader and private pages are not persisted as offline copies.
 
@@ -19,7 +19,7 @@ This distinction matters: bounded request concurrency and source-window eviction
 - Only a bounded visible window is mounted as private img elements.
 - Page request concurrency is bounded at 3.
 - Private page requests are revision-pinned and SHA-verified.
-- Failed pages do not stop the remaining queue; each failed page can be retried.
+- Failed pages do not stop the remaining queue; each failed page can be retried. Short connection drops are retried automatically, within a fixed limit.
 - Closing/changing chapter aborts the queue and releases retained page sources/object URLs.
 - Scroll tracking records only a loaded, visible page; it does not count unseen placeholders as read.
 

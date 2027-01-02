@@ -1,8 +1,8 @@
 # Project status: Taiyou's Manga Library
 
-**Snapshot:** 21 December 2026 (remote evidence; local working tree unavailable). Master, locked stack and bundle sizes updated 23 December 2026 for #97; application baseline and #100 feature status rechecked the same day.  
-**Latest observed master:** [`7f720b35f1a50da73bbe3da8886875063e8dd39b`](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/commit/7f720b35f1a50da73bbe3da8886875063e8dd39b), merged PR #97 (development dependencies only).  
-**Application implementation baseline:** [`a09f5cf6905b87e30a7aa7959bb40daa861ec49e`](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/commit/a09f5cf6905b87e30a7aa7959bb40daa861ec49e), merged PR #102, 22 December 2026 (UTC). Later merges change no application source, but #97's build tools changed the built JavaScript.  
+**Snapshot:** 2 January 2027 for master, release evidence and the locked stack. Other entries keep the dates they give.  
+**Latest observed master:** [`f1492b89bd4d98399646d9b104f273ad5aa60276`](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/commit/f1492b89bd4d98399646d9b104f273ad5aa60276), merged PR #107 (build dependency only).  
+**Application implementation baseline:** [`a09f5cf6905b87e30a7aa7959bb40daa861ec49e`](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/commit/a09f5cf6905b87e30a7aa7959bb40daa861ec49e), merged PR #102, 22 December 2026 (UTC). Later merges up to #107 change no application source, but the build tools in #97, #106 and #107 can change the built JavaScript.  
 **Production:** https://taiyous-manga-library.pages.dev/ | **Default branch:** master.
 
 This is a dated observation, not a release authority. Recheck current source, open PRs, CI, deployment and manual acceptance before work. Implemented means code exists; verified requires named tests; deployed requires matching live evidence; owner acceptance is separate.
@@ -19,10 +19,11 @@ Subsequent release evidence:
 - [#98 Actions housekeeping](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/pull/98): four PR checks passed; merged at `d34bf811f69dc15ad507c53e508426c84332c68e`. All six master checks passed: [quality/persistence/Chromium](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/50868110475), [Firefox/WebKit](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/50868110481), [live smoke](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/50868110541) and Cloudflare Pages deployment.
 - [#102 collection manager in Master Controls](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/pull/102), the current application baseline: [quality/persistence/Chromium](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/51146010739) (228 unit tests in 45 files; 139 Chromium tests), [Firefox/WebKit](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/51146010863) (23 passed, 1 skipped) and [live smoke](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/51146010987) passed on master.
 - [#97 development dependencies](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/pull/97): merged 23 December 2026 at `7f720b35f1a50da73bbe3da8886875063e8dd39b`. [Quality/persistence/Chromium](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/51252930591), [Firefox/WebKit](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/51252930533), [live smoke](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/51252930561) and [CodeQL](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/51252929777) passed on master. Owner-signed-in behaviour and physical devices were not checked.
+- [#106 Vite 8.4.6](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/pull/106), merged at `6cc3b2e`, and [#107 plugin-react 6.4.0](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/pull/107), merged at `f1492b8`, both 30 December 2026 (UTC). On `f1492b8`, [quality/persistence/Chromium](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/52817016583), [Firefox/WebKit](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/52817016433) and [live smoke](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/52817016504) passed.
 
 Bundle sizes on master `7f720b3` ([CI](https://github.com/AdityaSreevatsaK/Taiyous-Manga-Library/actions/runs/51252930591), 23 December 2026), with the collection manager in the lazy Master chunk, against the current limits: Core JS 325.3/335 KiB, CSS 149.6/151.6 KiB (gzip 26.3/26.8); lazy Master JS 33.2/40 KiB (gzip 9.5/11), CSS 14.1/14.4 KiB (gzip 2.6/2.7); lazy Journal JS 50.7/52.5 KiB (gzip 16.8/18), CSS 2.6/2.8 KiB (gzip 0.9/1). Core is what the home route loads. On 23 December 2026 the owner approved raising the combined Core and Master JS limit from 365 to 375 KiB, because under 0.2 KiB was then spare in each group. See [bundle budgets](TESTING.md#bundle-budgets).
 
-Locked stack: React/React DOM 18.3.1, TypeScript 7.1.2, Vite 8.4.4, plugin-react 6.3.1, Vitest 5.1.2, Playwright 1.66.1; Node >=22.12, CI Node 22. Cloudflare Pages Git integration publishes master; Actions validates, not publishes. No D1 required.
+Locked stack: React/React DOM 18.3.1, TypeScript 7.1.2, Vite 8.4.6, plugin-react 6.4.0, Vitest 5.1.2, Playwright 1.66.1; Node >=22.12, CI Node 22. Cloudflare Pages Git integration publishes master; Actions validates, not publishes. No D1 required.
 
 ## Current capabilities
 
@@ -33,7 +34,7 @@ Locked stack: React/React DOM 18.3.1, TypeScript 7.1.2, Vite 8.4.4, plugin-react
 | Entry/authentication | Deployed #87/#92: themed opening screen, silent eligible renewal, one automatic HF login attempt after confirmed missing session; callback errors/offline show recovery; explicit logout stays signed out. Hosted sample catalogue/switch removed; loopback fixtures retained |
 | Details | Deployed #93: new details screens and reload start at top; manual details history restoration; other routes retain native restoration; 25 chapters per page, stable links, TML titles |
 | Cover delivery | Deployed #90: lazy, verified and deduplicated; bounded IndexedDB/hot cache; four concurrent cold downloads per tab; stale queued work discarded after logout |
-| Reader | Deployed; whole-chapter continuous vertical flow; chapter-only Previous/Next; immutable page identity and offset; verifies all chapter bytes at concurrency 3, retains three nearby page sources, refetches distant evictions. Physical memory not established |
+| Reader | Deployed; whole-chapter continuous vertical flow; chapter-only Previous/Next; immutable page identity and offset; verifies all chapter bytes at concurrency 3, retains nearby page sources (three pages for normal portrait chapters, or up to 12 when short pages need more to fill the viewport), refetches distant evictions. Physical memory not established |
 | Archive personal data | Implemented/automated verified: device-local progress, preferences, ratings, notes, tags, favourites, completion, shelves, nested collections and prospective opt-out usage analytics; v2 local backup |
 | Journal and synopsis | Implemented/deployed; owner-only fixed-path private HF JSON, revision guards and immutable read-back; independent reading history, guided multi-sheet XLSX/CSV, grouped duplicate review, idempotent additions, non-overwriting backup/recovery; real owner cross-device writes unverified |
 | Master | Implemented/deployed; passphrase-free device analytics; separate protected title/creator/publication-status correction, write scope, 10-minute grant and revision guard. Actual owner correction unverified |
@@ -48,6 +49,13 @@ Session recovery, sign-out across tabs, retained Journal/synopsis drafts, and re
 - **Not verified:** a real owner session or a physical device (#69 and #70).
 
 See [architecture](ARCHITECTURE.md#session-expiry-and-sign-out-across-tabs).
+
+Reader progress and reliability fixes (2 January 2027; implemented with synthetic tests, not yet checked with a real owner session or a physical device):
+- **Progress and backup:** private progress is backed up and saved without first loading the saved chapter. An unusable record can be set aside without losing it. Reopening and reloading keep the position in tall pages.
+- **Reader:** short connection drops and library changes no longer need a retry for each page, and short pages fill the screen.
+- **App:** leaving a loading chapter is respected, unsaved comments survive navigation within the tab, and a missing Journal or Master script no longer blanks the app.
+
+Details: [local persistence](LOCAL_PERSISTENCE.md) and [architecture](ARCHITECTURE.md#3-chapter-manifests-and-pages).
 
 ## Boundaries and priorities
 

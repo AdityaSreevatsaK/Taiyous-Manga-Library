@@ -114,7 +114,8 @@ export function LocalBackupControl({ entries, manifests, onRestored }: Props) {
         {' '}{preview.reader.unverifiable} skipped because the chapter or page is no longer in your library.</p>
       <p>{preview.shelves.length} personal shelf records, {preview.annotations.length} notes/ratings/tags records.
         {' '}{preview.shelfRestorable + preview.annotationRestorable} eligible to restore;
-        {' '}{preview.conflicts} protected existing records, {preview.unknownPersonal} unknown series ignored.</p>
+        {' '}{preview.conflicts} protected existing records, {preview.unknownPersonal} unknown series ignored,
+        {' '}{preview.completionSkipped} chapter completion marks skipped because the chapter is no longer in your library.</p>
       <p>{preview.collections?.items.length ?? 0} personal collections;
         {' '}{preview.collectionsRestorable} new collections available to import;
         {' '}{preview.collectionsConflicted} existing or conflicting collections protected.</p>

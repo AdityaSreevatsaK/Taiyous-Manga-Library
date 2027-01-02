@@ -10,7 +10,9 @@ This document covers archive-local data only. Journal and personal synopsis over
 - New profiles default to Sepia. Legacy Dark/Light preferences migrate to Charcoal/Paper.
 - Every read/write validates the stored envelope and manga/chapter/page lineage.
 - A page index without the matching immutable page ID is not safe to restore.
+- Private manifests load one chapter at a time. Until the saved chapter's manifest is loaded, the record counts as not yet checked, not invalid: it is shown, backed up and may be replaced by newer progress. Opening the chapter checks the page ID.
 - Progress writes reject stale timestamps. Invalid existing records are preserved and surfaced for recovery rather than silently overwritten.
+- Set aside and continue, and resetting the progress of an unusable record, copy its exact text to taiyou-manga:progress-recovery:v1:<mangaId>:<timestamp> and remove the original only after the copy reads back. Recovery copies stay in this browser, are not in backups and have no restore screen.
 - Per-manga keys isolate corruption; one malformed record must not erase another manga's progress.
 - Vertical offset is an approximate fraction within a tall page, not a promise of pixel-perfect restoration after source dimensions change.
 
@@ -36,6 +38,7 @@ The full personal backup uses schemaVersion 2 and includes progress, preferences
 - On another device, select the backup, review validation and explicitly confirm import.
 - The importer accepts legacy v1 reader backups and older v2 backups without collections.
 - Import is a guarded merge, not a replace-all operation. Newer local records, invalid records and existing collections are preserved according to the current import rules.
+- Progress whose chapter or page is no longer in the library is counted and skipped, and so are completion markers for removed chapters. The other records are still imported. Malformed data rejects the whole file before anything is written.
 - Import size is bounded and all content is validated before writing.
 
 This is manual transfer, not automatic cross-device sync or a cloud backup.
