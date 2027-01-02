@@ -45,6 +45,8 @@ Use Novel's approved details header/card hierarchy, real Lucide SVG paths, secti
 
 The reader displays the entire chapter in one continuous vertical flow. Previous/Next controls navigate chapters only. Preserve image aspect ratio and bounded decoding. Do not port Novel's EPUB page controls.
 
+Series details and Shelf stay in a 52px bar at the top of the reader at every scroll position, also in focus view, so leaving a chapter does not need a scroll back to page 1, which would save page 1 as the reading place. `.vertical-page` has a matching `scroll-margin-top`; change both together. Focus view stays with the reader options, because entering fullscreen starts at the top of the chapter.
+
 Show 25 chapters per page, spaced First/Previous and Next/Last controls, aligned ratings and no redundant saved labels. Only show synopsis reload when recovery is needed. Use dynamic TML - Page name browser titles.
 
 Publication ribbons are separate from personal reading shelf state. Do not label a manga Finished solely because its publication is complete.

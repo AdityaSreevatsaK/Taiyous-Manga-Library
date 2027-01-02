@@ -109,8 +109,8 @@
 .app-shell .reader-chapter-shortcut>span{color:var(--editorial-muted);font-size:11px}
 .app-shell .reader-topline .back{min-height:43px;padding:10px 12px;color:var(--editorial-ink);border:1px solid transparent;border-radius:8px;font-weight:700}
 .app-shell .reader-topline .back:hover{background:var(--editorial-soft);color:var(--editorial-ink);border-color:var(--editorial-line)}
-.app-shell .reader-topline .focus-toggle{color:var(--editorial-ink);background:var(--editorial-paper);border-color:var(--editorial-line)}
-.app-shell .reader-topline .focus-toggle:hover,.app-shell .reader-topline .focus-toggle[aria-pressed=true]{
+.app-shell .reader-mode .focus-toggle{color:var(--editorial-ink);background:var(--editorial-paper);border-color:var(--editorial-line)}
+.app-shell .reader-mode .focus-toggle:hover,.app-shell .reader-mode .focus-toggle[aria-pressed=true]{
   color:#132943;background:#f0d99f;border-color:#f0d99f;
 }
 .app-shell .page-navigation>button{min-height:45px;font-size:12px;font-weight:750}

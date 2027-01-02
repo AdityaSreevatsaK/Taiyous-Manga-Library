@@ -330,9 +330,7 @@ test.describe('persistent browser reading state', () => {
     const secondPage = await savedPage(page);
     await page.reload();
     await expect(page.locator('.page-navigation')).toContainText('Page 2 of 5');
-    // A real click first scrolls up to this link, and the reader may then rightly
-    // save page 1. Dispatching the click leaves from page 2 without scrolling.
-    await page.getByRole('link', { name: /Series details/ }).dispatchEvent('click');
+    await page.getByRole('link', { name: /Series details/ }).click();
     await expect(page.getByRole('link', { name: /Continue reading/ })).toBeVisible();
     const tab = await context.newPage();
     await tab.goto('/manga/mng_lanternarchive');
@@ -340,6 +338,31 @@ test.describe('persistent browser reading state', () => {
     await tab.getByRole('link', { name: /Continue reading/ }).click();
     await expect(tab.locator('.page-navigation')).toContainText('Page 2 of 5');
   });
+
+  for (const [width, height] of [[390, 844], [1280, 800]] as const)
+    test(`leaving from page 4 keeps it as the reading place at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      const savedIndex = () => page.evaluate(() => {
+        const raw = localStorage.getItem('taiyou-manga:progress:v1:mng_lanternarchive');
+        return raw ? JSON.parse(raw).progress.pageIndex : null;
+      });
+      const chapter = '/manga/mng_lanternarchive/chapters/ch_lanternopening';
+      for (const leave of [
+        () => page.getByRole('link', { name: /Series details/ }).click(),
+        () => page.getByRole('link', { name: /^Shelf/ }).press('Enter'),
+      ]) {
+        await page.goto(chapter);
+        await page.locator('.vertical-page').nth(3).evaluate(el => el.scrollIntoView({ block: 'start' }));
+        await expect.poll(savedIndex).toBe(3);
+        // The bar stays on screen and does not hide the start of the page.
+        const bar = (await page.locator('.reader-topline').boundingBox())!;
+        expect(bar.y).toBe(0);
+        expect((await page.locator('.vertical-page').nth(3).boundingBox())!.y).toBeGreaterThan(bar.height - 1);
+        await leave();
+        await expect(page.locator('.reader-shell')).toHaveCount(0);
+        expect(await savedIndex()).toBe(3);
+      }
+    });
 
   test('reader settings survive reload without menu-open side effects', async ({ page }) => {
     await openSampleReader(page);

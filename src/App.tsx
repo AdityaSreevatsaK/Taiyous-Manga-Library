@@ -1783,16 +1783,16 @@ export default function App({ initialDemo = true, allowDemo = initialDemo }: { i
         <div className="reader-topline">
           <a className="back" href={routeHref({kind:'details',mangaId:entry.id},import.meta.env.BASE_URL,catalogue)}
             onClick={event=>followLink(event,()=>navigateTo({kind:'details',mangaId:entry.id}))}>← Series details</a>
-          <div className="reader-topline-actions">
-            <a className="back" href={routeHref({kind:'library'},import.meta.env.BASE_URL,catalogue)}
-              onClick={event=>followLink(event,()=>goCatalogue())}>Shelf ↗</a>
-            <button className="secondary focus-toggle" type="button" aria-pressed={immersive}
-              onClick={()=>{void toggleImmersive();}}>{immersive ? 'Exit focus view' : 'Focus view'}</button>
-          </div>
+          <a className="back" href={routeHref({kind:'library'},import.meta.env.BASE_URL,catalogue)}
+            onClick={event=>followLink(event,()=>goCatalogue())}>Shelf ↗</a>
         </div>
         <div className="reader-controls">
           <div className="reader-heading"><h1>{entry.title}</h1><p>{activeChapter?.label ?? 'Unknown chapter'}</p></div>
-          <div className="reader-options"><p className="scroll-mode-note">Continuous chapter scroll · One chapter per view</p>
+          <div className="reader-options"><div className="reader-mode">
+            <p className="scroll-mode-note">Continuous chapter scroll · One chapter per view</p>
+            {/* Not in the sticky bar: entering fullscreen starts at the top of the chapter. */}
+            <button className="secondary focus-toggle" type="button" aria-pressed={immersive}
+              onClick={()=>{void toggleImmersive();}}>{immersive ? 'Exit focus view' : 'Focus view'}</button></div>
             <div className="reader-selectors">
               <label>Image fit
                 <select value={preferences.fit} onChange={event=>updatePreferences({

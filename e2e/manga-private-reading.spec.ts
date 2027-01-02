@@ -55,7 +55,6 @@ test('reloading and reopening a tall page repeatedly keeps the same position',as
  for(let visit=0;visit<4;visit++){
   if(visit%2)await page.reload();
   else{
-   // Not the Series details link: reaching it scrolls the chapter back to its start.
    await page.goto('/manga/'+mangaId);
    await page.getByRole('button',{name:/Resume at saved position/}).click();
   }
