@@ -141,7 +141,8 @@ PR #63 brought the Analytics landing view into close visual parity with Novel Li
 
 - #100 added expired-session recovery and sign-out across tabs. #102 moved the collection manager into the lazy Master chunk, and #103 raised the combined Core and Master JS limit to 375 KiB with owner approval.
 - #106 updated Vite to 8.4.6 and #107 updated the React plugin to 6.4.0.
-- #108 made reading progress, backups and the reader more reliable, merged at 9d2bc2e41016e7c029767fbf9264fc3a446c7c4e. Quality, live smoke and CodeQL passed on master. The Firefox/WebKit run there reached its time limit while installing browsers, so those tests passed on the PR, not on that master commit. A cancelled run is not a pass; see PROJECT_STATUS.md.
+- #108 made reading progress, backups and the reader more reliable, merged at 9d2bc2e41016e7c029767fbf9264fc3a446c7c4e. Quality, live smoke and CodeQL passed on master. The Firefox/WebKit run there reached its time limit while installing browsers, so those tests did not run on that commit. They passed on the PR and on the next master commit. A cancelled run is not a pass; see PROJECT_STATUS.md.
+- #110 removed a scroll race from the browser test for saved reading places, merged at 446080dc580cfa403e27c06bd9e5472ec2ba6282. It changed no application source. A browser click first scrolls to its target, and in the reader that scroll can itself save a new place.
 
 ## Current versus historical source of truth
 
