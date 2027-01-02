@@ -318,15 +318,25 @@ test.describe('continue reading shelf', () => {
 
 test.describe('persistent browser reading state', () => {
   test('page identity and location survive reload and new tab on one browser', async ({ page, context }) => {
+    const savedPage = (target: Page) => target.evaluate(() => {
+      const raw = localStorage.getItem('taiyou-manga:progress:v1:mng_lanternarchive');
+      const progress = raw ? JSON.parse(raw).progress : null;
+      return progress && { pageIndex: progress.pageIndex, pageId: progress.pageId };
+    });
     await openSampleReader(page);
     await page.locator('.vertical-page').nth(1).evaluate(el => el.scrollIntoView({block:'start'}));
     await expect(page.locator('.page-navigation')).toContainText('Page 2 of 5');
+    await expect.poll(async () => (await savedPage(page))?.pageIndex).toBe(1);
+    const secondPage = await savedPage(page);
     await page.reload();
     await expect(page.locator('.page-navigation')).toContainText('Page 2 of 5');
-    await page.getByRole('link', { name: /Series details/ }).click();
+    // A real click first scrolls up to this link, and the reader may then rightly
+    // save page 1. Dispatching the click leaves from page 2 without scrolling.
+    await page.getByRole('link', { name: /Series details/ }).dispatchEvent('click');
     await expect(page.getByRole('link', { name: /Continue reading/ })).toBeVisible();
     const tab = await context.newPage();
     await tab.goto('/manga/mng_lanternarchive');
+    expect(await savedPage(tab)).toEqual(secondPage);
     await tab.getByRole('link', { name: /Continue reading/ }).click();
     await expect(tab.locator('.page-navigation')).toContainText('Page 2 of 5');
   });
