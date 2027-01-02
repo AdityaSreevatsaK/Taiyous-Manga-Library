@@ -226,21 +226,14 @@ export function parseChapterManifest(value: unknown): ChapterManifest {
     chapterId, pages,
   };
 }
-export function parseProgress(value: unknown, entry: MangaEntry, manifests: ReadonlyMap<string, ChapterManifest>): MangaProgress {
+/** Well-formed progress, without any claim that its chapter or page still exists. */
+export function parseProgressRecord(value: unknown): MangaProgress {
   const item = record(value, 'progress');
-  const mangaId = id(item.mangaId, 'progress.mangaId', 'mng');
-  const chapterId = id(item.chapterId, 'progress.chapterId', 'ch');
-  if (mangaId !== entry.id || !entry.chapters.some(chapter => chapter.id === chapterId))
-    throw new DomainValidationError('progress.chapterId', 'does not belong to series');
-  const manifest = manifests.get(chapterId);
-  if (!manifest) throw new DomainValidationError('progress.chapterId', 'manifest unavailable');
-  if (manifest.chapterId !== chapterId) throw new DomainValidationError('progress.chapterId', 'manifest identity mismatch');
-  const pageIndex = integer(item.pageIndex, 'progress.pageIndex', 0, manifest.pages.length - 1);
-  const pageId = id(item.pageId, 'progress.pageId', 'pg');
-  if (manifest.pages[pageIndex]?.id !== pageId)
-    throw new DomainValidationError('progress.pageId', 'manifest page identity changed; reconcile before resuming');
   const result: MangaProgress = {
-    mangaId, chapterId, pageIndex, pageId,
+    mangaId: id(item.mangaId, 'progress.mangaId', 'mng'),
+    chapterId: id(item.chapterId, 'progress.chapterId', 'ch'),
+    pageIndex: integer(item.pageIndex, 'progress.pageIndex', 0, 999),
+    pageId: id(item.pageId, 'progress.pageId', 'pg'),
     updatedAt: timestamp(item.updatedAt, 'progress.updatedAt'),
   };
   if (item.readingMode !== undefined)
@@ -251,6 +244,22 @@ export function parseProgress(value: unknown, entry: MangaEntry, manifests: Read
       throw new DomainValidationError('progress.verticalOffsetRatio', 'expected fraction 0 to 1');
     result.verticalOffsetRatio = ratio;
   }
+  return result;
+}
+/**
+ * Progress that belongs to this series. Private manifests load one chapter at a
+ * time, so a missing manifest means "not checked yet", never "invalid". Once the
+ * manifest is loaded, the page identity must match it exactly.
+ */
+export function parseProgress(value: unknown, entry: MangaEntry, manifests: ReadonlyMap<string, ChapterManifest>): MangaProgress {
+  const result = parseProgressRecord(value);
+  if (result.mangaId !== entry.id || !entry.chapters.some(chapter => chapter.id === result.chapterId))
+    throw new DomainValidationError('progress.chapterId', 'does not belong to series');
+  const manifest = manifests.get(result.chapterId);
+  if (!manifest) return result;
+  if (manifest.chapterId !== result.chapterId) throw new DomainValidationError('progress.chapterId', 'manifest identity mismatch');
+  if (manifest.pages[result.pageIndex]?.id !== result.pageId)
+    throw new DomainValidationError('progress.pageId', 'manifest page identity changed; reconcile before resuming');
   return result;
 }
 export interface ArchiveEntry {

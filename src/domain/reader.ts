@@ -70,6 +70,14 @@ export function nextPreloadIndex(pageIndex: number, pageCount: number): number |
   if (!Number.isSafeInteger(pageIndex) || pageIndex < 0 || pageIndex >= pageCount) return null;
   return pageIndex + 1 < pageCount ? pageIndex + 1 : null;
 }
+/**
+ * Saved place for labels and links, before its private chapter has been loaded.
+ * Opening the chapter still checks the page identity against its manifest.
+ */
+export function savedPlace(entry: MangaEntry, progress: MangaProgress | undefined): ReaderLocation | null {
+  return progress?.mangaId === entry.id && entry.chapters.some(chapter => chapter.id === progress.chapterId) ?
+    { chapterId: progress.chapterId, pageIndex: progress.pageIndex } : null;
+}
 export function restoreProgress(
   entry: MangaEntry,
   manifests: ReadonlyMap<string, ChapterManifest>,

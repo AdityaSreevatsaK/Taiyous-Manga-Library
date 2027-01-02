@@ -53,7 +53,7 @@ describe('explicit device-local chapter completion',()=>{
     expect(saveAnnotation(series.id,{rating:9},store).status).toBe('invalid');
     expect(store.getItem(key)).toBe(saved);
   });
-  it('restores manual completion through v2 backup, but rejects foreign chapter ownership',()=>{
+  it('restores manual completion through v2 backup, but never imports foreign chapter ownership',()=>{
     const source=storage(),target=storage();
     expect(saveAnnotation(series.id,{completedChapterIds:[firstChapter],notes:'Keep this'},source).status).toBe('ok');
     const backup=exportFullBackup(demoEntries,demoManifests,source).document;
@@ -65,12 +65,13 @@ describe('explicit device-local chapter completion',()=>{
       status:'ok',value:{completedChapterIds:[firstChapter],notes:'Keep this'},
     });
     const foreign=demoEntries[1]!.chapters[0]!.id;
-    const invalid={...backup,annotations:backup.annotations.map(value=>({
-      ...value,completedChapterIds:[foreign],
+    const mixed={...backup,annotations:backup.annotations.map(value=>({
+      ...value,completedChapterIds:[firstChapter,foreign],
     }))};
     const empty=storage();
-    expect(()=>previewFullBackup(invalid,demoEntries,demoManifests,empty))
-      .toThrow('outside their manga');
-    expect(empty.length).toBe(0);
+    restoreFullBackup(previewFullBackup(mixed,demoEntries,demoManifests,empty),demoEntries,demoManifests,empty,false,true);
+    expect(readAnnotation(series.id,empty)).toMatchObject({
+      status:'ok',value:{completedChapterIds:[firstChapter],notes:'Keep this'},
+    });
   });
 });

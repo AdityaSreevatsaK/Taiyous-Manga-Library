@@ -126,8 +126,13 @@ export function previewFullBackup(raw: unknown, entries: readonly MangaEntry[],
       catch {throw new Error('Personal backup contains invalid notes, rating or tags. Nothing was imported.');}
       if (!known.has(record.mangaId)) {unknownPersonal++;continue;}
       const owningSeries=entries.find(item=>item.id===record.mangaId)!;
-      if(record.completedChapterIds?.some(id=>!owningSeries.chapters.some(chapter=>chapter.id===id)))
-        throw new Error('Personal backup contains chapter completion IDs outside their manga. Nothing was imported.');
+      // A chapter can leave the library after the backup. Drop only its marker,
+      // so the rating, notes and tags beside it can still be restored.
+      if(record.completedChapterIds){
+        const {completedChapterIds,...rest}=record;
+        const kept=completedChapterIds.filter(id=>owningSeries.chapters.some(chapter=>chapter.id===id));
+        record=kept.length?{...rest,completedChapterIds:kept}:rest;
+      }
       annotations.push(record);
       const existing=readAnnotation(record.mangaId,store);
       if (existing.status === 'ok' &&

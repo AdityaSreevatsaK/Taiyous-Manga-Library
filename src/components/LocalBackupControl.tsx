@@ -79,6 +79,7 @@ export function LocalBackupControl({ entries, manifests, onRestored }: Props) {
       setMessage('Restore finished: ' + result.reader.restored + ' newer progress records imported; ' +
         result.reader.newerOrEqual + ' already newer or equal; ' +
         result.reader.invalidLocal + ' protected invalid progress records; ' +
+        result.reader.unverifiable + ' skipped because the chapter or page is no longer in your library; ' +
         result.reader.unavailable + ' unavailable. ' +
         result.shelvesRestored + ' personal shelves and ' + result.annotationsRestored + ' annotations restored; ' +
         result.collectionsRestored + ' collections imported and ' + result.collectionsSkipped + ' conflicting collections protected; ' +
@@ -109,7 +110,8 @@ export function LocalBackupControl({ entries, manifests, onRestored }: Props) {
         {' '}{preview.reader.restorable} potentially restorable,
         {' '}{preview.reader.newerOrEqual} already newer or equal,
         {' '}{preview.reader.invalidLocal} protected invalid local records,
-        {' '}{preview.reader.ignoredUnknown} unknown manga ignored.</p>
+        {' '}{preview.reader.ignoredUnknown} unknown manga ignored,
+        {' '}{preview.reader.unverifiable} skipped because the chapter or page is no longer in your library.</p>
       <p>{preview.shelves.length} personal shelf records, {preview.annotations.length} notes/ratings/tags records.
         {' '}{preview.shelfRestorable + preview.annotationRestorable} eligible to restore;
         {' '}{preview.conflicts} protected existing records, {preview.unknownPersonal} unknown series ignored.</p>

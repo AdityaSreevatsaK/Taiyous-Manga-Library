@@ -5,7 +5,7 @@ import { SESSION_EXPIRED } from './data/sessionFetch';
 import { openSignOutChannel } from './data/signOutChannel';
 import { beginMangaSignIn, restoreMangaSignInRoute, clearMangaSignIn } from './domain/signIn';
 import { unsavedDrafts, type UnsavedDraft } from './domain/unsavedDrafts';
-import { fetchPrivateChapter, privateResumeChapter } from './data/privateMedia';
+import { fetchPrivateChapter } from './data/privateMedia';
 import { demoEntries, demoManifests, fixtureStatement } from './data/fixtures';
 import { verifyOfflineChapter,removeOfflineChapter } from './data/offlineChapters';
 import { OfflineChapterControl } from './components/OfflineChapterControl';
@@ -40,13 +40,12 @@ import { collectionBreadcrumb, loadCollections, saveCollections, setCollectionMe
 import { addPersonalTag, loadAnnotations, saveAnnotation, type AnnotationPatch,
   type PersonalAnnotation } from './domain/personalAnnotations';
 import { defaultReaderPreferences, laterProgress, loadAllProgress, loadPreferences, loadProgress,
-  nextProgressTimestamp, savePreferences, saveProgress, progressKey, browserStorage, type ReaderPreferences } from './domain/localReaderStorage';
-import {loadProgressSummaries} from './domain/progressSummary';
+  nextProgressTimestamp, savePreferences, saveProgress, setAsideProgress, progressKey, browserStorage, type ReaderPreferences } from './domain/localReaderStorage';
 import { filterCatalogue, type SortMode } from './domain/filters';
 import {installMangaUsageTracker,recordMangaAction} from './domain/usageAnalytics';
 import { applyAdvancedDiscovery, computeLocalReadingAnalytics, defaultAdvancedCriteria,
   type AdvancedCriteria } from './domain/advancedDiscovery';
-import { orderedChapters, restoreProgress, stepChapter, type ReaderLocation } from './domain/reader';
+import { orderedChapters, restoreProgress, savedPlace, stepChapter, type ReaderLocation } from './domain/reader';
 import type { ChapterManifest, MangaEntry, MangaProgress, PublicationStatus } from './domain/types';
 import './styles.css';
 import './editorial.css';
@@ -284,20 +283,22 @@ export default function App({ initialDemo = true, allowDemo = initialDemo }: { i
           folder.id===personalId && folder.mangaIds.includes(item.id))));
   }, [catalogue, query, status, tag, collection, sort, annotations, collections]);
   const contextForDiscovery={progress,shelves:personalShelves,annotations,offlineChapterIds};
-  // A previous private reading position is visible in analytics before its manifest loads.
-  // This is display-only until the chapter reader validates the exact page ID.
+  // A previous private reading position is known before its manifest loads. Opening
+  // the chapter still validates the exact page ID.
   useEffect(()=>{
     if(demo||remoteEntries.length===0)return;
-    const summaries=loadProgressSummaries(remoteEntries);
+    const saved=loadAllProgress(remoteEntries,manifests);
     setProgress(previous=>{
       const updated={...previous};
-      for(const [id,saved]of Object.entries(summaries.progress)){
-        const newer=laterProgress(updated[id],saved);
+      for(const [id,record]of Object.entries(saved.progress)){
+        const newer=laterProgress(updated[id],record);
         if(newer)updated[id]=newer;
       }
       return updated;
     });
-    if(summaries.invalid)setStorageNotice('Some saved reading records were invalid and preserved for recovery.');
+    if(saved.invalid)setStorageNotice('The saved reading place could not be used for '+
+      saved.invalidTitles.slice(0,3).join(', ')+(saved.invalid>3?' and '+(saved.invalid-3)+' more':'')+
+      '. It was preserved. Open the manga\'s details page to continue without it.');
   },[demo,remoteEntries]);
   const advancedResults=useMemo(() => applyAdvancedDiscovery(filtered,advanced,{
     progress,shelves:personalShelves,annotations,offlineChapterIds,
@@ -605,8 +606,6 @@ export default function App({ initialDemo = true, allowDemo = initialDemo }: { i
     const stored = saveProgress(record, item, manifests);
     if (stored.status === 'unavailable')
       setStorageNotice('Browser storage is unavailable or full. Reading progress is only retained in this session.');
-    if (stored.status === 'invalid')
-      setStorageNotice('A saved reading record is invalid. It was preserved; this session will not overwrite it.');
     if (stored.status === 'stale') {
       const refreshed = loadProgress(item, manifests);
       if (refreshed.status === 'ok') setProgress(previous => {
@@ -646,7 +645,7 @@ export default function App({ initialDemo = true, allowDemo = initialDemo }: { i
       recordMangaAction({kind:'chapter-opened',mangaId:item.id,chapterId:target.chapterId});
       return;
     }
-    const selected=chapterId ?? (resume ? (progress[item.id]?.chapterId??privateResumeChapter(item)) : undefined) ?? orderedChapters(item)[0]?.id ?? '';
+    const selected=chapterId ?? (resume ? savedPlace(item,progress[item.id])?.chapterId : undefined) ?? orderedChapters(item)[0]?.id ?? '';
     if (!item.chapters.some(chapter=>chapter.id===selected)) {
       setNotice('This chapter is not in your private library.');
       return;
@@ -662,16 +661,6 @@ export default function App({ initialDemo = true, allowDemo = initialDemo }: { i
       if(operation!==chapterOpenRequest.current)return;
       const next=new Map(privateRevision===loaded.revision?privateManifests:new Map());
       next.set(selected,loaded.manifest);
-      // Verify the prior saved chapter too. Otherwise an unrelated saved chapter
-      // would look corrupt when the reader saves progress in the new chapter.
-      const previousChapter=privateResumeChapter(item);
-      if(previousChapter&&previousChapter!==selected&&!next.has(previousChapter)){
-        try{
-          const previous=await fetchPrivateChapter(item.id,previousChapter);
-          if(previous.revision===loaded.revision)next.set(previousChapter,previous.manifest);
-        }catch{ /* Preserve the previous progress record. Never overwrite unverifiable state. */ }
-      }
-      if(operation!==chapterOpenRequest.current)return;
       setPrivateManifests(next);
       setPrivateRevision(loaded.revision);
       const local=loadProgress(item,next);
@@ -939,17 +928,25 @@ export default function App({ initialDemo = true, allowDemo = initialDemo }: { i
   function resetMangaProgress(item:MangaEntry):boolean{
     const store=browserStorage();
     if(!store){setStorageNotice('Browser storage is unavailable.');return false;}
-    const preview=loadProgressSummaries([item],store);
-    if(preview.invalid){
-      setStorageNotice('The saved progress is invalid. Export a backup before recovery.');return false;
-    }
     try{
-      store.removeItem(progressKey(item.id));
+      if(loadProgress(item,manifests,store).status==='invalid'){
+        if(!setAsideProgress(item.id,store))throw Error('Recovery copy failed');
+      }else store.removeItem(progressKey(item.id));
       setProgress(previous=>{const updated={...previous};delete updated[item.id];return updated;});
       notifyShelf('Reading progress reset for '+item.title);
       recordMangaAction({mangaId:item.id,kind:'personal-edit',detail:'Reading progress reset'});
       return true;
     }catch{setStorageNotice('Unable to clear the saved progress on this device.');return false;}
+  }
+  /** Keep the unusable record under a recovery key, then save this session's place. */
+  function replaceUnusableProgress(item:MangaEntry){
+    if(!setAsideProgress(item.id)){
+      setStorageNotice('The old reading record could not be set aside, so nothing was changed. Check browser storage.');return;
+    }
+    const current=progress[item.id];
+    if(!current||saveProgress(current,item,manifests).status!=='ok')
+      setProgress(previous=>{const updated={...previous};delete updated[item.id];return updated;});
+    setStorageNotice('The old reading record was set aside as a recovery copy in this browser. Reading progress can be saved again.');
   }
   function toggleChapterComplete(item: MangaEntry, chapterId: string) {
     // Explicit reader choice, not an automatic consequence of opening a page.
@@ -1053,7 +1050,9 @@ export default function App({ initialDemo = true, allowDemo = initialDemo }: { i
   }
   const tagChanges=entry!==undefined &&
     JSON.stringify(personalTagDraft)!==JSON.stringify(annotations[entry.id]?.tags??[]);
-  const progressForEntry = entry ? restoreProgress(entry, manifests, progress[entry.id]) : null;
+  const progressForEntry = entry ? savedPlace(entry, progress[entry.id]) : null;
+  // Storage is the authority here: another tab may have changed or repaired it.
+  const unusableProgress = !!entry && loadProgress(entry, manifests).status === 'invalid';
 
   const noticeContent=<>{notice}{notice.startsWith(SESSION_EXPIRED)&&<> <SignInAgain/></>}</>;
   const recovered=recoveredDrafts.map((draft,index)=><label key={index}>{draft.label}: not saved. Copy this text before closing the page.
@@ -1212,6 +1211,12 @@ export default function App({ initialDemo = true, allowDemo = initialDemo }: { i
       </nav>
     </header>}
     <main id="content" className="main-area">
+      {entry && unusableProgress && <div className="storage-notice" role="status">
+        <p>The saved reading place for {entry.title} no longer matches this library or is damaged, so new progress is not being saved.
+          You can keep the old record as a recovery copy in this browser and carry on.</p>
+        <button className="secondary" type="button"
+          onClick={()=>replaceUnusableProgress(entry)}>Set aside and continue</button>
+      </div>}
       {screen.kind==='journal'&&<Suspense fallback={<p role="status">Loading Journal…</p>}>
         <MangaJournal archiveEntries={cloud.status==='connected'?remoteEntries:undefined}
           localAnnotations={annotations}
@@ -1423,7 +1428,7 @@ export default function App({ initialDemo = true, allowDemo = initialDemo }: { i
                   {item.tags.length>3&&<span className="book-tag book-tag-extra">+{item.tags.length-3}</span>}
                 </span>
                 <span className="book-chapter-count">{item.chapters.length} chapters</span>
-                {progress[item.id] && restoreProgress(item,manifests,progress[item.id]) &&
+                {savedPlace(item,progress[item.id]) &&
                   <span className="book-progress">In progress · Chapter {orderedChapters(item)
                     .findIndex(chapter=>chapter.id===progress[item.id]!.chapterId) + 1} of {item.chapters.length}</span>}
                 {collections.items.some(folder=>folder.mangaIds.includes(item.id)) &&
@@ -1519,8 +1524,8 @@ export default function App({ initialDemo = true, allowDemo = initialDemo }: { i
                 onClick={event=>followLink(event,()=>openChapter(entry,chapters[0]?.id))}>Start from chapter one</a>}
               </> : <>
                 <button type="button" className="primary" disabled={chapterLoading!==null||!chapters.length}
-                  onClick={()=>{void openChapter(entry,undefined,!!(progress[entry.id]||privateResumeChapter(entry)));}}>
-                  {chapterLoading?'Loading chapter…':progress[entry.id]||privateResumeChapter(entry)?'Continue reading':'Read from beginning'} <span aria-hidden="true">↗</span>
+                  onClick={()=>{void openChapter(entry,undefined,!!progressForEntry);}}>
+                  {chapterLoading?'Loading chapter…':progressForEntry?'Continue reading':'Read from beginning'} <span aria-hidden="true">↗</span>
                 </button>
                 
               </>}
@@ -1558,8 +1563,8 @@ export default function App({ initialDemo = true, allowDemo = initialDemo }: { i
                   : 'Not started'}</strong></div>
               <button type="button" className="primary manga-journey-resume"
                 disabled={!chapters.length||chapterLoading!==null}
-                onClick={()=>{void openChapter(entry,undefined,!!(progress[entry.id]||privateResumeChapter(entry)));}}>
-                {progressForEntry||(!demo&&privateResumeChapter(entry))?'Resume at saved position':'Start reading'} →
+                onClick={()=>{void openChapter(entry,undefined,!!progressForEntry);}}>
+                {progressForEntry?'Resume at saved position':'Start reading'} →
               </button>
               {personalShelves[entry.id]==='finished'
                 ? <button type="button" className="secondary manga-mark-finished"
