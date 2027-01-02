@@ -43,8 +43,8 @@ export async function preloadChapterPages(
  * No chapter pages are written to CacheStorage or IndexedDB here.
  */
 export function discardDistantPageSources(sources:Map<number,PageSource>,
- visibleIndex:number,count:number):number{
- const keep=new Set(pagePrefetchWindow(visibleIndex,count));
+ visibleIndex:number,count:number,nearby:readonly number[]=pagePrefetchWindow(visibleIndex,count)):number{
+ const keep=new Set(nearby);
  let released=0;
  for(const [index,source] of sources){
    if(!keep.has(index)){

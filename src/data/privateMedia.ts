@@ -8,12 +8,18 @@ export interface PrivateChapter {manifest:ChapterManifest;revision:string}
 const id=(value:string)=>/^(?:mng|ch|pg)_[A-Za-z0-9_-]{8,64}$/.test(value);
 const rev=(value:string)=>/^[a-f0-9]{40}$/.test(value);
 
+/** The gateway or the connection failed for now; the same request may succeed later. */
+export class TemporaryMediaError extends Error{}
+/** The request named a library revision that is no longer current, or failed integrity checks. */
+export class ChangedMediaError extends Error{}
 function fail(status:number):never{
  if(status===401)throw new SessionExpiredError(SESSION_EXPIRED+' Sign in again to read.');
  if(status===403)throw Error('Access to this private manga was denied.');
  if(status===404)throw Error('The chapter or page is not present in your private dataset.');
- if(status===409)throw Error('Your private manga changed or failed integrity checks. Reload the library.');
- throw Error('Could not load this private manga. Check your connection and retry.');
+ if(status===409)throw new ChangedMediaError('Your private manga changed or failed integrity checks. Reload the library.');
+ const message='Could not load this private manga. Check your connection and retry.';
+ if(status>=500||status===429)throw new TemporaryMediaError(message);
+ throw Error(message);
 }
 /** Read metadata through the same-origin authenticated Functions route.
  * The origin token never becomes available to JavaScript.
